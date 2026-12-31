@@ -11,19 +11,11 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-/**
- * P1-T08 demonstration of the Redis integration. Not wired to any business
- * data or endpoint.
- *
- * <ul>
- *   <li>Direct operations ({@link #store}, {@link #retrieve}, {@link #remove}) use
- *       {@link StringRedisTemplate} under the {@code demo-direct:} key prefix.</li>
- *   <li>Annotation-driven operations use the {@code demo} cache.</li>
- * </ul>
- */
+/** Uses the cache in every way the application may, so that the tests can check the configuration. */
 @Service
 public class CacheDemoService {
 
+    static final String DEMO = "demo";
     static final String DIRECT_PREFIX = "demo-direct:";
 
     private final StringRedisTemplate redis;
@@ -46,19 +38,19 @@ public class CacheDemoService {
     }
 
     /** Cache miss runs the method (counted by {@link #loadCount()}); a hit does not. */
-    @Cacheable(cacheNames = CacheNames.DEMO, key = "#key")
+    @Cacheable(cacheNames = DEMO, key = "#key")
     public DemoValue get(String key) {
         loads.incrementAndGet();
         return new DemoValue(key, "loaded-" + loads.get(), Instant.now());
     }
 
     /** Always runs and refreshes the cached entry with the returned value. */
-    @CachePut(cacheNames = CacheNames.DEMO, key = "#key")
+    @CachePut(cacheNames = DEMO, key = "#key")
     public DemoValue update(String key, String value) {
         return new DemoValue(key, value, Instant.now());
     }
 
-    @CacheEvict(cacheNames = CacheNames.DEMO, key = "#key")
+    @CacheEvict(cacheNames = DEMO, key = "#key")
     public void evict(String key) {
     }
 

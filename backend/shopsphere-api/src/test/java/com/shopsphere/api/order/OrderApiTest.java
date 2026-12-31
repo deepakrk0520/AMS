@@ -1,7 +1,9 @@
 package com.shopsphere.api.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -48,8 +50,10 @@ class OrderApiTest extends ApiIntegrationTest {
                 .hasStatusOk().bodyJson().extractingPath("$.status").isEqualTo("CANCELLED");
 
         assertThat(stockOf(productId)).isEqualTo(5);
-        assertThat(get(customer, "/orders/" + orderId + "/payment"))
-                .bodyJson().extractingPath("$.status").isEqualTo("REFUNDED");
+        // The refund travels through the outbox and RabbitMQ.
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(
+                get(customer, "/orders/" + orderId + "/payment"))
+                .bodyJson().extractingPath("$.status").isEqualTo("REFUNDED"));
         assertError(post(customer, "/orders/" + orderId + "/cancel", ""), 409,
                 "Order is CANCELLED and cannot become CANCELLED");
         assertThat(stockOf(productId)).isEqualTo(5);
@@ -79,6 +83,14 @@ class OrderApiTest extends ApiIntegrationTest {
         assertThat(statuses).isNotEmpty().containsOnly("SHIPPED");
         assertThat(get(admin, "/admin/orders")).hasStatusOk();
         assertThat(get(admin, "/admin/orders/" + orderId)).hasStatusOk();
+    }
+
+    @Test
+    void nobodyCanDeclareAnOrderPaid() {
+        Caller admin = newAdmin();
+        String orderId = newOrder(newCustomer(), newProduct(admin, "Bag", "30", 5), 1);
+
+        assertError(setStatus(admin, orderId, "PAID"), 409, "Only the checkout can set the status PAID");
     }
 
     @Test

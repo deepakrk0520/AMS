@@ -46,3 +46,7 @@ docker compose -p shopsphere-test --profile app down --volumes
   configuration files of its workspace cannot be mounted into sibling containers.
 - Since Phase 5 the test also covers AMS (see [P5-T10](P5-T10-testing-docs-docker.md)).
 - An empty result counts as a working dashboard query.
+
+## Later changes
+
+The test also cancels an order and waits for the refund through RabbitMQ.

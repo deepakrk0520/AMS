@@ -53,7 +53,7 @@ The tests use `MockMvcTester`, Spring's AssertJ-based API.
 ## Verify
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres redis rabbitmq
 cd backend/shopsphere-api
 set -a; . ../../.env; set +a
 ./mvnw clean verify

@@ -49,10 +49,10 @@ Code: `customer/`, plus `updateProfile`, `setEnabled` and `phone` on `user/User`
 
 ## Verify
 
-All tests need the Compose PostgreSQL and Redis:
+All tests need the Compose PostgreSQL, Redis and RabbitMQ:
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres redis rabbitmq
 cd backend/shopsphere-api
 set -a; . ../../.env; set +a
 ./mvnw test -Dtest=CustomerApiTest

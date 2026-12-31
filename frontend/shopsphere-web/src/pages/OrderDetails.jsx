@@ -18,6 +18,8 @@ export default function OrderDetails() {
   const cancel = useAction(async () => setOrder(await cancelOrder(id)))
   if (!order) return <LoadingOrError error={error} />
 
+  const paid = !['PENDING', 'PAYMENT_FAILED'].includes(order.status)
+
   return (
     <>
       <title>Order | ShopSphere</title>
@@ -26,7 +28,7 @@ export default function OrderDetails() {
       {state?.placed && order.status === 'PAID' && (
         <SuccessMessage>Thank you! Your order has been placed.</SuccessMessage>
       )}
-      {order.status !== 'CANCELLED' && <OrderTracking status={order.status} />}
+      <OrderTracking status={order.status} />
 
       <section className="panel">
         <ul className="rows">
@@ -43,7 +45,8 @@ export default function OrderDetails() {
           <dt>Placed</dt><dd>{formatDate(order.createdAt)}</dd>
           <dt>Delivery to</dt><dd><AddressText address={order.shippingAddress} /></dd>
           {/* The key loads the payment again when a cancellation changed it. */}
-          <dt>Payment</dt><dd><PaymentStatus key={order.status} orderId={id} /></dd>
+          <dt>Payment</dt>
+          <dd>{paid ? <PaymentStatus key={order.status} orderId={id} /> : 'Nothing was charged'}</dd>
         </dl>
       </section>
 

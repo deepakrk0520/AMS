@@ -7,7 +7,7 @@ publishes test results. **CI only**: images are not pushed anywhere and nothing 
 ```
 GitHub ──webhook──► Jenkins (container, Compose profile "ci")
                       │  Jenkinsfile (repo root)
-                      ├─ Maven build + tests ──► throwaway PostgreSQL + Redis containers
+                      ├─ Maven build + tests ──► throwaway PostgreSQL + Redis + RabbitMQ containers
                       ├─ npm ci + vite build
                       └─ docker build shopsphere-api:<commit>   (host Docker via socket)
 ```

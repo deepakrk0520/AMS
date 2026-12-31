@@ -21,13 +21,17 @@ import com.shopsphere.api.user.UserRepository;
 /**
  * Base for tests that call the real API: security, services and PostgreSQL included.
  *
- * <p>Uses the docker-compose PostgreSQL, but a separate {@code api_test} schema, so development data
- * is never touched. Every test creates its own customers and products, so rows left by earlier runs
+ * <p>Uses the docker-compose PostgreSQL and RabbitMQ, but a separate {@code api_test} schema and separate
+ * queues, so development data is never touched. Every test creates its own customers and products, so rows left by earlier runs
  * do not matter.
  */
 @SpringBootTest(properties = {
         "app.security.jwt.secret=test-only-secret-test-only-secret-0123456789",
+        "app.messaging.exchange=api-test.events",
+        "app.messaging.payment-queue=api-test.payments",
+        "app.messaging.retry-delay-ms=1000",
         "spring.datasource.hikari.schema=api_test",
+        "spring.datasource.hikari.maximum-pool-size=5",
         "spring.flyway.default-schema=api_test",
         "spring.jpa.properties.hibernate.default_schema=api_test" })
 @AutoConfigureMockMvc

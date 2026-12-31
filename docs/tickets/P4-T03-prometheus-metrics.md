@@ -25,7 +25,7 @@ New metrics in the API:
 
 ## How it works
 
-**Business numbers.** `CheckoutService` and `OrderService` publish the events `OrderPlaced`
+**Business numbers.** `CheckoutSteps` and `OrderService` publish the events `OrderPlaced`
 and `OrderCancelled`. `BusinessMetrics` listens and counts:
 
 ```java

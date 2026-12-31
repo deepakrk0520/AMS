@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from ams.audit.service import SYSTEM, audit
-from ams.errors import conflict, get_or_404
+from ams.errors import Conflict, get_or_fail
+from ams.events import SYSTEM, Event, publish
 from ams.incidents.models import Incident
 from ams.services.models import HealthCheck, Service, ServiceStatus
 from ams.services.schemas import ServiceIn
@@ -16,23 +16,23 @@ from ams.services.schemas import ServiceIn
 
 def save_service(session: Session, actor: str, data: ServiceIn, id: uuid.UUID | None = None) -> Service:
     """Creates a service, or replaces the values of an existing one."""
-    service = get_or_404(session, Service, id) if id else Service()
+    service = get_or_fail(session, Service, id) if id else Service()
     if session.scalar(select(Service).where(Service.name == data.name, Service.id != id)):
-        raise conflict(f"Service {data.name} already exists")
+        raise Conflict(f"Service {data.name} already exists")
     values = data.model_dump(mode="json")
     for field, value in values.items():
         setattr(service, field, value)
     session.add(service)
     session.flush()
-    audit(session, actor, "service.updated" if id else "service.created", service, values)
+    publish(session, Event(actor, "service.updated" if id else "service.created", service, values))
     return service
 
 
 def delete_service(session: Session, actor: str, id: uuid.UUID) -> None:
-    service = get_or_404(session, Service, id)
+    service = get_or_fail(session, Service, id)
     if session.scalar(select(Incident.id).where(Incident.service_id == id).limit(1)):
-        raise conflict("The service has incidents")
-    audit(session, actor, "service.deleted", service, {"name": service.name})
+        raise Conflict("The service has incidents")
+    publish(session, Event(actor, "service.deleted", service, {"name": service.name}))
     session.delete(service)
 
 
@@ -63,7 +63,7 @@ def check_health(session: Session, service: Service) -> HealthCheck:
     )
     session.add(check)
     if status != service.status:
-        audit(session, SYSTEM, "service.status_changed", service, {"from": service.status, "to": status})
+        publish(session, Event(SYSTEM, "service.status_changed", service, {"from": service.status, "to": status}))
     service.status = status
     service.last_checked_at = datetime.now(UTC)
     session.flush()

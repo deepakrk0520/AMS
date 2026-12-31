@@ -26,20 +26,23 @@ Orders are created by checkout ([P2-T06](P2-T06-checkout-workflow.md)).
 ## Status lifecycle
 
 ```
-PAID ----> SHIPPED ----> DELIVERED
-  |
-  +------> CANCELLED
+PENDING ----> PAID ----> SHIPPED ----> DELIVERED
+   |            |
+   v            v
+PAYMENT_     CANCELLED
+FAILED
 ```
 
 `OrderStatus.canBecome` holds these rules in one `switch`. Any other change is a
 409, for example `Order is SHIPPED and cannot become CANCELLED`.
 
-There is no "pending" status: an order exists only once its payment succeeded.
+`PENDING`, `PAID` and `PAYMENT_FAILED` are set only by the checkout
+([P2-T06](P2-T06-checkout-workflow.md)). An admin who tries gets a 409.
 
 ## Business rules
 
-- Cancelling puts the items back in stock and refunds the payment, in one
-  transaction. It works the same for customers and admins.
+- Cancelling puts the items back in stock at once. The refund follows a moment later
+  through RabbitMQ ([ADR-006](../adr/ADR-006-transactional-outbox.md)). It works the same for customers and admins.
 - Another customer's order is a 404.
 
 ## How it works
@@ -53,16 +56,16 @@ Code: `order/`.
   to their order and never change, so they need no identity of their own.
 - **`@Version` handles simultaneous changes.** If two requests cancel the same
   order, or one ships it while another cancels, the slower one gets a 409 and is
-  rolled back. Stock is returned once and the refund happens once.
+  rolled back. Stock is returned once and the refund is requested once.
 - `hibernate.default_batch_fetch_size=50` loads the items of a whole page in one
   query instead of one query per order.
 
 ## Verify
 
-All tests need the Compose PostgreSQL and Redis:
+All tests need the Compose PostgreSQL, Redis and RabbitMQ:
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres redis rabbitmq
 cd backend/shopsphere-api
 set -a; . ../../.env; set +a
 ./mvnw test -Dtest='OrderApiTest,OrderStatusTest'
@@ -71,4 +74,5 @@ set -a; . ../../.env; set +a
 ## Out of scope
 
 Partial cancellation, returns after delivery, tracking numbers, and
-notifications. RabbitMQ order events for AI AMS (ADR-002) are not published yet.
+notifications. The events `order.placed`, `order.cancelled` and `order.payment-failed` are
+published to RabbitMQ; AI AMS does not listen to them yet.

@@ -10,7 +10,7 @@ from ams.actions import service as actions
 from ams.actions.schemas import ActionIn, ActionOut
 from ams.audit.schemas import AuditLogOut
 from ams.database import SessionDep
-from ams.errors import get_or_404
+from ams.errors import get_or_fail
 from ams.incidents import service
 from ams.incidents.models import Incident
 from ams.incidents.schemas import AnalysisIn, AnalysisOut, IncidentDetails, IncidentOut
@@ -41,7 +41,7 @@ def list_waiting(session: SessionDep):
 
 @router.get("/{id}/context", response_model=IncidentContext)
 def get_context(session: SessionDep, id: uuid.UUID):
-    incident = get_or_404(session, Incident, id)
+    incident = get_or_fail(session, Incident, id)
     checks = select(HealthCheck).where(HealthCheck.service_id == incident.service_id)
     return {
         "incident": incident,

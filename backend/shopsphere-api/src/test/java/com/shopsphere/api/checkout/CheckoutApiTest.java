@@ -51,7 +51,7 @@ class CheckoutApiTest extends ApiIntegrationTest {
     }
 
     @Test
-    void declinedPaymentChangesNothingAndCanBeRetried() {
+    void declinedPaymentIsUndoneAndCanBeRetried() {
         Caller customer = newCustomer();
         String productId = newProduct(newAdmin(), "Shirt", "20", 10);
         addToCart(customer, productId, 1);
@@ -61,10 +61,11 @@ class CheckoutApiTest extends ApiIntegrationTest {
         assertError(checkout(customer, key, addressId, "tok_declined"), 402, "Payment declined: card was declined");
         assertThat(stockOf(productId)).isEqualTo(10);
         assertThat(cartOf(customer)).hasSize(1);
-        List<String> orders = read(get(customer, "/orders"), "$.content");
-        assertThat(orders).isEmpty();
+        assertThat(statusesOf(customer)).containsExactly("PAYMENT_FAILED");
 
         assertThat(checkout(customer, key, addressId, "tok_visa")).hasStatus(201);
+        assertThat(statusesOf(customer)).containsExactly("PAID", "PAYMENT_FAILED");
+        assertThat(stockOf(productId)).isEqualTo(9);
     }
 
     @Test
@@ -119,6 +120,10 @@ class CheckoutApiTest extends ApiIntegrationTest {
                 .exchange()).hasStatus(400)
                 .bodyJson().extractingPath("$.message")
                 .isEqualTo("Validation failed: idempotencyKey must not be blank");
+    }
+
+    private List<String> statusesOf(Caller customer) {
+        return read(get(customer, "/orders"), "$.content[*].status");
     }
 
     private List<Object> cartOf(Caller customer) {

@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
@@ -12,11 +13,13 @@ import OrderDetails from './pages/OrderDetails.jsx'
 import Orders from './pages/Orders.jsx'
 import ProductDetails from './pages/ProductDetails.jsx'
 import Register from './pages/Register.jsx'
-import AdminCategories from './pages/admin/AdminCategories.jsx'
-import AdminInventory from './pages/admin/AdminInventory.jsx'
-import AdminLayout from './pages/admin/AdminLayout.jsx'
-import AdminProducts from './pages/admin/AdminProducts.jsx'
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './routes/ProtectedRoute.jsx'
+
+// Customers never see the admin pages, so their browsers load them only on demand.
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'))
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts.jsx'))
+const AdminCategories = lazy(() => import('./pages/admin/AdminCategories.jsx'))
+const AdminInventory = lazy(() => import('./pages/admin/AdminInventory.jsx'))
 
 export default function App() {
   return (

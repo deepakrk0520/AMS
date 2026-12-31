@@ -66,7 +66,7 @@ order and see the refund. The start page was also checked at phone size.
 To try it yourself:
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres redis rabbitmq
 cd backend/shopsphere-api
 set -a; . ../../.env; set +a
 CORS_ALLOWED_ORIGINS=http://localhost:5173 ./mvnw spring-boot:run

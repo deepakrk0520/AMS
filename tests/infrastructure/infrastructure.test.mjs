@@ -117,7 +117,7 @@ after(() => {
 })
 
 test('Prometheus reaches every target', async () => {
-  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up', 'up{job="ams-ai"}']) {
+  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up', 'up{job="ams-api"}', 'up{job="ams-ai"}']) {
     await eventually(`${query} is 1`, async () => (await prometheus(query))[0]?.value[1] === '1')
   }
 })
@@ -166,6 +166,13 @@ test('one purchase can be followed through metrics, logs and trace', async () =>
   assert.match(trace, /insert into orders/)
 })
 
+test('a cancelled order is refunded through RabbitMQ', async () => {
+  const order = await simulator.buy(shopper, products, 'tok_visa')
+  await simulator.call('POST', `/orders/${order.data.id}/cancel`, { token: shopper.token })
+  await eventually('the money is returned', async () =>
+    (await simulator.call('GET', `/orders/${order.data.id}/payment`, { token: shopper.token })).data.status === 'REFUNDED')
+})
+
 test('every query on every Grafana dashboard works', async () => {
   const folder = `${ROOT}infrastructure/grafana/dashboards/`
   for (const file of readdirSync(folder)) {
@@ -209,7 +216,9 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
   await simulator.call('DELETE', '/admin/faults/PAYMENT_OUTAGE', { token: admin })
   await simulator.call('DELETE', '/admin/faults/LATENCY', { token: admin })
   compose('start', 'redis')
-  assert.equal((await simulator.buy(shopper, products, 'tok_visa')).status, 201)
+  // The circuit breaker needs a moment to notice that payments work again.
+  await eventually('a purchase works again',
+    async () => (await simulator.buy(shopper, products, 'tok_visa')).status === 201)
   await eventually('all alerts have ended',
     async () => (await prometheus('ALERTS{alertstate="firing"}')).length === 0, 240)
   await eventually('AMS has resolved the incidents',

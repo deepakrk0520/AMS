@@ -9,6 +9,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.shopsphere.api.exception.TooManyAttemptsException;
 import com.shopsphere.api.security.JwtService;
 import com.shopsphere.api.security.Role;
 import com.shopsphere.api.user.User;
@@ -24,13 +25,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final LoginAttempts loginAttempts;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager, JwtService jwtService) {
+            AuthenticationManager authenticationManager, JwtService jwtService, LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.loginAttempts = loginAttempts;
     }
 
     /** Creates a CUSTOMER account. Public registration can never create an ADMIN. */
@@ -55,6 +58,10 @@ public class AuthService {
 
     public TokenResponse login(LoginRequest request) {
         String email = normalize(request.email());
+        if (loginAttempts.isBlocked(email)) {
+            log.warn("Login refused: too many failed attempts");
+            throw new TooManyAttemptsException();
+        }
         try {
             authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()));
@@ -62,8 +69,10 @@ public class AuthService {
             // Same response for unknown user, bad password, and disabled account.
             // The email is deliberately not logged (PII); the request id links this to the access log.
             log.warn("Login failed: {}", ex.getClass().getSimpleName());
+            loginAttempts.recordFailure(email);
             throw new InvalidCredentialsException();
         }
+        loginAttempts.reset(email);
         User user = userRepository.findByEmail(email).orElseThrow(InvalidCredentialsException::new);
         JwtService.IssuedToken token = jwtService.issue(user.getEmail(), user.getRole());
         log.info("Login succeeded: userId={}", user.getId());

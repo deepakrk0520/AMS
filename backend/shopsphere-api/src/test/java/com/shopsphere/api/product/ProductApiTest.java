@@ -12,6 +12,24 @@ import com.shopsphere.api.support.ApiIntegrationTest;
 class ProductApiTest extends ApiIntegrationTest {
 
     @Test
+    void aCachedProductShowsEveryChangeAtOnce() {
+        Caller admin = newAdmin();
+        String categoryId = newCategory(admin);
+        String id = read(post(admin, "/admin/products", productJson(unique("sku"), "Lamp", "10", categoryId)), "$.id");
+        assertThat(get(admin, "/products/" + id)).bodyJson().extractingPath("$.name").isEqualTo("Lamp");
+
+        put(admin, "/admin/products/" + id, productJson(unique("sku"), "Desk lamp", "10", categoryId));
+        assertThat(get(admin, "/products/" + id)).bodyJson().extractingPath("$.name").isEqualTo("Desk lamp");
+
+        String newName = unique("Lighting");
+        put(admin, "/admin/categories/" + categoryId, "{\"name\": \"%s\"}".formatted(newName));
+        assertThat(get(admin, "/products/" + id)).bodyJson().extractingPath("$.category.name").isEqualTo(newName);
+
+        patch(admin, "/admin/products/" + id + "/status", "{\"active\": false}");
+        assertThat(get(admin, "/products/" + id)).hasStatus(404);
+    }
+
+    @Test
     void anyoneCanBrowseActiveProducts() {
         Caller admin = newAdmin();
         String name = unique("Lamp");

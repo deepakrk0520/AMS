@@ -37,6 +37,9 @@ ams/
   main.py            the application and its routes
   config.py          settings from environment variables
   database.py        connection, one transaction per request
+  events.py          domain events: services report, audit log and notifications listen
+  errors.py          broken business rules
+  observability.py   JSON logs, metrics, request ids
   security.py        tokens, roles and keys
   tasks.py           background work
   users/  services/  incidents/  actions/  notifications/  audit/  ai/

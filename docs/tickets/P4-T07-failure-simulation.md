@@ -65,7 +65,7 @@ The code is in the package `com.shopsphere.api.fault`:
 | `FaultController` | `GET`, `PUT /{type}?seconds=`, `DELETE /{type}` under `/api/v1/admin/faults` |
 | `FaultSimulator` | Remembers until when each failure is active |
 | `FaultInterceptor` | Disturbs requests; login and admin routes keep working |
-| `UnreliablePaymentGateway` | Stands in front of the payment gateway |
+| `UnreliablePaymentGateway` | Stands in front of the payment provider, inside the circuit breaker |
 
 Start and end by command are logged as `Fault simulation started` and `stopped`. AI AMS
 tests can compare a diagnosis with these lines.
@@ -83,3 +83,8 @@ tests can compare a diagnosis with these lines.
 ## Out of scope
 
 CPU and memory problems, and network faults between containers.
+
+## Later changes
+
+During `PAYMENT_OUTAGE`, a checkout now ends with 503 instead of 500, and the circuit breaker opens. After the
+outage it can take about ten seconds until purchases work again.

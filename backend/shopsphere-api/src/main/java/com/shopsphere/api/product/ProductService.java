@@ -2,12 +2,15 @@ package com.shopsphere.api.product;
 
 import java.util.UUID;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.shopsphere.api.cache.CacheNames;
 import com.shopsphere.api.exception.ResourceNotFoundException;
 
 @Service
@@ -30,6 +33,8 @@ public class ProductService {
         return products.searchActive(search, categoryId, pageable).map(ProductResponse::from);
     }
 
+    /** Cache-Aside: Redis first, then the database. The methods that change a product remove it again. */
+    @Cacheable(CacheNames.PRODUCTS)
     @Transactional(readOnly = true)
     public ProductResponse get(UUID id) {
         return ProductResponse.from(getActive(id));
@@ -48,6 +53,7 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
+    @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#id")
     public ProductResponse update(UUID id, ProductRequest request) {
         Product product = find(id);
         product.update(request.sku(), request.name(), request.description(), request.price(),
@@ -55,6 +61,7 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
+    @CacheEvict(cacheNames = CacheNames.PRODUCTS, key = "#id")
     public ProductResponse setActive(UUID id, boolean active) {
         Product product = find(id);
         product.setActive(active);
@@ -66,7 +73,8 @@ public class ProductService {
         return products.findByIdAndActiveTrue(id).orElseThrow(() -> new ResourceNotFoundException("Product", id));
     }
 
-    private Product find(UUID id) {
+    /** Also finds deactivated products. */
+    public Product find(UUID id) {
         return products.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product", id));
     }
 }

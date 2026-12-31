@@ -7,11 +7,10 @@ from celery import Celery
 from celery.schedules import crontab
 from sqlalchemy import delete, select
 
-from ams.audit.service import SYSTEM, audit
 from ams.config import settings
 from ams.database import SessionLocal
+from ams.events import SYSTEM, Event, publish
 from ams.incidents.models import Incident, IncidentStatus, Severity
-from ams.notifications.service import notify_operators
 from ams.services.models import HealthCheck, Service
 from ams.services.service import check_health
 
@@ -56,8 +55,7 @@ def remind_about_open_incidents() -> None:
     with SessionLocal.begin() as session:
         for incident in session.scalars(query.with_for_update(of=Incident, skip_locked=True)):
             incident.reminded_at = now
-            notify_operators(session, incident, f"Nobody is working on: {incident.title}")
-            audit(session, SYSTEM, "incident.reminded", incident)
+            publish(session, Event(SYSTEM, "incident.reminded", incident))
 
 
 @app.task

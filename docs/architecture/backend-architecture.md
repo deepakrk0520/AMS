@@ -66,12 +66,13 @@ only through its service, or by listening to its event:
 ```
 checkout ---> cart, customer, order, inventory, payment
 order ------> customer, inventory, payment
+payment ----> (listens to order events from RabbitMQ)
 cart -------> customer, product
 inventory --> product   (listens to ProductCreated)
 customer ---> user
 ```
 
-There are no cycles. Each module holds its controller, service, repository,
+`order` and `checkout` publish events through `messaging`. There are no cycles. Each module holds its controller, service, repository,
 entities and request/response records in one package. Entities of `product` and
 `cart` are visible to the modules above them; API responses are always records.
 
@@ -84,6 +85,9 @@ entities and request/response records in one package. Entities of `product` and
 | `order` | `orders`, `order_items` | [P2-T05](../tickets/P2-T05-order-management.md) |
 | `checkout` | none | [P2-T06](../tickets/P2-T06-checkout-workflow.md) |
 | `payment` | `payments` | [P2-T07](../tickets/P2-T07-payment-simulation.md) |
+| `messaging` | `outbox_messages` | [ADR-006](../adr/ADR-006-transactional-outbox.md) |
+
+The patterns behind this are explained in [Design patterns](design-patterns.md).
 
 ## Engineering rules
 

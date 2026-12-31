@@ -28,8 +28,11 @@ AI AMS is the planned AI platform that will sit alongside ShopSphere. It is
 intended to provide multi-agent analysis, retrieval-augmented generation
 (RAG), guardrails, human-in-the-loop approval, and automated remediation
 capabilities. So far its backend exists: it turns alerts into incidents, watches
-services, and offers an API for the later AI. The AI capabilities themselves
-follow from Phase 7.
+services, and offers an API for the AI. Since Phase 7, an AI backend asks a
+language model for the cause of each incident. Agents follow in Phase 8.
+
+The design patterns of both systems, with reasons, alternatives and trade-offs,
+are explained in [`docs/architecture/design-patterns.md`](docs/architecture/design-patterns.md).
 
 ## 4. High-Level Architecture (Planned)
 

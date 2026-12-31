@@ -19,7 +19,7 @@ http post /api/v1/checkout
     query      (SQL: read the cart)
     query      (SQL: insert the order)
     payment-service#charge
-      query    (SQL: insert the payment)
+    query      (SQL: insert the payment)
 ```
 
 ## How it works
@@ -40,6 +40,9 @@ therefore continue the same trace.
 
 SQL texts are recorded, but not the values, so no customer data ends up in traces.
 
+Background jobs are not traced (`ObservationConfig`). The outbox relay alone runs every second and would hide the
+real requests.
+
 ## Try it
 
 1. Buy something in the shop.
@@ -59,7 +62,7 @@ SQL texts are recorded, but not the values, so no customer data ends up in trace
 
 ```bash
 cd backend/shopsphere-api
-./mvnw test -Dtest=TelemetryTest     # needs PostgreSQL and Redis
+./mvnw test -Dtest=TelemetryTest     # needs PostgreSQL, Redis and RabbitMQ
 ```
 
 ## Known limits

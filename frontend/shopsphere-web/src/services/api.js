@@ -51,6 +51,7 @@ export function errorMessage(error, fallback = 'Something went wrong. Please try
   }
   const { status, data } = error.response
   if (status === 403) return 'You do not have permission to do that.'
+  if (status === 503 && data?.message) return data.message // the payment provider is down
   if (status >= 500) return 'The server had a problem. Please try again later.'
   return data?.message || fallback
 }

@@ -114,3 +114,10 @@ Phase 6 implemented. To start the pages, see P6-T10.
 | P7-T08 | AI Backend Testing and Error Handling | `9453435` | [P7-T08](P7-T08-ai-testing-errors.md) |
 
 Phase 7 implemented. To start the AI backend, see its [README](../../ai/ams-agents/README.md).
+
+## Rework of Phases 1 to 6
+
+After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current
+code; the reasons are in [Design patterns](../architecture/design-patterns.md) and in
+[ADR-005](../adr/ADR-005-checkout-saga.md), [ADR-006](../adr/ADR-006-transactional-outbox.md) and
+[ADR-007](../adr/ADR-007-ports-and-adapters-ai.md).

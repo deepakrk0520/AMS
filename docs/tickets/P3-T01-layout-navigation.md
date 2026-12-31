@@ -64,3 +64,8 @@ npx vitest run src/test/auth.test.jsx
 ## Out of scope
 
 Dark mode, translations, and a frontend container.
+
+## Later changes
+
+`ErrorBoundary` shows a message instead of a blank page when a page crashes. The admin pages are loaded only
+when somebody opens them (`lazy` in `App.jsx`).

@@ -48,6 +48,10 @@ public class Payment {
         this.reference = reference;
     }
 
+    public void requestRefund() {
+        this.status = PaymentStatus.REFUND_PENDING;
+    }
+
     public void markRefunded() {
         this.status = PaymentStatus.REFUNDED;
     }

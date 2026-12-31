@@ -35,10 +35,14 @@ public class CartService {
     public CartResponse add(String email, AddCartItemRequest request) {
         UUID customerId = customerService.idOf(email);
         Product product = productService.getActive(request.productId());
-        cartItems.findByCustomerIdAndProductId(customerId, product.getId()).ifPresentOrElse(
-                item -> item.setQuantity(item.getQuantity() + request.quantity()),
-                () -> cartItems.save(new CartItem(customerId, product, request.quantity())));
+        add(customerId, product, request.quantity());
         return cartOf(customerId);
+    }
+
+    private void add(UUID customerId, Product product, int quantity) {
+        cartItems.findByCustomerIdAndProductId(customerId, product.getId()).ifPresentOrElse(
+                item -> item.setQuantity(item.getQuantity() + quantity),
+                () -> cartItems.save(new CartItem(customerId, product, quantity)));
     }
 
     public CartResponse setQuantity(String email, UUID productId, int quantity) {
@@ -61,6 +65,11 @@ public class CartService {
 
     public void clear(UUID customerId) {
         cartItems.deleteByCustomerId(customerId);
+    }
+
+    /** Adds items again after a failed checkout. The customer may have filled the cart anew in the meantime. */
+    public void putBack(UUID customerId, UUID productId, int quantity) {
+        add(customerId, productService.find(productId), quantity);
     }
 
     /** Items for checkout, locked until the surrounding transaction ends. */

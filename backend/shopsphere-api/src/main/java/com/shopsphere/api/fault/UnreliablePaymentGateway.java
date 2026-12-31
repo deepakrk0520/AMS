@@ -1,39 +1,44 @@
 package com.shopsphere.api.fault;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
-import org.springframework.context.annotation.Primary;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
-
+import com.shopsphere.api.exception.PaymentUnavailableException;
 import com.shopsphere.api.payment.ChargeResult;
 import com.shopsphere.api.payment.PaymentGateway;
-import com.shopsphere.api.payment.SimulatedPaymentGateway;
 
-/** Stands in front of the normal gateway and fails while the payment outage is active. */
-@Component
-@Primary
-@Profile(FaultSimulator.PROFILE)
+/** Stands in front of the provider and fails while the payment outage is active (Decorator). */
 class UnreliablePaymentGateway implements PaymentGateway {
 
-    private final SimulatedPaymentGateway gateway;
+    private final PaymentGateway gateway;
     private final FaultSimulator faults;
 
-    UnreliablePaymentGateway(SimulatedPaymentGateway gateway, FaultSimulator faults) {
+    UnreliablePaymentGateway(PaymentGateway gateway, FaultSimulator faults) {
         this.gateway = gateway;
         this.faults = faults;
     }
 
     @Override
-    public ChargeResult charge(BigDecimal amount, String paymentToken) {
-        if (faults.isActive(FaultType.PAYMENT_OUTAGE)) {
-            throw new IllegalStateException("Payment provider is unavailable (simulated)");
-        }
-        return gateway.charge(amount, paymentToken);
+    public ChargeResult charge(UUID orderId, BigDecimal amount, String paymentToken) {
+        failDuringOutage();
+        return gateway.charge(orderId, amount, paymentToken);
     }
 
     @Override
     public void refund(String reference, BigDecimal amount) {
+        failDuringOutage();
         gateway.refund(reference, amount);
+    }
+
+    @Override
+    public void cancelCharge(UUID orderId) {
+        failDuringOutage();
+        gateway.cancelCharge(orderId);
+    }
+
+    private void failDuringOutage() {
+        if (faults.isActive(FaultType.PAYMENT_OUTAGE)) {
+            throw new PaymentUnavailableException(new IllegalStateException("Simulated outage"));
+        }
     }
 }

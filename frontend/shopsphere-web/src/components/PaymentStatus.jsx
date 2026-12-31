@@ -6,5 +6,5 @@ export default function PaymentStatus({ orderId }) {
   const { data: payment, error } = useFetch(() => getPayment(orderId), [orderId])
   if (!payment) return <LoadingOrError error={error} />
 
-  return <span>{payment.status} ({payment.reference})</span>
+  return <span>{payment.status.replace('_', ' ')} ({payment.reference})</span>
 }

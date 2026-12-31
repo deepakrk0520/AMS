@@ -1,22 +1,33 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ams.events import Event, subscribe
 from ams.notifications.models import Notification
 from ams.users.models import Role, User
 
-if TYPE_CHECKING:
-    from ams.incidents.models import Incident
+
+@subscribe
+def notify(session: Session, event: Event) -> None:
+    """Decides who hears about an event. All other events are only in the audit log."""
+    incident = event.entity
+    match event.action:
+        case "incident.opened":
+            tell_operators(session, incident, f"{incident.severity} incident: {incident.title}")
+        case "incident.analysed":
+            tell_operators(session, incident, f"Analysis ready: {incident.title}")
+        case "incident.action_proposed":
+            tell_operators(session, incident, f"Approval needed: {event.details['title']}")
+        case "incident.reminded":
+            tell_operators(session, incident, f"Nobody is working on: {incident.title}")
+        case "incident.updated" if event.details.get("assignee_id"):
+            tell(session, event.details["assignee_id"], incident, f"Assigned to you: {incident.title}")
 
 
-def notify(session: Session, user: User, incident: Incident, message: str) -> None:
-    session.add(Notification(user_id=user.id, incident_id=incident.id, message=message))
+def tell(session: Session, user_id, incident, message: str) -> None:
+    session.add(Notification(user_id=user_id, incident_id=incident.id, message=message))
 
 
-def notify_operators(session: Session, incident: Incident, message: str) -> None:
-    """Tells everybody who can work on incidents."""
-    for user in session.scalars(select(User).where(User.active, User.role != Role.VIEWER)):
-        notify(session, user, incident, message)
+def tell_operators(session: Session, incident, message: str) -> None:
+    """Everybody who can work on incidents."""
+    for user_id in session.scalars(select(User.id).where(User.active, User.role != Role.VIEWER)):
+        tell(session, user_id, incident, message)

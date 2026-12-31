@@ -75,3 +75,12 @@ test('a customer without an address enters one during checkout', async () => {
 
   expect(await screen.findByLabelText(/1 Main Street, Pune/)).toBeChecked()
 })
+
+test('an order without payment shows that nothing was charged', async () => {
+  server.use(http.get(url('/orders/o1'), () => HttpResponse.json({ ...paidOrder, status: 'PAYMENT_FAILED' })))
+  openAppAs(customer, '/orders/o1')
+
+  expect(await screen.findByText('PAYMENT FAILED')).toBeVisible()
+  expect(screen.getByText('Nothing was charged')).toBeVisible()
+  expect(screen.queryByRole('list', { name: 'Order progress' })).not.toBeInTheDocument()
+})

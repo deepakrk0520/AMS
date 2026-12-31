@@ -3,7 +3,7 @@
 //
 // Requires an agent with Maven, Node.js 20+ and the Docker CLI (the project's
 // Jenkins image in infrastructure/jenkins has all three). Backend tests need
-// PostgreSQL and Redis; the pipeline starts throwaway containers for them on
+// PostgreSQL, Redis and RabbitMQ; the pipeline starts throwaway containers for them on
 // CI_NETWORK and removes them at the end.
 
 pipeline {
@@ -65,9 +65,13 @@ pipeline {
                         -e POSTGRES_DB=shopsphere -e POSTGRES_USER=shopsphere -e POSTGRES_PASSWORD="$CI_DB_PASSWORD" \
                         postgres:16-alpine
                     docker run -d --name "$CI_ID-redis" --network "$CI_NETWORK" redis:7-alpine
+                    docker run -d --name "$CI_ID-rabbitmq" --network "$CI_NETWORK" \
+                        -e RABBITMQ_DEFAULT_USER=shopsphere -e RABBITMQ_DEFAULT_PASS="$CI_DB_PASSWORD" \
+                        rabbitmq:3.13-alpine
                     for i in $(seq 1 30); do
                         docker exec "$CI_ID-pg" pg_isready -U shopsphere -d shopsphere >/dev/null 2>&1 \
-                          && [ "$(docker exec "$CI_ID-redis" redis-cli ping 2>/dev/null)" = "PONG" ] && exit 0
+                          && [ "$(docker exec "$CI_ID-redis" redis-cli ping 2>/dev/null)" = "PONG" ] \
+                          && docker logs "$CI_ID-rabbitmq" 2>&1 | grep -q "startup complete" && exit 0
                         sleep 2
                     done
                     echo "Test services did not become ready" >&2
@@ -80,6 +84,9 @@ pipeline {
                     'DB_USERNAME=shopsphere',
                     "DB_PASSWORD=${env.CI_DB_PASSWORD}",
                     "SPRING_DATA_REDIS_HOST=${env.CI_ID}-redis",
+                    "RABBITMQ_HOST=${env.CI_ID}-rabbitmq",
+                    'RABBITMQ_DEFAULT_USER=shopsphere',
+                    "RABBITMQ_DEFAULT_PASS=${env.CI_DB_PASSWORD}",
                 ]) {
                     dir(env.BACKEND_DIR) {
                         sh 'mvn -B -ntp test'
@@ -183,7 +190,7 @@ pipeline {
             // Remove this build's throwaway test containers (no-op if they were never started).
             sh '''
                 if [ -n "${CI_ID:-}" ]; then
-                    docker rm -f "$CI_ID-pg" "$CI_ID-redis" "$CI_ID-ams-pg" >/dev/null 2>&1 || true
+                    docker rm -f "$CI_ID-pg" "$CI_ID-redis" "$CI_ID-rabbitmq" "$CI_ID-ams-pg" >/dev/null 2>&1 || true
                 fi
             '''
             cleanWs(deleteDirs: true, notFailBuild: true)

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
 from ams.database import SessionDep
-from ams.errors import conflict, get_or_404
+from ams.errors import Conflict, get_or_fail
 from ams.pagination import Page, Paging, paginate
 from ams.security import Admin, Operator, get_current_user
 from ams.services import service
@@ -29,7 +29,7 @@ def create_service(session: SessionDep, admin: Admin, data: ServiceIn):
 
 @router.get("/{id}", response_model=ServiceOut)
 def get_service(session: SessionDep, id: uuid.UUID):
-    return get_or_404(session, Service, id)
+    return get_or_fail(session, Service, id)
 
 
 @router.put("/{id}", response_model=ServiceOut)
@@ -51,7 +51,7 @@ def list_health_checks(session: SessionDep, id: uuid.UUID, paging: Paging):
 @router.post("/{id}/health-checks", response_model=HealthCheckOut, status_code=201)
 def check_now(session: SessionDep, operator: Operator, id: uuid.UUID):
     """Checks at once instead of waiting for the next minute."""
-    target = get_or_404(session, Service, id)
+    target = get_or_fail(session, Service, id)
     if target.health_url is None:
-        raise conflict("The service has no health URL")
+        raise Conflict("The service has no health URL")
     return service.check_health(session, target)

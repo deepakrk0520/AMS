@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.shopsphere.api.customer.CustomerService;
 import com.shopsphere.api.customer.PostalAddress;
+import com.shopsphere.api.exception.ConflictException;
 import com.shopsphere.api.exception.ResourceNotFoundException;
 import com.shopsphere.api.inventory.InventoryService;
 import com.shopsphere.api.payment.PaymentResponse;
@@ -48,8 +49,8 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<Order> findPlaced(UUID customerId, String idempotencyKey) {
-        return orders.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
+    public Optional<OrderResponse> findPlaced(UUID customerId, String idempotencyKey) {
+        return orders.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey).map(OrderResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -82,15 +83,18 @@ public class OrderService {
     }
 
     public OrderResponse updateStatus(UUID id, OrderStatus status) {
+        if (OrderStatus.SET_BY_CHECKOUT.contains(status)) {
+            throw new ConflictException("Only the checkout can set the status " + status);
+        }
         return changeStatus(find(id), status);
     }
 
-    /** Cancelling also puts the items back in stock and refunds the payment. */
+    /** Cancelling also puts the items back in stock. The event leads to the refund. */
     private OrderResponse changeStatus(Order order, OrderStatus next) {
         order.changeStatus(next);
         if (next == OrderStatus.CANCELLED) {
             order.getItems().forEach(item -> inventoryService.changeStock(item.productId(), item.quantity()));
-            paymentService.refund(order.getId());
+            paymentService.requestRefund(order.getId());
             events.publishEvent(new OrderCancelled(order.getId()));
         }
         log.info("Order status changed: orderId={}, status={}", order.getId(), next);
@@ -102,7 +106,7 @@ public class OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order", id));
     }
 
-    private Order find(UUID id) {
+    public Order find(UUID id) {
         return orders.findById(id).orElseThrow(() -> new ResourceNotFoundException("Order", id));
     }
 }

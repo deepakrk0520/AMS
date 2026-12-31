@@ -3,7 +3,7 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ams.audit.service import ALERTMANAGER, audit
+from ams.events import ALERTMANAGER, Event, publish
 from ams.incidents.models import ACTIVE, Alert, AlertStatus, Incident, IncidentStatus, Severity
 from ams.incidents.schemas import WebhookAlert
 from ams.incidents.service import change_status, open_incident
@@ -51,13 +51,13 @@ def fire(session: Session, service: Service, message: WebhookAlert) -> None:
             starts_at=message.startsAt,
         )
     )
-    audit(session, ALERTMANAGER, "alert.firing", incident, {"alert": name, "summary": summary})
+    publish(session, Event(ALERTMANAGER, "alert.firing", incident, {"alert": name, "summary": summary}))
 
 
 def resolve(session: Session, alert: Alert, message: WebhookAlert) -> None:
     alert.status = AlertStatus.RESOLVED
     alert.ends_at = message.endsAt
     incident = alert.incident
-    audit(session, ALERTMANAGER, "alert.resolved", incident, {"alert": alert.name})
+    publish(session, Event(ALERTMANAGER, "alert.resolved", incident, {"alert": alert.name}))
     if incident.status in ACTIVE and all(a.status == AlertStatus.RESOLVED for a in incident.alerts):
         change_status(session, ALERTMANAGER, incident.id, IncidentStatus.RESOLVED, "All alerts have ended")

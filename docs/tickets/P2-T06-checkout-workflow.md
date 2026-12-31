@@ -2,7 +2,7 @@
 
 ## Goal
 
-Turn the cart into a paid order, completely or not at all.
+Turn the cart into a paid order, or undo everything.
 
 ## API
 
@@ -23,22 +23,23 @@ Content-Type: application/json
 | 400 | Missing `Idempotency-Key`, address or token |
 | 402 | Payment declined |
 | 404 | The address does not exist or belongs to someone else |
+| 503 | The payment provider does not answer; nothing is charged |
 | 409 | Cart empty, not enough stock, or a product is no longer available |
 
 ## Steps
 
-`CheckoutService` runs these steps in one database transaction:
+`CheckoutService` leads through three steps (**Saga**, [ADR-005](../adr/ADR-005-checkout-saga.md)):
 
-1. If the customer already placed an order with this key, return it.
-2. Read and lock the cart items; an empty cart stops here.
-3. Copy the shipping address.
-4. Save the order with current names and prices.
-5. Take the stock of each item.
-6. Empty the cart.
-7. Charge the payment, last, so nothing is charged when an earlier step fails.
+1. **Database, one transaction:** lock the cart, save the order as `PENDING` with current names and
+   prices, take the stock, empty the cart.
+2. **Payment provider, no transaction:** charge.
+3. **Database, one transaction:** order becomes `PAID`, the payment is stored.
 
-If any step fails, everything rolls back: no order, stock unchanged, cart kept.
-The customer can correct the problem and try again with the same key.
+If step 1 fails, it is rolled back. If the payment fails, `CheckoutSteps.undo` replaces step 3: the order
+becomes `PAYMENT_FAILED`, stock and cart are restored, and the event `order.payment-failed` cancels the
+charge at the provider, in case it did go through. The customer can try again with the same key.
+
+If the API stops between the steps, `CheckoutRecovery` undoes the order after five minutes.
 
 ## Repeated and simultaneous requests
 
@@ -56,23 +57,24 @@ the React app can send it.
 
 ## Code
 
-`checkout/` contains only the controller, the request and `CheckoutService`. The
-service coordinates the other modules through their services and has no tables.
+| Class | Task |
+|---|---|
+| `CheckoutService` | The process |
+| `CheckoutSteps` | The database steps, one transaction each |
+| `CheckoutRecovery` | Undoes interrupted checkouts, every minute |
 
 ## Known limits
 
 - The customer pays the price at the moment of checkout. If it changed since they
   last loaded the cart, they are not warned.
-- The payment runs inside the transaction. That is fine for the simulation. A
-  real provider needs a "pending" order that is confirmed after the charge,
-  because a database rollback cannot undo an external charge.
+- While a payment runs, its order is visible as `PENDING`.
 
 ## Verify
 
-All tests need the Compose PostgreSQL and Redis:
+All tests need the Compose PostgreSQL, Redis and RabbitMQ:
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres redis rabbitmq
 cd backend/shopsphere-api
 set -a; . ../../.env; set +a
 ./mvnw test -Dtest='Checkout*Test,ShoppingJourneyTest'

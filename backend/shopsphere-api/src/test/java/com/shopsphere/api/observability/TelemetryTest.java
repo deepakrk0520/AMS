@@ -74,6 +74,14 @@ class TelemetryTest extends ApiIntegrationTest {
         assertThat(finishedSpans()).extracting(SpanData::getName).noneMatch(name -> name.contains("actuator"));
     }
 
+    @Test
+    void backgroundJobsAreNotTraced() throws InterruptedException {
+        finishedSpans();
+        exporter.reset();
+        Thread.sleep(3_000); // the outbox relay runs every second
+        assertThat(finishedSpans()).extracting(SpanData::getName).isEmpty();
+    }
+
     private List<SpanData> finishedSpans() {
         tracerProvider.forceFlush().join(10, TimeUnit.SECONDS);
         return exporter.getFinishedSpanItems();

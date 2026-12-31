@@ -68,3 +68,8 @@ Result when delivered: 24 tests passed; live run confirmed 201 / 409 / 401 /
 
 Product, cart, order and inventory logic, refresh tokens, password reset,
 email verification, admin management API, AI AMS integration, frontend.
+
+## Later changes
+
+After five failed logins, an email address is locked for one minute (429). The counter is in Redis, so all
+instances of the API share it. Without Redis, logins stay possible and are not limited.

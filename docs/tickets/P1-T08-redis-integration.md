@@ -44,3 +44,8 @@ unreachable.
 
 Cart, product/order/inventory caching, distributed sessions, task queues,
 AI agent memory, AMS integration, Redis auth/TLS.
+
+## Later changes
+
+The demonstration classes now exist only in the tests. The cache holds product details, and Redis counts
+failed logins. See [Redis caching](../architecture/redis-caching.md).

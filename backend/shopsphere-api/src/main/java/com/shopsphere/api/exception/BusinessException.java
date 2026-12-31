@@ -5,7 +5,8 @@ package com.shopsphere.api.exception;
  * {@link GlobalExceptionHandler} must map every kind to an HTTP status or the build fails.
  */
 public abstract sealed class BusinessException extends RuntimeException
-        permits ResourceNotFoundException, ConflictException, PaymentDeclinedException {
+        permits ResourceNotFoundException, ConflictException, PaymentDeclinedException,
+        PaymentUnavailableException, TooManyAttemptsException {
 
     protected BusinessException(String message) {
         super(message);

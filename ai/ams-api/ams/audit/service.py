@@ -1,17 +1,18 @@
-from typing import Any
-
 from pydantic_core import to_jsonable_python
 from sqlalchemy.orm import Session
 
 from ams.audit.models import AuditLog
-from ams.database import Base
-
-# Names for actors that are not people.
-SYSTEM = "system"
-ALERTMANAGER = "alertmanager"
-AI = "ai"
+from ams.events import Event, subscribe
 
 
-def audit(session: Session, actor: str, action: str, entity: Base, details: dict[str, Any] | None = None) -> None:
-    """Part of the current transaction: the change and its record are saved together or not at all."""
-    session.add(AuditLog(actor=actor, action=action, entity_id=entity.id, details=to_jsonable_python(details or {})))
+@subscribe
+def write_audit_log(session: Session, event: Event) -> None:
+    """Every event is recorded, so a new kind of event can never be forgotten here."""
+    session.add(
+        AuditLog(
+            actor=event.actor,
+            action=event.action,
+            entity_id=event.entity.id,
+            details=to_jsonable_python(event.details),
+        )
+    )

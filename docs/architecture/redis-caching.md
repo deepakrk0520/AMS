@@ -6,8 +6,9 @@ Redis (the `redis` service in `docker-compose.yml`, `redis:7-alpine`) is a
 **cache only** for `shopsphere-api`. PostgreSQL stays the source of truth, so
 losing Redis never loses data. Spring Cache annotations (`@Cacheable`,
 `@CachePut`, `@CacheEvict`) sit on service methods; a `RedisCacheManager`
-stores the results in Redis via the Lettuce client. Nothing business-related
-is cached yet: `CacheDemoService` is an isolated demonstration.
+stores the results in Redis via the Lettuce client. Product details are cached
+(**Cache-Aside**, see [Design patterns](design-patterns.md#cache-aside)). Redis also
+counts failed logins (`LoginAttempts`).
 
 Code: `backend/shopsphere-api/src/main/java/com/shopsphere/api/cache/`
 
@@ -17,7 +18,6 @@ Code: `backend/shopsphere-api/src/main/java/com/shopsphere/api/cache/`
 | `CacheProperties` | `app.cache.*` TTL settings |
 | `CacheNames` | cache name constants |
 | `CacheErrorLogger` | logs cache/Redis failures and continues (degraded mode) |
-| `CacheDemoService`, `DemoValue` | demonstration only |
 
 ## Start Redis and connect
 
@@ -45,12 +45,13 @@ Compose stack). Connect and command timeouts are 2s.
 ## How caching works
 
 ```java
-@Cacheable(cacheNames = "demo", key = "#key")   // hit: return from Redis; miss: run method, store result
-@CachePut(cacheNames = "demo", key = "#key")    // always run method, overwrite the entry (refresh)
-@CacheEvict(cacheNames = "demo", key = "#key")  // delete the entry
+@Cacheable(cacheNames = "products", key = "#id")   // hit: return from Redis; miss: run method, store result
+@CachePut(cacheNames = "products", key = "#id")    // always run method, overwrite the entry (refresh)
+@CacheEvict(cacheNames = "products", key = "#id")  // delete the entry
 ```
 
-- Redis key: `<cacheName>::<key>`, e.g. `demo::abc`.
+- Redis key: `<cacheName>::<key>`, e.g. `products::<id>`.
+- Changes to the cache wait until the database transaction has succeeded.
 - Values are **JSON** with an `@class` type hint (not Java native
   serialization), so they round-trip to their original type, including records
   and `java.time` values. Only classes under `com.shopsphere.api` and basic JDK
@@ -63,7 +64,6 @@ Compose stack). Connect and command timeouts are 2s.
 | Cache | TTL | Setting |
 |---|---|---|
 | any cache without an override | 10 minutes | `app.cache.default-ttl` |
-| `demo` | 5 minutes | `app.cache.ttls.demo` |
 
 Add a per-cache TTL with `app.cache.ttls.<cacheName>=<duration>` (e.g. `30s`,
 `15m`). Redis deletes entries when the TTL elapses; the next call is a miss and
@@ -85,7 +85,7 @@ Strategy: **the app starts and keeps serving without Redis.**
   outage is visible; `/api/v1/health` stays UP. If an orchestrator later uses
   `/actuator/health` for restarts, exclude Redis from that group
   (`management.health.redis.enabled=false`).
-- Direct `StringRedisTemplate` use (as in the demo's `store/retrieve/remove`)
+- Direct `StringRedisTemplate` use (as in `LoginAttempts`)
   is not covered by the cache error handler; callers of it must handle
   failures themselves.
 

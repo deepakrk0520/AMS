@@ -4,8 +4,7 @@
 explains how to run ShopSphere's local infrastructure dependencies
 (PostgreSQL, Redis, RabbitMQ) via Docker Compose, and how the
 `shopsphere-api` backend connects to and manages its PostgreSQL schema via
-Flyway. **No business functionality (REST APIs, domain entities, Redis
-caching, RabbitMQ messaging, AI AMS) is implemented here** — this covers
+Flyway. It covers
 infrastructure and the database migration foundation only.
 
 > The current overview of all containers, commands and addresses is in
@@ -115,8 +114,7 @@ directly on the developer's machine).
 
 This Compose setup provisions PostgreSQL, Redis, and RabbitMQ as bare
 infrastructure only. It does not create any RabbitMQ exchanges/queues/
-bindings — those are defined by the ShopSphere and
-AI AMS services in later implementation tickets, per
+bindings: `shopsphere-api` does that itself (`MessagingConfig`), per
 [`docs/architecture/ai-ams-architecture.md`](ai-ams-architecture.md) and
 [ADR-002](../adr/ADR-002-event-driven-architecture.md). The PostgreSQL
 database schema itself is versioned and managed by `shopsphere-api` via

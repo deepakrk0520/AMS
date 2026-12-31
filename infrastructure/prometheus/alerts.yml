@@ -74,3 +74,11 @@ groups:
           service: shopsphere-api
         annotations:
           summary: Payments fail for technical reasons.
+      - alert: EventsNotDelivered
+        expr: shopsphere_outbox_waiting > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: shopsphere-api
+        annotations:
+          summary: Events such as refunds are waiting and do not reach RabbitMQ.

@@ -42,7 +42,7 @@ class RedisCacheIntegrationTest {
     }
 
     private String rawCacheKey(String key) {
-        return CacheNames.DEMO + "::" + key;
+        return CacheDemoService.DEMO + "::" + key;
     }
 
     @Test
@@ -129,7 +129,7 @@ class RedisCacheIntegrationTest {
                 .contains("\"value\":\"" + original.value() + "\"");
         // Java native serialization would start with the 0xACED stream header.
         assertThat(raw).doesNotStartWith("¬í");
-        Object read = cacheManager.getCache(CacheNames.DEMO).get(k).get();
+        Object read = cacheManager.getCache(CacheDemoService.DEMO).get(k).get();
         assertThat(read).isInstanceOf(DemoValue.class).isEqualTo(original);
         service.evict(k);
     }

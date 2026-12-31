@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from ams.audit.schemas import AuditLogOut
 from ams.database import SessionDep
-from ams.errors import get_or_404
+from ams.errors import get_or_fail
 from ams.incidents import alerts, service
 from ams.incidents.models import Incident, IncidentStatus, Severity
 from ams.incidents.schemas import (
@@ -47,7 +47,7 @@ def create_incident(session: SessionDep, operator: Operator, data: IncidentCreat
 @router.get("/{id}", response_model=IncidentDetails)
 def get_incident(session: SessionDep, id: uuid.UUID):
     """With its alerts and the analyses of the AI backend."""
-    return get_or_404(session, Incident, id)
+    return get_or_fail(session, Incident, id)
 
 
 @router.patch("/{id}", response_model=IncidentOut)

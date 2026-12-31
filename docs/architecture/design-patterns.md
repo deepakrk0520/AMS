@@ -1,0 +1,254 @@
+# Design Patterns
+
+Which patterns this project uses, which problem each one solves here, what else was possible, and what it
+costs. A pattern without a problem is only decoration, so the end of this page also lists patterns that
+were left out on purpose.
+
+`SHOP` stands for `backend/shopsphere-api/src/main/java/com/shopsphere/api`.
+
+## Overview
+
+| Pattern | Kind | Where |
+|---|---|---|
+| [Saga](#saga) | Distributed systems | `SHOP/checkout` |
+| [Idempotency key](#idempotency-key) | Distributed systems | `SHOP/checkout`, `SHOP/payment` |
+| [Transactional Outbox](#transactional-outbox) | Messaging | `SHOP/messaging` |
+| [Publish-Subscribe, Idempotent Consumer, Dead Letter Queue](#publish-subscribe-idempotent-consumer-dead-letter-queue) | Messaging | `SHOP/messaging`, `SHOP/payment` |
+| [Circuit Breaker and Retry](#circuit-breaker-and-retry) | Resilience | `SHOP/payment`, `ai/ams-agents` |
+| [Adapter, Ports and Adapters](#adapter-ports-and-adapters) | Structure | `SHOP/payment`, `ai/ams-agents` |
+| [Decorator](#decorator) | Structure | `SHOP/payment`, `SHOP/fault`, `ai/ams-agents` |
+| [Observer (domain events)](#observer-domain-events) | Behaviour | `ai/ams-api`, `SHOP/product`, `SHOP/observability` |
+| [State machine](#state-machine) | Behaviour | `SHOP/order/OrderStatus`, `ai/ams-api/ams/incidents/models.py` |
+| [Cache-Aside](#cache-aside) | Data | `SHOP/product`, `SHOP/cache` |
+| [Pessimistic, optimistic and atomic updates](#pessimistic-optimistic-and-atomic-updates) | Data | `SHOP/cart`, `SHOP/order`, `SHOP/inventory` |
+| [Repository, Unit of Work](#repository-and-unit-of-work) | Data | both backends |
+| [Polling Consumer](#polling-consumer) | Messaging | `ai/ams-agents/ams_ai/watcher.py` |
+| [Composition Root, Dependency Injection, Factory](#composition-root-dependency-injection-factory) | Structure | all backends |
+| [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
+
+## Saga
+
+**Problem.** A checkout changes our database and takes money at a payment provider. A database rollback
+cannot undo a charge. In the first version, the payment ran inside the transaction: if saving failed after
+the charge, the customer had paid for an order that did not exist. A slow provider also kept a database
+connection and row locks busy.
+
+**Solution.** Three separate steps, led by `CheckoutService` (orchestration):
+
+```
+1. database   order PENDING, take stock, empty cart
+2. provider   charge
+3. database   order PAID, store payment
+              or, after a failure: order PAYMENT_FAILED, return stock, refill cart, cancel the charge
+```
+
+The second form of step 3 is the *compensation*. If the API stops in between, `CheckoutRecovery` finds
+orders that are `PENDING` for more than five minutes and compensates them.
+
+**Alternatives**
+
+- *One transaction around everything:* simplest, but wrong as soon as a real provider is involved.
+- *Two-phase commit (XA):* payment providers do not support it.
+- *Choreography* (each module reacts to events, nobody leads): less coupling, but nobody can read the
+  whole process in one place. With three steps, a leader is easier to understand.
+
+**Trade-offs.** For a moment, others can see a `PENDING` order and reduced stock: the steps are not
+isolated from each other. Every step needs a compensation that must itself be safe to repeat.
+
+## Idempotency key
+
+**Problem.** The answer to a checkout gets lost, and the browser sends it again. The customer must not
+pay twice.
+
+**Solution.** The client sends an `Idempotency-Key`. The database allows it once per customer; a
+repetition returns the first order. Towards the provider, the order id has the same role, which is
+what makes *Retry* safe there. After a failed payment, the order gives the key back, so the customer can
+try another card.
+
+**Trade-off.** The client has to cooperate: a new key for each purchase, the same key for each repetition.
+
+## Transactional Outbox
+
+**Problem.** Cancelling an order changes the database and must lead to a refund. Two systems again:
+if we save first and then send a message, a crash in between loses the refund. If we send first, the save
+may fail afterwards. This is the *dual write* problem.
+
+**Solution.** `Outbox` writes the event into the table `outbox_messages`, in the same transaction as the
+change. `OutboxRelay` sends waiting events to RabbitMQ every second and marks them only after RabbitMQ has
+confirmed. If RabbitMQ is down, events wait, the shop keeps working, and an alert fires after five minutes.
+Several instances of the API can run: `FOR UPDATE SKIP LOCKED` gives each one different rows.
+
+**Alternatives**
+
+- *Change data capture (Debezium)* reads the database log: no polling, but one more system to run.
+- *Spring Modulith* contains a ready-made version. 100 lines of our own show how it works.
+
+**Trade-offs.** An event can arrive twice (*at least once*), so consumers must cope with that. Events are
+up to a second late. The order of events is not guaranteed when several instances send.
+
+## Publish-Subscribe, Idempotent Consumer, Dead Letter Queue
+
+**Problem.** The order module should not know who reacts to an event, repeated messages must do no harm,
+and a message that always fails must not block the others.
+
+**Solution**
+
+- All events go to one *topic exchange*. A consumer has its own queue and picks its event types. The
+  payment module takes `order.cancelled` and `order.payment-failed`. `order.placed` has no consumer yet;
+  it is the connection point for AI AMS that ADR-002 describes.
+- `PaymentService.refund` acts only while the payment is `REFUND_PENDING`. The second message finds
+  `REFUNDED` and does nothing.
+- A message that fails is judged by the reason. A temporary problem, such as an outage of the provider, sends it
+  to a *retry queue*, which returns it after 30 seconds, for as long as the outage lasts. Anything else, such as an
+  unknown order, goes to the *dead letter queue* `shopsphere.payments.failed`, where a person looks at it.
+
+**Trade-off.** A cancelled order is refunded a moment later, not at once. The API shows this honestly as
+`REFUND_PENDING`. *(Eventual consistency.)*
+
+## Circuit Breaker and Retry
+
+**Problem.** When a provider is down, every request waits for it. Requests pile up until the whole shop
+stands still, and the provider gets no peace to recover.
+
+**Solution.** *Retry* bridges short disturbances: three tries with growing, slightly random pauses. The
+*Circuit Breaker* handles long ones: when half of the last 20 calls failed, it opens for ten seconds, and
+requests fail at once. Then three test calls decide whether it closes. The shop uses Resilience4j; the AI
+backend has 40 readable lines of its own.
+
+**Why the breaker is outside of the retry.** Three tries of one purchase count as one failure. The other way
+round, retries would hammer against an open breaker.
+
+**Trade-offs.** After the provider has recovered, purchases still fail for up to ten seconds. Retry is only
+allowed because the calls are idempotent. Each instance of the API has its own breaker.
+
+## Adapter, Ports and Adapters
+
+**Problem.** Code that knows the provider's API everywhere can neither change the provider nor be tested
+without it.
+
+**Solution.** `PaymentGateway` is our own interface; today a simulation implements it. The AI backend goes
+one step further: its whole core knows only two ports, `LanguageModel` and `Incidents`. Adapters also
+translate foreign errors into ours.
+
+**Why not everywhere.** The shop's services use Spring Data directly. PostgreSQL will not be replaced, and an
+extra layer around every repository would only copy method names.
+
+## Decorator
+
+**Problem.** Retry, breaker, metrics, a cost budget and simulated failures should not be mixed into the code
+that talks to the provider.
+
+**Solution.** Each is a class with the same interface that wraps the next one:
+
+```
+payment:  ResilientPaymentGateway( UnreliablePaymentGateway( SimulatedPaymentGateway ) )
+AI:       Metered( DailyBudget( CircuitBreaker( OpenAiModel ) ) )
+```
+
+`UnreliablePaymentGateway` exists only in the profile `fault-simulation`. Because it sits inside, simulated
+outages test the real breaker.
+
+**Trade-off.** The order matters and is visible only where the parts are put together
+(`PaymentGatewayConfig`, `app.py`).
+
+## Observer (domain events)
+
+**Problem.** When an incident opens, the audit log and the notifications need to know. If the incident code
+calls both, it changes again with every new listener, such as ServiceNow in Phase 11.
+
+**Solution.** In AMS, services call `publish(session, Event(...))`. The audit log subscribes to everything,
+the notifications to some events. In the shop, Spring's event mechanism does the same: a new product gets
+its stock record, and the metrics count orders after the commit.
+
+**Difference to the outbox.** These subscribers run *inside* the same transaction: either all is saved or
+nothing. The outbox is for listeners *outside* of the application.
+
+**Trade-off.** "What happens when an incident opens?" is no longer answered in one place. Search for the name
+of the event.
+
+## State machine
+
+**Problem.** An order must not go from `SHIPPED` to `CANCELLED`, no matter which API asks.
+
+**Solution.** One table of allowed changes, in `OrderStatus.canBecome` and `ALLOWED_CHANGES`. The entity itself
+refuses everything else.
+
+**Alternative.** The classic *State* pattern with one class per status pays off when each status behaves
+differently. Here only the allowed changes differ, so a `switch` is clearer.
+
+## Cache-Aside
+
+**Problem.** Product pages are read far more often than products change.
+
+**Solution.** `ProductService.get` asks Redis first and the database second. Methods that change a product or its
+category remove the entry, but only after the database change is saved. Prices in a checkout always come from
+the database.
+
+**Alternatives.** *Write-through* would also fill the cache with products nobody looks at. A cache inside the
+application is faster, but each instance would have different contents.
+
+**Trade-offs.** A request that reads just before a change can store the old value just after it. The time limit
+of ten minutes ends that. Product searches are not cached: there are too many combinations.
+
+## Pessimistic, optimistic and atomic updates
+
+Three answers to "two people at the same time", each where it fits:
+
+| Technique | Where | Why there |
+|---|---|---|
+| Row lock (`FOR UPDATE`) | Cart during checkout | A double click is likely; the second one shall wait |
+| Version number (`@Version`) | Order status | Conflicts are rare; the slower one gets a 409 |
+| Condition in the `UPDATE` | Stock | Many buyers, one row: check and change in one statement |
+
+Stock is always changed in the order of the product ids, so two orders cannot block each other forever.
+
+## Repository and Unit of Work
+
+The shop uses Spring Data repositories. In AMS, the SQLAlchemy `Session` already is a unit of work: it
+collects changes and saves them together. `get_session` gives every request one transaction. An own
+repository layer on top would only pass calls on.
+
+## Polling Consumer
+
+The AI backend asks AMS every 15 seconds for incidents without an analysis. The list in AMS **is** the queue: it
+cannot lose anything, and needs no second system. Price: up to 15 seconds of delay. See
+[P7-T07](../tickets/P7-T07-ams-integration.md).
+
+## Composition Root, Dependency Injection, Factory
+
+Classes receive their partners in the constructor and never create them. One place connects them: Spring in
+the shop, `app.py` in the AI backend. `create_app` is a *factory*, so tests can build the same application
+with simulated connections.
+
+## React patterns
+
+| Pattern | Where | Problem |
+|---|---|---|
+| Provider | `context/` | Login and cart are needed everywhere, without passing them through each component |
+| Custom hook | `useFetch`, `useAction` | Loading, errors and outdated answers are solved once |
+| Error Boundary | `ErrorBoundary.jsx` | A bug in one page does not turn the whole app white |
+| Code splitting | `App.jsx` of the shop | Customers do not download the admin pages |
+| Protected routes | `routes/` | One place decides who sees which page. The real check is always in the API |
+
+*Redux* or *TanStack Query* would replace much of this in a bigger app. Here, about 100 lines of our own are
+easier to follow.
+
+## Left out on purpose
+
+| Pattern | Why not |
+|---|---|
+| Microservices for the shop | One team and one database. The modules have clear borders and could be split later. The checkout already uses a saga and events |
+| CQRS, Event Sourcing | Reading and writing need no different models here. The audit log answers "who did what" |
+| Abstract Factory, Singleton, Builder | Spring, Python modules and records already do this |
+| API Gateway | nginx passes requests on. A real gateway belongs to Phase 14 |
+
+## What is still missing for production
+
+| Gap | Planned |
+|---|---|
+| Secrets in a vault instead of `.env`; TLS; several instances | Phase 14 |
+| Refresh tokens and logout on the server; limits per IP address | Phase 15 |
+| Load tests, penetration tests, tuned database | Phase 15 |
+| A real payment provider with webhooks | not planned |
+| One trace across RabbitMQ (today it ends at the outbox) | Phase 15 |
+| Protection against prompt injection beyond the basics, redaction of personal data | Phase 12 |

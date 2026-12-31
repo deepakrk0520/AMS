@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.shopsphere.api.auth.AuthController;
 import com.shopsphere.api.auth.AuthService;
+import com.shopsphere.api.auth.LoginAttempts;
 import com.shopsphere.api.controller.HealthController;
 import com.shopsphere.api.exception.GlobalExceptionHandler;
 import com.shopsphere.api.user.DatabaseUserDetailsService;
@@ -60,6 +61,8 @@ class SecurityIntegrationTest {
     private PasswordEncoder passwordEncoder;
     @MockitoBean
     private UserRepository userRepository;
+    @MockitoBean
+    private LoginAttempts loginAttempts;
 
     private String bearer(Role role) {
         return "Bearer " + jwtService.issue("user@example.com", role).value();

@@ -14,7 +14,6 @@ import com.shopsphere.api.exception.PaymentDeclinedException;
 import com.shopsphere.api.exception.ResourceNotFoundException;
 
 @Service
-@Transactional
 public class PaymentService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
@@ -27,21 +26,40 @@ public class PaymentService {
         this.gateway = gateway;
     }
 
+    /** Takes the money and returns the provider's reference. No transaction, because the provider may be slow. */
     @Observed(name = "shopsphere.payment.charge")
-    public void charge(UUID orderId, BigDecimal amount, String paymentToken) {
-        switch (gateway.charge(amount, paymentToken)) {
-            case ChargeResult.Approved(String reference) -> {
-                payments.save(new Payment(orderId, amount, reference));
-                log.info("Payment captured: orderId={}, amount={}, reference={}", orderId, amount, reference);
-            }
+    public String charge(UUID orderId, BigDecimal amount, String paymentToken) {
+        return switch (gateway.charge(orderId, amount, paymentToken)) {
+            case ChargeResult.Approved(String reference) -> reference;
             case ChargeResult.Declined(String reason) -> throw new PaymentDeclinedException(reason);
+        };
+    }
+
+    @Transactional
+    public void record(UUID orderId, BigDecimal amount, String reference) {
+        payments.save(new Payment(orderId, amount, reference));
+        log.info("Payment captured: orderId={}, amount={}, reference={}", orderId, amount, reference);
+    }
+
+    /** Only notes the refund. {@link PaymentEventListener} carries it out. */
+    @Transactional
+    public void requestRefund(UUID orderId) {
+        find(orderId).requestRefund();
+    }
+
+    /** May be called twice for the same order: the second time there is nothing left to do. */
+    @Transactional
+    public void refund(UUID orderId) {
+        Payment payment = find(orderId);
+        if (payment.getStatus() == PaymentStatus.REFUND_PENDING) {
+            gateway.refund(payment.getReference(), payment.getAmount());
+            payment.markRefunded();
+            log.info("Payment refunded: orderId={}, reference={}", orderId, payment.getReference());
         }
     }
 
-    public void refund(UUID orderId) {
-        Payment payment = find(orderId);
-        gateway.refund(payment.getReference(), payment.getAmount());
-        payment.markRefunded();
+    public void cancelCharge(UUID orderId) {
+        gateway.cancelCharge(orderId);
     }
 
     @Transactional(readOnly = true)

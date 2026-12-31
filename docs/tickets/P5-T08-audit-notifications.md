@@ -39,6 +39,20 @@ email address, or `alertmanager`, `ai`, `system` or `command line`.
 | Analysis of the AI is ready | the same |
 | Incident assigned | the assigned person |
 
+## How it works
+
+Services report what happened, and do not know who listens (**Observer**, `events.py`):
+
+```python
+publish(session, Event(actor, "incident.opened", incident, {"title": incident.title}))
+```
+
+- `audit/service.py` records every event.
+- `notifications/service.py` decides who is told about which event.
+
+Both run at once and in the same transaction. ServiceNow or chat (Phase 11) can subscribe without changes to
+the incident code. See [Design patterns](../architecture/design-patterns.md#observer-domain-events).
+
 ## Known limits
 
 - Notifications exist only inside AMS. Email, chat and phone belong to Phase 11.

@@ -90,6 +90,11 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      # Not in depends_on: without RabbitMQ the API works, and its events wait in the database.
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_AMQP_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-shopsphere}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change-me}
       # No defaults for secrets: the API refuses to start without JWT_SECRET,
       # and metrics stay locked (401) without ACTUATOR_PASSWORD.
       JWT_SECRET: ${JWT_SECRET:-}

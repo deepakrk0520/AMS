@@ -15,6 +15,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
@@ -34,11 +35,11 @@ public class Order {
 
     private UUID customerId;
 
-    /** Chosen by the client; repeating a checkout with the same key returns this order. */
+    /** Chosen by the client; repeating a checkout with the same key returns this order. Empty after a failure. */
     private String idempotencyKey;
 
     @Enumerated(EnumType.STRING)
-    private OrderStatus status = OrderStatus.PAID;
+    private OrderStatus status = OrderStatus.PENDING;
 
     private BigDecimal total;
 
@@ -47,6 +48,7 @@ public class Order {
 
     @ElementCollection
     @CollectionTable(name = "order_items", joinColumns = @JoinColumn(name = "order_id"))
+    @OrderBy("productId") // stock is always changed in this order, which prevents deadlocks
     private List<OrderItem> items;
 
     @CreationTimestamp
@@ -75,6 +77,12 @@ public class Order {
             throw new ConflictException("Order is %s and cannot become %s".formatted(status, next));
         }
         status = next;
+    }
+
+    /** Gives the idempotency key back, so that the customer can try again with it. */
+    public void failPayment() {
+        changeStatus(OrderStatus.PAYMENT_FAILED);
+        idempotencyKey = null;
     }
 
     public UUID getId() {

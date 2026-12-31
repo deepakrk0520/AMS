@@ -51,3 +51,10 @@ uv run pytest tests/test_app.py
 
 Agents and language models (from Phase 7), and the AMS web pages (Phase 6). `ai/ams-agents` and
 `ai/ams-common` stay empty.
+
+## Later changes
+
+- **Errors:** services raise `NotFound` or `Conflict` and know nothing about HTTP. `main.py` turns them into 404
+  and 409.
+- **Observability** (`observability.py`): one JSON log line per request, an id in the header `X-Request-Id`,
+  and the metric `ams_http_request_seconds` at `/metrics`, which Prometheus reads.

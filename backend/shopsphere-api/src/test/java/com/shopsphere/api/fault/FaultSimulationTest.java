@@ -1,6 +1,7 @@
 package com.shopsphere.api.fault;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.stream.IntStream;
@@ -9,10 +10,21 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
 import com.shopsphere.api.support.ApiIntegrationTest;
 
+/**
+ * Has its own schema and queues, because the other test contexts would
+ * send its events and handle them without any fault.
+ */
 @ActiveProfiles(FaultSimulator.PROFILE)
+@TestPropertySource(properties = {
+        "spring.datasource.hikari.schema=api_test_faults",
+        "spring.flyway.default-schema=api_test_faults",
+        "spring.jpa.properties.hibernate.default_schema=api_test_faults",
+        "app.messaging.exchange=api-test-faults.events",
+        "app.messaging.payment-queue=api-test-faults.payments" })
 class FaultSimulationTest extends ApiIntegrationTest {
 
     @Autowired
@@ -53,11 +65,30 @@ class FaultSimulationTest extends ApiIntegrationTest {
         String address = newAddress(customer);
 
         faults.start(FaultType.PAYMENT_OUTAGE, Duration.ofSeconds(60));
-        assertThat(checkout(customer, "key", address, "tok_visa")).hasStatus(500);
+        assertThat(checkout(customer, "key", address, "tok_visa")).hasStatus(503);
         assertThat(stockOf(product)).isEqualTo(5);
 
         faults.stop(FaultType.PAYMENT_OUTAGE);
         assertThat(checkout(customer, "key", address, "tok_visa")).hasStatus(201);
+    }
+
+    @Test
+    void aRefundWaitsUntilTheProviderIsBack() throws InterruptedException {
+        Caller customer = newCustomer();
+        String orderId = newOrder(customer, newProduct(newAdmin(), "Lamp", "10.00", 5), 1);
+
+        faults.start(FaultType.PAYMENT_OUTAGE, Duration.ofSeconds(60));
+        assertThat(post(customer, "/orders/" + orderId + "/cancel", "")).hasStatusOk();
+        Thread.sleep(6_000); // enough for the first tries to fail
+        assertThat(paymentOf(customer, orderId)).isEqualTo("REFUND_PENDING");
+
+        faults.stop(FaultType.PAYMENT_OUTAGE);
+        await().atMost(Duration.ofSeconds(40))
+                .untilAsserted(() -> assertThat(paymentOf(customer, orderId)).isEqualTo("REFUNDED"));
+    }
+
+    private String paymentOf(Caller customer, String orderId) {
+        return read(get(customer, "/orders/" + orderId + "/payment"), "$.status");
     }
 
     @Test

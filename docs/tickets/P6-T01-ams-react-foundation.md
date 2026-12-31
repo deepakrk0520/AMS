@@ -53,3 +53,7 @@ npm test
 ## Out of scope
 
 Dark mode and translations.
+
+## Later changes
+
+`ErrorBoundary` shows a message instead of a blank page when a page crashes.

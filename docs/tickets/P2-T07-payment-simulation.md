@@ -30,16 +30,25 @@ later incident simulations.
 Code: `payment/`.
 
 ```java
-switch (gateway.charge(amount, paymentToken)) {
-    case ChargeResult.Approved(String reference) -> ...  // store the payment
+return switch (gateway.charge(orderId, amount, paymentToken)) {
+    case ChargeResult.Approved(String reference) -> reference;
     case ChargeResult.Declined(String reason) -> throw new PaymentDeclinedException(reason);
-}
+};
 ```
 
 `ChargeResult` is a sealed interface with two records. The compiler knows both
 outcomes, so neither can be forgotten.
 
-Payment status: `CAPTURED`, then `REFUNDED` when the order is cancelled.
+Payment status: `CAPTURED`, then `REFUND_PENDING` when the order is cancelled, then `REFUNDED`.
+
+| Class | Task |
+|---|---|
+| `ResilientPaymentGateway` | Three tries, and a circuit breaker (**Decorator**) |
+| `PaymentGatewayConfig` | Puts the gateway together |
+| `PaymentEventListener` | Refunds and cancelled charges, started by events from RabbitMQ |
+
+The charge runs outside of any database transaction. The provider receives the order id, so a repeated
+request charges only once. The metric `resilience4j_circuitbreaker_state` shows the breaker.
 
 ## Decisions
 
@@ -47,7 +56,7 @@ Payment status: `CAPTURED`, then `REFUNDED` when the order is cancelled.
   provider, the browser exchanges the card for a token directly.
 - **An interface with one implementation** is justified here: architecture rule
   13 asks for adapters around external services.
-- **Declined payments leave no row,** because the checkout rolls back. They are
+- **Declined payments leave no payment row,** only an order `PAYMENT_FAILED`. They are
   visible in the log as `PaymentDeclinedException: ...` with the request id.
 
 ## Verify
@@ -62,5 +71,5 @@ the API.
 
 ## Out of scope
 
-A real provider and its webhooks, partial refunds, saved cards, and simulated
-timeouts or outages (planned as P4-T07).
+A real provider and its webhooks, partial refunds, and saved cards. Outages can be
+simulated, see [P4-T07](P4-T07-failure-simulation.md).

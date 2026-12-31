@@ -30,7 +30,7 @@ import com.shopsphere.api.auth.EmailAlreadyRegisteredException;
 import com.shopsphere.api.auth.InvalidCredentialsException;
 
 /**
- * Maps Spring MVC exceptions (400, 404, 405, ...), broken business rules (402, 404, 409)
+ * Maps Spring MVC exceptions (400, 404, 405, ...), broken business rules (402, 404, 409, 429, 503)
  * and any unexpected exception to the common {@link ApiError} body.
  */
 @RestControllerAdvice
@@ -100,6 +100,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case ResourceNotFoundException notFound -> HttpStatus.NOT_FOUND;
             case ConflictException conflict -> HttpStatus.CONFLICT;
             case PaymentDeclinedException declined -> HttpStatus.PAYMENT_REQUIRED;
+            case PaymentUnavailableException unavailable -> HttpStatus.SERVICE_UNAVAILABLE;
+            case TooManyAttemptsException tooMany -> HttpStatus.TOO_MANY_REQUESTS;
         };
         log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage());
         return respond(status, ex.getMessage(), request);

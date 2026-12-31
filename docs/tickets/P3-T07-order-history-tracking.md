@@ -26,7 +26,9 @@ Customers find their orders, see how far they are, and can cancel in time.
 | `components/StatusBadge.jsx` | Coloured status |
 
 The cancel button appears only while the status is `PAID`. The backend enforces the
-same rule. After cancelling, the page shows `CANCELLED` and the payment `REFUNDED`.
+same rule. After cancelling, the page shows `CANCELLED` and the payment
+`REFUND PENDING`, and after reloading `REFUNDED`. An order whose payment failed shows `PAYMENT FAILED` and
+"Nothing was charged".
 
 Names, prices and the address come from the order itself, so they show what was
 valid when it was placed.
