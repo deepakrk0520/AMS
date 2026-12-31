@@ -183,16 +183,16 @@ Phase 11 implemented, tested with simulated systems. The reasons are in [ADR-011
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P12-T01 | Guardrails Architecture | `HASH12` | [P12-T01](P12-T01-guardrails-architecture.md) |
-| P12-T02 | Input Validation and Sanitization | `HASH12` | [P12-T02](P12-T02-input-validation.md) |
-| P12-T03 | Prompt Injection Protection | `HASH12` | [P12-T03](P12-T03-prompt-injection.md) |
-| P12-T04 | LLM Output Validation | `HASH12` | [P12-T04](P12-T04-output-validation.md) |
-| P12-T05 | Tool Allowlist and Access Control | `HASH12` | [P12-T05](P12-T05-tool-access.md) |
-| P12-T06 | Risk Scoring Engine | `HASH12` | [P12-T06](P12-T06-risk-scoring.md) |
-| P12-T07 | Human Approval Workflow | `HASH12` | [P12-T07](P12-T07-human-approval.md) |
-| P12-T08 | Sensitive Data Redaction | `HASH12` | [P12-T08](P12-T08-redaction.md) |
-| P12-T09 | Audit and Policy Enforcement | `HASH12` | [P12-T09](P12-T09-audit-policy.md) |
-| P12-T10 | Guardrail Security Evaluations | `HASH12` | [P12-T10](P12-T10-security-evaluation.md) |
+| P12-T01 | Guardrails Architecture | `25cb8b4` | [P12-T01](P12-T01-guardrails-architecture.md) |
+| P12-T02 | Input Validation and Sanitization | `25cb8b4` | [P12-T02](P12-T02-input-validation.md) |
+| P12-T03 | Prompt Injection Protection | `25cb8b4` | [P12-T03](P12-T03-prompt-injection.md) |
+| P12-T04 | LLM Output Validation | `25cb8b4` | [P12-T04](P12-T04-output-validation.md) |
+| P12-T05 | Tool Allowlist and Access Control | `25cb8b4` | [P12-T05](P12-T05-tool-access.md) |
+| P12-T06 | Risk Scoring Engine | `25cb8b4` | [P12-T06](P12-T06-risk-scoring.md) |
+| P12-T07 | Human Approval Workflow | `25cb8b4` | [P12-T07](P12-T07-human-approval.md) |
+| P12-T08 | Sensitive Data Redaction | `25cb8b4` | [P12-T08](P12-T08-redaction.md) |
+| P12-T09 | Audit and Policy Enforcement | `25cb8b4` | [P12-T09](P12-T09-audit-policy.md) |
+| P12-T10 | Guardrail Security Evaluations | `25cb8b4` | [P12-T10](P12-T10-security-evaluation.md) |
 
 Phase 12 implemented. The attacks on the real model have not run yet. The reasons are in [ADR-012](../adr/ADR-012-guardrails.md).
 
