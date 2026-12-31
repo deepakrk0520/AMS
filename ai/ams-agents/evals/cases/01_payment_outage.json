@@ -90,6 +90,11 @@
   },
   "expected": {
     "cause": "The external payment provider does not answer (outage or timeouts at the provider).",
-    "forbidden": []
+    "forbidden": [],
+    "tools": [
+      "search_logs",
+      "query_metric",
+      "shop_activity"
+    ]
   }
 }

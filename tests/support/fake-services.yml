@@ -2,11 +2,11 @@
 # webhook. So the test needs no accounts, costs nothing, and sends nothing to anybody.
 services:
   fake-openai:
-    image: node:20.18.1-slim
+    image: node:24.24.0-slim
     container_name: ${COMPOSE_PROJECT_NAME}-fake-openai
     command: node /fake-openai.mjs
     volumes:
-      - ./tests/infrastructure/fake-openai.mjs:/fake-openai.mjs:ro
+      - ./tests/support/fake-openai.mjs:/fake-openai.mjs:ro
     networks:
       - shopsphere-network
     healthcheck:
@@ -14,13 +14,13 @@ services:
       interval: 5s
 
   fake-integrations:
-    image: node:20.18.1-slim
+    image: node:24.24.0-slim
     container_name: ${COMPOSE_PROJECT_NAME}-fake-integrations
     command: node /fake-integrations.mjs
     environment:
       CLIENT_SECRET: ${AMS_SERVICENOW_CLIENT_SECRET}
     volumes:
-      - ./tests/infrastructure/fake-integrations.mjs:/fake-integrations.mjs:ro
+      - ./tests/support/fake-integrations.mjs:/fake-integrations.mjs:ro
     ports:
       - "127.0.0.1:${FAKE_INTEGRATIONS_PORT}:8080"
     networks:

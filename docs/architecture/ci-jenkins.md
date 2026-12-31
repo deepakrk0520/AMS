@@ -28,7 +28,7 @@ Plain `docker compose up -d` does not start Jenkins.
 
 ### What is in the Jenkins image (`infrastructure/jenkins/`)
 
-JDK 21 (Jenkins LTS), Maven 3.9, Node.js 20, Docker CLI 27 (client only), and
+JDK 21 (Jenkins LTS), Maven 3.9, Node.js 24, Docker CLI 27 (client only), and
 the plugins in `plugins.txt`: `workflow-aggregator`, `pipeline-stage-view`,
 `git`, `github`, `github-branch-source`, `junit`, `credentials`,
 `credentials-binding`, `timestamper`, `ws-cleanup`.
@@ -53,8 +53,11 @@ Linux set `DOCKER_GID=$(stat -c %g /var/run/docker.sock)` in `.env`.
 | Frontend Build | `npm ci` (falls back to `npm install` without a lockfile) and `npm run build` in `frontend/shopsphere-web` |
 | Frontend Tests | runs `npm test` only if a `test` script exists; otherwise logs that none is configured |
 | AMS Frontend | `npm ci`, build and tests in `frontend/ams-web` |
-| AMS Tests | builds the test image of `ai/ams-api` and runs its tests with a throwaway PostgreSQL |
+| AMS Tests | builds the test images of `ai/ams-api` and `ai/ams-agents` and runs their tests with a throwaway PostgreSQL |
+| AI Evaluation | the free part of the evaluation: guardrails and search ([P15-T08](../tickets/P15-T08-evaluation-pipeline.md)) |
+| Terraform | checks the code for AWS with a simulated AWS |
 | Docker Build | builds `shopsphere-api:<commit>` and `shopsphere-api:ci-<build number>`; no push |
+| Image Scan | Trivy; fails for critical security holes that have a fix. Exceptions are in `.trivyignore` |
 | Pipeline Summary | prints the result and the test report URL |
 
 Post actions: archive the backend jar (successful builds only), print a failure hint, and
@@ -118,5 +121,7 @@ script from SCM* → Git → any reachable repository URL containing the Jenkins
 
 ## Out of scope
 
-Pushing images to a registry, deployment/CD (AWS, Kubernetes, Terraform), frontend
-tests and image, code-quality/security scanners, Jenkins configuration-as-code.
+Code quality scanners and Jenkins configuration-as-code.
+
+Two more pipelines are started only by a person: `Jenkinsfile.deploy` ([P14-T09](../tickets/P14-T09-deployment-pipeline.md))
+and `Jenkinsfile.evaluation` ([P15-T08](../tickets/P15-T08-evaluation-pipeline.md)).

@@ -6,4 +6,6 @@ export async function login({ email, password }) {
   return data.access_token
 }
 
+export const logout = () => api.post('/auth/logout')
+
 export const fetchCurrentUser = () => api.get('/auth/me').then(body)

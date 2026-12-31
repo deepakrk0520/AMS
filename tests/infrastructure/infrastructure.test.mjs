@@ -5,79 +5,14 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
-import { setTimeout as sleep } from 'node:timers/promises'
-
-const ROOT = new URL('../../', import.meta.url).pathname
-const PROJECT = 'shopsphere-test'
-const secret = () => randomBytes(24).toString('hex')
-
-const env = {
-  JWT_SECRET: secret(),
-  ACTUATOR_PASSWORD: secret(),
-  POSTGRES_PASSWORD: secret(),
-  GRAFANA_ADMIN_USER: 'admin',
-  GRAFANA_ADMIN_PASSWORD: secret(),
-  AMS_DB_PASSWORD: secret(),
-  AMS_JWT_SECRET: secret(),
-  AMS_ALERT_WEBHOOK_TOKEN: secret(),
-  AMS_AI_API_KEY: secret(),
-  AMS_MCP_API_KEY: secret(),
-  AMS_MCP_DB_PASSWORD: secret(),
-  OPENAI_API_KEY: 'not-needed-see-fake-services.yml',
-  AMS_REMEDIATION_ENABLED: 'true', AMS_EXECUTOR_KEY: secret(), API_CPUS: '2',
-  AMS_MONITORING_TOKEN: secret(),
-  AMS_SERVICENOW_URL: 'http://fake-integrations:8080', AMS_SERVICENOW_CLIENT_ID: 'ams', AMS_SERVICENOW_CLIENT_SECRET: secret(),
-  AMS_CHAT_WEBHOOK_URL: 'http://fake-integrations:8080/chat',
-  AMS_WEBHOOK_URL: 'http://fake-integrations:8080/webhook', AMS_WEBHOOK_SECRET: `whsec_${randomBytes(32).toString('base64')}`,
-  FAKE_INTEGRATIONS_PORT: '28090',
-  SPRING_PROFILES_ACTIVE: 'fault-simulation',
-  TRACING_SAMPLING: '1.0',
-  POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
-  SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
-  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', AMS_MCP_PORT: '28002', AMS_AI_POSTGRES_PORT: '25434', ALERTMANAGER_PORT: '29093',
-  LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
-}
-
-// The simulator reads these when it is loaded.
-process.env.API_URL = `http://localhost:${env.SERVER_PORT}`
-process.env.POSTGRES_CONTAINER = `${PROJECT}-postgres`
-process.env.SIMULATOR_PASSWORD = secret()
-const simulator = await import('../../scripts/simulate.mjs')
+import {
+  PROJECT, ROOT, amsIncidents, amsSql, compose, env, eventually, getJson, isFiring, prometheus, secret, simulator, start, stop,
+} from '../support/environment.mjs'
 
 let admin, products, shopper
-
-function compose(...args) {
-  return execFileSync('docker', ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '-f', 'tests/infrastructure/fake-services.yml',
-    '--profile', 'app', '--profile', 'ams', '--profile', 'ai', '--profile', 'remediation', ...args],
-    { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
-}
-
-async function getJson(url, options) {
-  const response = await fetch(url, options)
-  assert.ok(response.ok, `${response.status} from ${url}: ${response.ok || await response.text()}`)
-  return response.json()
-}
-
-/** Telemetry arrives with a delay, so ask again until the answer is there. */
-async function eventually(what, check, seconds = 60) {
-  const end = Date.now() + seconds * 1000
-  while (Date.now() < end) {
-    const result = await check().catch(() => undefined)
-    if (result) return result
-    await sleep(1000)
-  }
-  assert.fail(`Not within ${seconds} seconds: ${what}`)
-}
-
-async function prometheus(query) {
-  const url = `http://localhost:${env.PROMETHEUS_PORT}/api/v1/query?query=${encodeURIComponent(query)}`
-  return (await getJson(url)).data.result
-}
-
-const isFiring = (alert) => async () => (await prometheus(`ALERTS{alertname="${alert}",alertstate="firing"}`)).length > 0
 
 function grafana(path, body) {
   return getJson(`http://localhost:${env.GRAFANA_PORT}/api${path}`, {
@@ -103,26 +38,11 @@ async function runQuery(target, datasource, name) {
   assert.equal(results[target.refId].error, undefined, name)
 }
 
-const amsSql = (query) => compose('exec', '-T', 'ams-postgres', 'psql', '-U', 'ams', '-Atc', query).trim()
-
-/** The active incidents by service, for example { redis: { severity: 'CRITICAL', analyses: 1 } }. */
-async function amsIncidents() {
-  return JSON.parse(amsSql(`
-    SELECT coalesce(json_object_agg(s.name, json_build_object('severity', i.severity,
-      'analyses', (SELECT count(*) FROM analyses a WHERE a.incident_id = i.id))), '{}')
-    FROM incidents i JOIN services s ON s.id = i.service_id WHERE i.status IN ('OPEN', 'INVESTIGATING')`))
-}
-
 before(async () => {
-  compose('up', '-d', '--build', '--wait', '--wait-timeout', '300')
-  admin = await simulator.adminToken()
-  products = await simulator.prepareProducts(admin)
-  shopper = await simulator.newShopper()
+  ({ admin, products, shopper } = await start())
 }, { timeout: 900_000 })
 
-after(() => {
-  compose('down', '--volumes')
-})
+after(stop)
 
 test('Prometheus reaches every target', async () => {
   for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up', 'up{job="ams-api"}', 'up{job="ams-ai"}', 'up{job="ams-mcp"}']) {
@@ -213,11 +133,33 @@ test('one purchase can be followed through metrics, logs and trace', async () =>
   assert.match(trace, /insert into orders/)
 })
 
-test('a cancelled order is refunded through RabbitMQ', async () => {
+test('a cancelled order is refunded through RabbitMQ, in the same trace', async () => {
   const order = await simulator.buy(shopper, products, 'tok_visa')
-  await simulator.call('POST', `/orders/${order.data.id}/cancel`, { token: shopper.token })
+  const { requestId } = await simulator.call('POST', `/orders/${order.data.id}/cancel`, { token: shopper.token })
   await eventually('the money is returned', async () =>
     (await simulator.call('GET', `/orders/${order.data.id}/payment`, { token: shopper.token })).data.status === 'REFUNDED')
+
+  const trace = await eventually('the whole trace is in Tempo', async () => {
+    const log = encodeURIComponent(`{service="api"} |= "${requestId}"`)
+    const lines = await getJson(`http://localhost:${env.LOKI_PORT}/loki/api/v1/query_range?query=${log}`)
+    const { traceId } = JSON.parse(lines.data.result[0].values[0][1])
+    const spans = JSON.stringify(await getJson(`http://localhost:${env.TEMPO_PORT}/api/traces/${traceId}`))
+    return spans.includes('payments receive') && spans
+  })
+  assert.match(trace, /http post \/api\/v1\/orders\/{id}\/cancel/)
+})
+
+test('both websites send security headers and slow down password guessing', async () => {
+  const guess = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }
+  for (const port of [env.WEB_PORT, env.AMS_WEB_PORT]) {
+    const page = await fetch(`http://localhost:${port}/`)
+    assert.match(page.headers.get('Content-Security-Policy'), /default-src 'self'; frame-ancestors 'none'/)
+    assert.equal(page.headers.get('X-Content-Type-Options'), 'nosniff')
+    const statuses = []
+    for (let i = 0; i < 15; i++) statuses.push((await fetch(`http://localhost:${port}/api/v1/auth/login`, guess)).status)
+    assert.equal(statuses[0] === 429, false)
+    assert.equal(statuses.at(-1), 429)
+  }
 })
 
 test('every query on every Grafana dashboard works', async () => {

@@ -88,7 +88,11 @@ shopsphere/                    (this repository)
 │   └── api/                     # API reference
 │
 ├── scripts/                     # simulate.mjs: shoppers and failures on demand
-├── tests/infrastructure/        # Checks that all containers work together
+├── tests/
+│   ├── infrastructure/          # Checks that all containers work together
+│   ├── load/                    # Many shoppers at once (k6)
+│   ├── resilience/              # Breaks parts while people are shopping
+│   └── support/                 # Shared helpers and simulated services
 ├── docker-compose.yml           # The complete local environment
 │
 ├── .gitignore
@@ -154,6 +158,6 @@ shopsphere/                    (this repository)
 | P12 | Guardrails and human approval | implemented |
 | P13 | Root cause analysis and automated remediation | implemented, off by default |
 | P14 | AWS deployment and Terraform | code and documents, not deployed |
-| P15 | Production hardening and security | planned |
+| P15 | Production hardening and security | implemented |
 | P16 | Final demo, testing and documentation | planned |
 | P17 | AI evaluation and continuous quality engineering | planned |

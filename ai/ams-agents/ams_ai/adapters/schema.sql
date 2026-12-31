@@ -24,3 +24,16 @@ CREATE TABLE IF NOT EXISTS passages (
 CREATE INDEX IF NOT EXISTS ix_passages_document_id ON passages (document_id);
 CREATE INDEX IF NOT EXISTS ix_passages_embedding ON passages USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS ix_passages_words ON passages USING gin (words);
+
+-- What the language model has cost (P15-T09). This cannot be rebuilt, so do not drop it.
+CREATE TABLE IF NOT EXISTS model_usage (
+    day           date    NOT NULL,  -- UTC
+    incident_id   text    NOT NULL,  -- empty: not for an investigation
+    agent         text    NOT NULL,
+    model         text    NOT NULL,
+    questions     integer NOT NULL,
+    input_tokens  bigint  NOT NULL,
+    output_tokens bigint  NOT NULL,
+    cost_usd      numeric NOT NULL,
+    PRIMARY KEY (day, incident_id, agent, model)
+);

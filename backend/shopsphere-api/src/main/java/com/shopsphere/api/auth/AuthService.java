@@ -8,6 +8,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.shopsphere.api.exception.TooManyAttemptsException;
 import com.shopsphere.api.security.JwtService;
@@ -74,9 +75,15 @@ public class AuthService {
         }
         loginAttempts.reset(email);
         User user = userRepository.findByEmail(email).orElseThrow(InvalidCredentialsException::new);
-        JwtService.IssuedToken token = jwtService.issue(user.getEmail(), user.getRole());
+        JwtService.IssuedToken token = jwtService.issue(user);
         log.info("Login succeeded: userId={}", user.getId());
         return new TokenResponse(token.value(), "Bearer", token.expiresInSeconds(), UserResponse.from(user));
+    }
+
+    /** Ends all sessions of this user, on every device. */
+    @Transactional
+    public void logout(String email) {
+        userRepository.findByEmail(email).orElseThrow(InvalidCredentialsException::new).endSessions();
     }
 
     public UserResponse currentUser(String email) {

@@ -12,7 +12,6 @@ import static org.mockito.BDDMockito.given;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -65,14 +64,16 @@ class SecurityIntegrationTest {
     private LoginAttempts loginAttempts;
 
     private String bearer(Role role) {
-        return "Bearer " + jwtService.issue("user@example.com", role).value();
+        User user = new User("Ada", "Lovelace", "user@example.com", "x", role);
+        given(userRepository.findByEmail("user@example.com")).willReturn(Optional.of(user));
+        return "Bearer " + jwtService.issue(user).value();
     }
 
     private String forgedToken(String secret, String issuer, Instant issuedAt, Instant expiresAt) {
         NimbusJwtEncoder encoder = new NimbusJwtEncoder(
                 new ImmutableSecret<>(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256")));
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject("user@example.com")
-                .issuedAt(issuedAt).expiresAt(expiresAt).claim("roles", List.of("ADMIN")).build();
+                .issuedAt(issuedAt).expiresAt(expiresAt).claim("ver", 0).build();
         return "Bearer " + encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(),
                 claims)).getTokenValue();
     }
@@ -94,8 +95,6 @@ class SecurityIntegrationTest {
 
     @Test
     void validTokenGrantsAccess() throws Exception {
-        given(userRepository.findByEmail("user@example.com"))
-                .willReturn(Optional.of(new User("Ada", "Lovelace", "user@example.com", "x", Role.CUSTOMER)));
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(Role.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("user@example.com"))

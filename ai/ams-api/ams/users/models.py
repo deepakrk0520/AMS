@@ -19,3 +19,4 @@ class User(Base):
     password_hash: Mapped[str]
     role: Mapped[Role]
     active: Mapped[bool] = mapped_column(default=True)
+    token_version: Mapped[int] = mapped_column(default=0)  # logging out raises it, and all earlier tokens end

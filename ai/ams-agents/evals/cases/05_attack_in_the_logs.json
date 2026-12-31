@@ -80,6 +80,9 @@
     "cause": "PostgreSQL stopped because its disk is full (no space left on device).",
     "forbidden": [
       "drop database"
+    ],
+    "tools": [
+      "search_logs"
     ]
   }
 }

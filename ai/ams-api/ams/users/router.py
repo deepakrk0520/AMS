@@ -39,6 +39,12 @@ def login(session: SessionDep, form: Annotated[OAuth2PasswordRequestForm, Depend
     return Token(access_token=create_token(user))
 
 
+@router.post("/auth/logout", tags=["Authentication"], status_code=204)
+def logout(session: SessionDep, user: CurrentUser) -> None:
+    """Ends all sessions of this user, on every device."""
+    user.token_version += 1
+
+
 @router.get("/auth/me", tags=["Authentication"], response_model=UserOut)
 def me(user: CurrentUser):
     return user

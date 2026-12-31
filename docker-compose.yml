@@ -18,12 +18,14 @@ services:
     image: postgres:16-alpine
     container_name: ${COMPOSE_PROJECT_NAME}-postgres
     restart: unless-stopped
+    # Counts and times all statements. To see them: CREATE EXTENSION pg_stat_statements (P15-T05).
+    command: postgres -c shared_preload_libraries=pg_stat_statements
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-shopsphere}
       POSTGRES_USER: ${POSTGRES_USER:-shopsphere}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks:
@@ -40,7 +42,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME}-redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     networks:
@@ -60,8 +62,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-shopsphere}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change-me}
     ports:
-      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
-      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     networks:
@@ -109,7 +111,7 @@ services:
       # Set to "fault-simulation" to allow simulated failures (P4-T07).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
     volumes:
       - api-logs:/logs
     depends_on:
@@ -135,7 +137,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME}-web
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8088}:80"
+      - "127.0.0.1:${WEB_PORT:-8088}:80"
     depends_on:
       api:
         condition: service_healthy
@@ -166,7 +168,7 @@ services:
         --storage.tsdb.path=/prometheus
         --storage.tsdb.retention.time=15d
     ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
@@ -259,7 +261,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     volumes:
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -577,7 +579,7 @@ services:
     environment:
       CI_NETWORK: ${COMPOSE_PROJECT_NAME}-network
     ports:
-      - "${JENKINS_PORT:-8081}:8080"
+      - "127.0.0.1:${JENKINS_PORT:-8081}:8080"
     volumes:
       - jenkins-home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock

@@ -7,7 +7,7 @@ Test the connections without sending anything to real systems.
 | Level | What is simulated | File |
 |---|---|---|
 | AMS tests | The network. Database, OAuth and signatures are real | `ai/ams-api/tests/test_integrations.py` |
-| Full-system test | ServiceNow, chat and webhook, as one small container | `tests/infrastructure/fake-integrations.mjs` |
+| Full-system test | ServiceNow, chat and webhook, as one small container | `tests/support/fake-integrations.mjs` |
 
 ## What the full-system test does
 

@@ -54,7 +54,7 @@ APIs: shop, cart, checkout, orders, account and administration.
 
 ### Observability (Implemented, Phases P1 and P4)
 Prometheus (metrics and alerts), Loki (logs), Tempo (traces) and Grafana
-(dashboards). AI AMS will read the first three through their HTTP APIs. See
+(dashboards). AI AMS reads the first three through their HTTP APIs. See
 [observability.md](observability.md).
 
 ### AI AMS — FastAPI Service (Implemented, Phase P5)
@@ -69,13 +69,13 @@ approvals and audit log. See its [README](../../frontend/ams-web/README.md).
 A separate service that asks an OpenAI model for the cause of each new incident
 and stores the analysis in AMS. See its [README](../../ai/ams-agents/README.md).
 
-### AI AMS — Multi-Agent System (Planned, Phase P8)
-Will coordinate multiple specialized agents (e.g., diagnosis, planning,
-remediation) using LangGraph/LangChain. Not implemented yet.
+### AI AMS — Multi-Agent System (Implemented, Phase P8)
+Three agents collect evidence, find the cause and plan the solution, as a
+LangGraph workflow. See the [workflow](../tickets/P8-T03-investigation-workflow.md).
 
-### AI AMS — RAG (Planned, Phase P9)
-Will provide retrieval-augmented generation over ShopSphere documentation,
-logs, and telemetry to ground agent responses. Not implemented yet.
+### AI AMS — RAG (Implemented, Phase P9)
+The agents search runbooks and finished incidents, by words and by meaning. See
+the [pipeline](../tickets/P9-T07-rag-pipeline.md).
 
 ### AI AMS — Guardrails and Human Approval (Implemented, Phase P12)
 Checks around the agents and rules in AMS decide what an agent may read,
@@ -90,6 +90,10 @@ they have helped, and takes them back if not. Switched off by default. See the
 ### Deployment on AWS (Code only, Phase P14)
 Terraform code for ECS, RDS, ElastiCache and Amazon MQ. Not deployed. See the
 [architecture](../tickets/P14-T01-aws-architecture.md).
+
+### Quality and Security Tests (Implemented, Phase P15)
+Load, resilience, security and AI evaluation. See the
+[readiness review](../tickets/P15-T10-production-readiness.md).
 
 ## Boundaries
 

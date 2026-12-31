@@ -1,0 +1,8 @@
+# Known security holes that the pipeline accepts, each with the reason (P15-T01).
+# They are fixed only in Spring Framework 7, which needs Spring Boot 4. We use none of the affected parts.
+
+# XsltView: we return JSON and have no views
+CVE-2026-47884
+# Server-sent events: the shop has none
+CVE-2026-47890
+CVE-2026-59313

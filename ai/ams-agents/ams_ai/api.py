@@ -20,6 +20,7 @@ from ams_ai.domain import (
     UnusableAnswer,
 )
 from ams_ai.investigator import Investigator
+from ams_ai.metrics import SPENT
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -40,7 +41,8 @@ def health(request: Request, response: Response) -> dict[str, str]:
 
 
 @router.get("/metrics", include_in_schema=False)
-def metrics() -> Response:
+async def metrics(request: Request) -> Response:
+    SPENT.set(await request.app.state.ledger.spent_today())  # stored, so a restart does not hide it
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
@@ -49,6 +51,12 @@ async def investigate_now(request: Request, id: uuid.UUID) -> dict[str, Any]:
     """Investigates an incident at once, also if it has an analysis already. Takes a few minutes."""
     investigator: Investigator = request.app.state.investigator
     return await investigator.investigate(str(id))
+
+
+@router.get("/api/v1/usage", dependencies=[Depends(verify_key)])
+async def usage(request: Request) -> dict[str, Any]:
+    """What the language model has cost in the last 30 days: per day, per agent, and the most expensive incidents."""
+    return await request.app.state.ledger.report()
 
 
 ERRORS = {

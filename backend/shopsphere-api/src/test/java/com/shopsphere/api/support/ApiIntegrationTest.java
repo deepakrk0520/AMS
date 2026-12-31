@@ -58,7 +58,7 @@ public abstract class ApiIntegrationTest {
 
     private Caller newUser(Role role) {
         User user = users.save(new User("Test", "User", unique("user") + "@example.com", "unused", role));
-        return new Caller(user.getId(), user.getEmail(), jwtService.issue(user.getEmail(), role).value());
+        return new Caller(user.getId(), user.getEmail(), jwtService.issue(user).value());
     }
 
     protected static String unique(String prefix) {

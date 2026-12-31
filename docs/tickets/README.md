@@ -230,6 +230,23 @@ Phase 13 implemented, and switched off by default. The reasons are in [ADR-013](
 
 Phase 14 exists as code and documents. Nothing was created on AWS. The reasons are in [ADR-014](../adr/ADR-014-aws.md).
 
+## Phase 15 - Production Hardening and Security
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P15-T01 | Application Security Review | `HASH15` | [P15-T01](P15-T01-security-review.md) |
+| P15-T02 | API Security Testing | `HASH15` | [P15-T02](P15-T02-api-security-testing.md) |
+| P15-T03 | Load and Performance Testing | `HASH15` | [P15-T03](P15-T03-load-testing.md) |
+| P15-T04 | Resilience and Failure Testing | `HASH15` | [P15-T04](P15-T04-resilience-testing.md) |
+| P15-T05 | Database Performance Optimization | `HASH15` | [P15-T05](P15-T05-database-performance.md) |
+| P15-T06 | AI Response Quality Evaluation | `HASH15` | [P15-T06](P15-T06-ai-response-quality.md) |
+| P15-T07 | End-to-End AI Workflow Evaluation | `HASH15` | [P15-T07](P15-T07-ai-workflow-evaluation.md) |
+| P15-T08 | Automated Evaluation CI Pipeline | `HASH15` | [P15-T08](P15-T08-evaluation-pipeline.md) |
+| P15-T09 | Cost and Token Usage Monitoring | `HASH15` | [P15-T09](P15-T09-cost-monitoring.md) |
+| P15-T10 | Production Readiness Review | `HASH15` | [P15-T10](P15-T10-production-readiness.md) |
+
+Phase 15 implemented. What is still missing for real customers is in the [readiness review](P15-T10-production-readiness.md).
+
 ## Rework of Phases 1 to 6
 
 After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current

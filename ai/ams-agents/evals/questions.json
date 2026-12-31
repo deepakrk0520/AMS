@@ -16,5 +16,8 @@
   {"question": "A buyer is still waiting for his money after cancelling", "expected": "runbook/events-not-delivered"},
   {"question": "The message broker refuses to accept anything, it complains about resources", "expected": "runbook/rabbitmq-down"},
   {"question": "Pages load like treacle since this morning", "expected": "runbook/slow-responses"},
-  {"question": "Many visitors get an internal server error", "expected": "runbook/high-error-rate"}
+  {"question": "Many visitors get an internal server error", "expected": "runbook/high-error-rate"},
+  {"question": "AiBudgetAlmostSpent: The agents have used more than 80 % of today's budget.", "expected": "runbook/ai-budget-almost-spent"},
+  {"question": "The artificial intelligence became too expensive today", "expected": "runbook/ai-budget-almost-spent"},
+  {"question": "The replies of the language model are cut off in the middle", "expected": "runbook/ai-answers-unusable"}
 ]

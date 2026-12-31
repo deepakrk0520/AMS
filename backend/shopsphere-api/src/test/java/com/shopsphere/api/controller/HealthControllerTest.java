@@ -9,10 +9,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.shopsphere.api.security.SecurityConfig;
 import com.shopsphere.api.security.SecurityErrorHandlers;
+import com.shopsphere.api.user.UserRepository;
 
 @WebMvcTest(HealthController.class)
 @Import({ SecurityConfig.class, SecurityErrorHandlers.class })
@@ -21,6 +23,8 @@ class HealthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+    @MockitoBean
+    private UserRepository users;
 
     @Test
     void healthReturnsUp() throws Exception {

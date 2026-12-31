@@ -45,8 +45,7 @@ the real numbers.
 
 ## Known limits
 
-- The budget is counted in memory: a restart sets it back to zero. Set a hard limit in the OpenAI
-  dashboard as well.
+- The costs are estimates from the price list. Set a hard limit in the OpenAI dashboard as well.
 - The prices are written in the code and have to be updated by hand.
 - With `docker compose`, `AI_MAX_OUTPUT_TOKENS` and `AI_WAIT_SECONDS` must first be added to
   `docker-compose.yml` to have an effect.
@@ -55,3 +54,5 @@ the real numbers.
 
 Phase 8 replaced the single question by three agents. All of them share the settings and the daily budget. An
 investigation asks the model about 5 to 15 times.
+
+Phase 15 stores the costs in PostgreSQL, so the budget survives a restart ([P15-T09](P15-T09-cost-monitoring.md)).

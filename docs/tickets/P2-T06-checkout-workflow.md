@@ -30,7 +30,7 @@ Content-Type: application/json
 
 `CheckoutService` leads through three steps (**Saga**, [ADR-005](../adr/ADR-005-checkout-saga.md)):
 
-1. **Database, one transaction:** lock the cart, save the order as `PENDING` with current names and
+1. **Database, one transaction:** lock the customer, so nobody else changes the cart, save the order as `PENDING` with current names and
    prices, take the stock, empty the cart.
 2. **Payment provider, no transaction:** charge.
 3. **Database, one transaction:** order becomes `PAID`, the payment is stored.
@@ -46,7 +46,7 @@ If the API stops between the steps, `CheckoutRecovery` undoes the order after fi
 | Situation | Result |
 |---|---|
 | The response got lost and the client retries with the same key | The original order is returned; no second charge |
-| Double click, or two tabs with different keys | The second request waits for the cart lock, then finds an empty cart (409) |
+| Double click, or two tabs with different keys | The second request waits for the lock, then finds an empty cart (409) |
 | Several customers want the last item | One gets it, the others get 409 (P2-T03) |
 | Customers buy the same products in a different order | Stock is always taken in product id order, so they cannot deadlock |
 

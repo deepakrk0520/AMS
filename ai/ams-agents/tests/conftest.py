@@ -3,6 +3,7 @@ nothing. Everything above the network is real, also LangChain, LangGraph and the
 """
 
 import json
+import os
 from contextlib import asynccontextmanager
 
 import httpx2
@@ -10,12 +11,14 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 from mcp import Client
+from testcontainers.community.postgres import PostgresContainer
 
 from ams_ai.adapters.database import serializer
 from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.app import create_app
 from ams_ai.config import Settings
 from ams_ai.domain import Passage
+from ams_ai.ledger import MemoryLedger
 from ams_mcp.adapters.loki import Loki
 from ams_mcp.adapters.prometheus import Prometheus
 from ams_mcp.server import create_server
@@ -304,7 +307,12 @@ def memory():
 
 
 @pytest.fixture
-def start_app(openai, ams, mcp_server, memory, knowledge):
+def ledger():
+    return MemoryLedger()
+
+
+@pytest.fixture
+def start_app(openai, ams, mcp_server, memory, knowledge, ledger):
     """Builds the real application with simulated connections. Each call is like a restart of the service."""
 
     def start(**settings) -> TestClient:
@@ -317,10 +325,22 @@ def start_app(openai, ams, mcp_server, memory, knowledge):
             max_retries=0,
             http_async_client=network(openai),
         )
-        app = create_app(settings, chat_model, network(ams), lambda: Client(mcp_server), database(memory, knowledge))
+        app = create_app(
+            settings, chat_model, network(ams), lambda: Client(mcp_server), database(memory, knowledge, ledger)
+        )
         return TestClient(app, headers={"X-API-Key": AI_KEY})
 
     return start
+
+
+@pytest.fixture(scope="session")
+def url():
+    """A real PostgreSQL with pgvector. In Jenkins, TEST_DATABASE_URL names a ready one."""
+    if "TEST_DATABASE_URL" in os.environ:
+        yield os.environ["TEST_DATABASE_URL"]
+    else:
+        with PostgresContainer("pgvector/pgvector:1.0.0-pg16", driver=None) as postgres:
+            yield postgres.get_connection_url()
 
 
 def network(fake) -> httpx2.AsyncClient:
@@ -328,8 +348,8 @@ def network(fake) -> httpx2.AsyncClient:
 
 
 @asynccontextmanager
-async def database(memory, knowledge):
-    yield memory, knowledge
+async def database(memory, knowledge, ledger):
+    yield memory, knowledge, ledger
 
 
 @pytest.fixture

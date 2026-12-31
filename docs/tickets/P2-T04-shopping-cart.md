@@ -45,8 +45,9 @@ Code: `cart/`. There is no `Cart` entity: a cart is the set of `cart_items` rows
 of one customer, so an empty cart needs no row and no creation step.
 `CartResponse` calculates the totals.
 
-`lockItems` is only for checkout and is explained in
-[P2-T06](P2-T06-checkout-workflow.md).
+Every change locks the customer first, so all changes of one cart happen one after
+another ([P15-T03](P15-T03-load-testing.md)). `lockItems` is only for checkout and is
+explained in [P2-T06](P2-T06-checkout-workflow.md).
 
 ## Decisions
 

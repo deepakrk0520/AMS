@@ -1,0 +1,48 @@
+// Lets the real agents solve the evaluation cases (P15-T08). THIS COSTS MONEY, so it has no trigger:
+// a person starts it before a change of a prompt, a tool or the model is merged.
+//
+// Needs the credential "openai-api-key" (Secret text).
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        choice(name: 'MODEL', choices: ['gpt-6.2-sol', 'gpt-6-luna', 'gpt-6.3-astra'], description: 'The language model')
+        string(name: 'REPEAT', defaultValue: '3', description: 'How often each case is solved. One time says little.')
+        string(name: 'LIMIT_USD', defaultValue: '5', description: 'The evaluation stops at this amount')
+    }
+
+    stages {
+        stage('Evaluate') {
+            environment {
+                OPENAI_API_KEY = credentials('openai-api-key')
+            }
+            steps {
+                sh '''
+                    docker build --target test -t "ams-ai-evaluation:$BUILD_NUMBER" ai/ams-agents
+                    docker run --rm -e OPENAI_API_KEY -e AI_MODEL="$MODEL" -e AI_DAILY_BUDGET_USD="$LIMIT_USD" \
+                        -e AMS_AI_API_KEY=not-used-by-the-evaluation-0123456789 \
+                        -e AMS_MCP_API_KEY=not-used-by-the-evaluation-0123456789 \
+                        "ams-ai-evaluation:$BUILD_NUMBER" python -m evals.run --repeat "$REPEAT" \
+                        > evaluation.txt && status=0 || status=$?
+                    cat evaluation.txt
+                    exit $status
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'evaluation.txt', allowEmptyArchive: true
+            sh 'docker image rm "ams-ai-evaluation:$BUILD_NUMBER" || true'
+            cleanWs()
+        }
+    }
+}

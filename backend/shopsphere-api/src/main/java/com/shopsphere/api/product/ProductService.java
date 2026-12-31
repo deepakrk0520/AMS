@@ -30,7 +30,10 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> search(String search, UUID categoryId, Pageable pageable) {
-        return products.searchActive(search, categoryId, pageable).map(ProductResponse::from);
+        Page<Product> found = search.isBlank()
+                ? products.findActive(categoryId, pageable)
+                : products.searchActive(search, categoryId, pageable);
+        return found.map(ProductResponse::from);
     }
 
     /** Cache-Aside: Redis first, then the database. The methods that change a product remove it again. */

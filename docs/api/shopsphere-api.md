@@ -20,6 +20,7 @@ documents linked below.
 |---|---|---|
 | POST | `/auth/register` | public |
 | POST | `/auth/login` | public |
+| POST | `/auth/logout` | signed in; ends all sessions of the user |
 | GET | `/auth/me` | signed in |
 | GET, PUT | `/customers/me` | signed in |
 | GET, POST | `/customers/me/addresses` | signed in |

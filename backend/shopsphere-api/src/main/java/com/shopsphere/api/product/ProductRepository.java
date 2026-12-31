@@ -11,6 +11,11 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
+    /** Without a search word, so that PostgreSQL can use the indexes for sorting. */
+    @EntityGraph(attributePaths = "category")
+    @Query("select p from Product p where p.active = true and (:categoryId is null or p.category.id = :categoryId)")
+    Page<Product> findActive(UUID categoryId, Pageable pageable);
+
     @EntityGraph(attributePaths = "category")
     @Query("""
             select p from Product p

@@ -66,6 +66,23 @@ class CheckoutConcurrencyTest extends ApiIntegrationTest {
         assertThat(stockOf(productId)).isEqualTo(10);
     }
 
+    /** Found by the load test (P15-T03): these requests deadlocked, and some customers saw an error 500. */
+    @Test
+    void oneCustomerCanFillAndBuyTheCartInManyTabs() throws Exception {
+        Caller admin = newAdmin();
+        Caller customer = newCustomer();
+        String addressId = newAddress(customer);
+        List<String> products = IntStream.range(0, 4).mapToObj(i -> newProduct(admin, "P" + i, "1", 1000)).toList();
+        List<Callable<Integer>> clicks = IntStream.range(0, 100).<Callable<Integer>>mapToObj(i -> i % 3 == 0
+                ? checkoutCall(customer, addressId)
+                : () -> {
+                    addToCart(customer, products.get(i % 4), 1);
+                    return 200;
+                }).toList();
+
+        assertThat(runTogether(clicks)).containsOnly(200, 201, 409);
+    }
+
     private Callable<Integer> checkoutCall(Caller customer, String addressId) {
         return () -> checkout(customer, unique("key"), addressId, "tok_visa").getResponse().getStatus();
     }

@@ -11,6 +11,10 @@ import com.shopsphere.api.exception.ResourceNotFoundException;
 import com.shopsphere.api.product.Product;
 import com.shopsphere.api.product.ProductService;
 
+/**
+ * Every change locks the customer first, so that all changes of one cart happen one after another. Locking the items
+ * themselves led to deadlocks: requests came to the same rows in a different order (P15-T03).
+ */
 @Service
 @Transactional
 public class CartService {
@@ -33,7 +37,7 @@ public class CartService {
 
     /** Adding a product that is already in the cart increases its quantity. */
     public CartResponse add(String email, AddCartItemRequest request) {
-        UUID customerId = customerService.idOf(email);
+        UUID customerId = lockCustomer(email);
         Product product = productService.getActive(request.productId());
         add(customerId, product, request.quantity());
         return cartOf(customerId);
@@ -46,7 +50,7 @@ public class CartService {
     }
 
     public CartResponse setQuantity(String email, UUID productId, int quantity) {
-        UUID customerId = customerService.idOf(email);
+        UUID customerId = lockCustomer(email);
         cartItems.findByCustomerIdAndProductId(customerId, productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cart item", productId))
                 .setQuantity(quantity);
@@ -54,13 +58,13 @@ public class CartService {
     }
 
     public CartResponse remove(String email, UUID productId) {
-        UUID customerId = customerService.idOf(email);
+        UUID customerId = lockCustomer(email);
         cartItems.deleteByCustomerIdAndProductId(customerId, productId);
         return cartOf(customerId);
     }
 
     public void clear(String email) {
-        clear(customerService.idOf(email));
+        clear(lockCustomer(email));
     }
 
     public void clear(UUID customerId) {
@@ -72,9 +76,16 @@ public class CartService {
         add(customerId, productService.find(productId), quantity);
     }
 
-    /** Items for checkout, locked until the surrounding transaction ends. */
+    /** The items for the checkout. A second, simultaneous checkout waits here and then finds the cart empty. */
     public List<CartItem> lockItems(UUID customerId) {
-        return cartItems.lockByCustomerId(customerId);
+        customerService.lock(customerId);
+        return cartItems.findByCustomerIdOrderByProductId(customerId);
+    }
+
+    private UUID lockCustomer(String email) {
+        UUID customerId = customerService.idOf(email);
+        customerService.lock(customerId);
+        return customerId;
     }
 
     private CartResponse cartOf(UUID customerId) {

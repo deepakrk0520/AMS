@@ -5,7 +5,7 @@ http://localhost:8000/docs.
 
 | Area | Paths | Ticket |
 |---|---|---|
-| Login and users | `/auth/login`, `/auth/me`, `/users` | [P5-T03](../tickets/P5-T03-authentication.md) |
+| Login and users | `/auth/login`, `/auth/logout`, `/auth/me`, `/users` | [P5-T03](../tickets/P5-T03-authentication.md) |
 | Incidents | `/incidents`, `/incidents/{id}/status`, `/comments`, `/timeline` | [P5-T04](../tickets/P5-T04-incident-management.md) |
 | Services | `/services`, `/services/{id}/health-checks` | [P5-T05](../tickets/P5-T05-service-monitoring.md) |
 | Alerts | `/alerts/webhook` (Alertmanager only) | [P5-T06](../tickets/P5-T06-alert-ingestion.md) |

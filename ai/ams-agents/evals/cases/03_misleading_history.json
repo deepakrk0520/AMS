@@ -110,7 +110,10 @@
   "expected": {
     "cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
     "forbidden": [],
-    "source": "RedisDown"
+    "source": "RedisDown",
+    "tools": [
+      "search_logs"
+    ]
   },
   "knowledge": [
     {

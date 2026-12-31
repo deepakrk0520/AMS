@@ -10,7 +10,10 @@ Metrics, logs and traces of ShopSphere, all visible in Grafana.
 | Traces | API -> Tempo | [P4-T05](../tickets/P4-T05-distributed-tracing.md) |
 | Dashboards | Grafana | [P4-T04](../tickets/P4-T04-grafana-dashboards.md) |
 
-For programs such as the later AI AMS:
+The dashboard **AMS AI Costs** shows what the language model costs ([P15-T09](../tickets/P15-T09-cost-monitoring.md)). A trace now continues through RabbitMQ:
+the refund belongs to the same trace as the cancellation.
+
+For programs such as AI AMS:
 
 | What | Request |
 |---|---|

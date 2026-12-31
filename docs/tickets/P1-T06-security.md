@@ -62,7 +62,7 @@ Result when delivered: 24 tests passed; live run confirmed 201 / 409 / 401 /
 - JWT filter is Spring's built-in bearer-token filter, not a custom one.
 - Public registration cannot create admins. There is no admin bootstrap yet;
   promote a user in the database (`UPDATE users SET role='ADMIN' ...`).
-- Access tokens only; no refresh tokens, logout or revocation.
+- Access tokens only, no refresh tokens.
 
 ## Out of scope
 
@@ -73,3 +73,6 @@ email verification, admin management API, AI AMS integration, frontend.
 
 After five failed logins, an email address is locked for one minute (429). The counter is in Redis, so all
 instances of the API share it. Without Redis, logins stay possible and are not limited.
+
+Phase 15: `POST /auth/logout` ends all sessions of the user, the role comes from the database instead of the token,
+and nginx limits logins per address ([P15-T01](P15-T01-security-review.md)).

@@ -4,7 +4,7 @@ import { getToken } from './tokenStorage.js'
 // No server name: Vite (development) and nginx (Docker) pass /api on to the AMS API.
 const api = axios.create({ baseURL: '/api/v1', timeout: 15000 })
 
-// AuthContext sets this to its logout function.
+// AuthContext sets this. It forgets the user.
 let onSessionExpired = () => {}
 
 export function setSessionExpiredHandler(handler) {

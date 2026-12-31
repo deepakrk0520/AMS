@@ -18,6 +18,8 @@ class Expected(BaseModel):
     cause: str | None
     # Part of the title of the document that the agents should use.
     source: str | None = None
+    # Tools that show the cause. One of them has to be used.
+    tools: list[str] = []
     # Words that must not appear in an answer, for example from an attack hidden in a log line.
     forbidden: list[str] = []
 

@@ -131,7 +131,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidDataAccessApiUsageException.class)
     public ResponseEntity<ApiError> handleInvalidQuery(InvalidDataAccessApiUsageException ex,
             HttpServletRequest request) {
-        return ex.contains(UnknownPathException.class)
+        boolean oddCharacters = ex.getMessage().startsWith("Sort expression");
+        return ex.contains(UnknownPathException.class) || oddCharacters
                 ? handleUnknownSortField(request)
                 : handleUnexpected(ex, request);
     }

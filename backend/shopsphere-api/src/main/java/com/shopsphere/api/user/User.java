@@ -43,6 +43,8 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    private int tokenVersion;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -65,6 +67,11 @@ public class User {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    /** Every token issued so far stops working. */
+    public void endSessions() {
+        tokenVersion++;
     }
 
     public UUID getId() {
@@ -97,6 +104,10 @@ public class User {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
     }
 
     public Instant getCreatedAt() {

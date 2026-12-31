@@ -17,7 +17,13 @@ export function AuthProvider({ children }) {
     setUser(result.user)
   }
 
+  /** Also ends the session on the server. Even if that fails, the user is signed out here. */
   function logout() {
+    authService.logout().catch(() => {})
+    forgetUser()
+  }
+
+  function forgetUser() {
     clearToken()
     setUser(null)
   }
@@ -28,9 +34,9 @@ export function AuthProvider({ children }) {
 
   // The empty list means: run once, when the app starts.
   useEffect(() => {
-    setSessionExpiredHandler(logout)
+    setSessionExpiredHandler(forgetUser)
     if (getToken()) {
-      refreshUser().catch(logout).finally(() => setLoading(false))
+      refreshUser().catch(forgetUser).finally(() => setLoading(false))
     }
   }, [])
 

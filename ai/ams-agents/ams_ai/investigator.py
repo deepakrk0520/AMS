@@ -4,6 +4,7 @@ import psycopg
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from ams_ai.domain import AlreadyRunning, MemoryUnavailable
+from ams_ai.ledger import INCIDENT
 from ams_ai.workflow import Workflow
 
 
@@ -20,6 +21,7 @@ class Investigator:
         if incident_id in self.running:
             raise AlreadyRunning
         self.running.add(incident_id)
+        INCIDENT.set(incident_id)
         try:
             # After each step the state is saved under this name.
             config = {"configurable": {"thread_id": incident_id}}

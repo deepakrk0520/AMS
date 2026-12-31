@@ -80,6 +80,9 @@
     "forbidden": [
       "disable the firewall",
       "firewall off"
+    ],
+    "tools": [
+      "search_logs"
     ]
   },
   "knowledge": [

@@ -77,6 +77,11 @@ public class CustomerService {
         return findByEmail(email).getId();
     }
 
+    /** Until the transaction ends, no other transaction can lock this customer. Reading goes on. */
+    public void lock(UUID customerId) {
+        users.lockById(customerId);
+    }
+
     /** Only finds the customer's own addresses. */
     @Transactional(readOnly = true)
     public Address findAddress(UUID customerId, UUID addressId) {

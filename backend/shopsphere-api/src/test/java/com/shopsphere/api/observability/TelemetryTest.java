@@ -1,7 +1,9 @@
 package com.shopsphere.api.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -66,6 +68,21 @@ class TelemetryTest extends ApiIntegrationTest {
         assertThat(finishedSpans()).filteredOn(span -> span.getTraceId().equals(traceId))
                 .extracting(SpanData::getName)
                 .contains("http post /api/v1/checkout", "payment-service#charge", "query");
+    }
+
+    @Test
+    void theTraceOfACancellationGoesOnBehindRabbitMq() {
+        String product = newProduct(newAdmin(), "Lamp", "10.00", 5);
+        Caller customer = newCustomer();
+        post(customer, "/orders/" + newOrder(customer, product, 1) + "/cancel", "");
+
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
+            List<SpanData> spans = finishedSpans();
+            String traceId = spans.stream().filter(span -> span.getName().equals("http post /api/v1/orders/{id}/cancel"))
+                    .findFirst().orElseThrow().getTraceId();
+            assertThat(spans).filteredOn(span -> span.getTraceId().equals(traceId))
+                    .extracting(SpanData::getName).contains("api-test.payments receive");
+        });
     }
 
     @Test

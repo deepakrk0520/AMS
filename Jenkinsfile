@@ -1,7 +1,7 @@
 // ShopSphere CI (P1-T10): build and test backend and frontend, build the
 // backend Docker image, publish test results. CI only: nothing is pushed or deployed.
 //
-// Requires an agent with Maven, Node.js 20+ and the Docker CLI (the project's
+// Requires an agent with Maven, Node.js 22+ and the Docker CLI (the project's
 // Jenkins image in infrastructure/jenkins has all three). Backend tests need
 // PostgreSQL, Redis and RabbitMQ; the pipeline starts throwaway containers for them on
 // CI_NETWORK and removes them at the end.
@@ -167,6 +167,19 @@ pipeline {
             }
         }
 
+        stage('AI Evaluation') {
+            steps {
+                // The part that is free: guardrails and search. The agents themselves need a real model,
+                // which costs money, so a person starts Jenkinsfile.evaluation for them (P15-T08).
+                sh '''
+                    docker run --rm "ams-ai-test:$IMAGE_TAG" python -m evals.security
+                    docker run --rm --network "$CI_NETWORK" \
+                        -e TEST_DATABASE_URL="postgresql://ams_ai:$CI_DB_PASSWORD@$CI_ID-ams-ai-pg:5432/ams_ai" \
+                        "ams-ai-test:$IMAGE_TAG" python -m evals.retrieval --only-words
+                '''
+            }
+        }
+
         stage('Terraform') {
             steps {
                 // Building the image checks the code with a simulated AWS (P14-T08). Nothing is deployed.
@@ -178,8 +191,21 @@ pipeline {
             steps {
                 // Shop backend only. Docker Compose builds the other images.
                 sh '''
-                    docker build -t "$IMAGE_NAME:$IMAGE_TAG" -t "$IMAGE_NAME:ci-$BUILD_NUMBER" "$BACKEND_DIR"
+                    docker build --pull -t "$IMAGE_NAME:$IMAGE_TAG" -t "$IMAGE_NAME:ci-$BUILD_NUMBER" "$BACKEND_DIR"
                     docker image ls "$IMAGE_NAME"
+                '''
+            }
+        }
+
+        stage('Image Scan') {
+            steps {
+                // Fails for critical security holes that have a fix. Exceptions need a reason in .trivyignore (P15-T01).
+                // The file comes through stdin, because a sibling container cannot see this workspace.
+                sh '''
+                    docker run --rm -i -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+                        --entrypoint sh aquasec/trivy:0.77.0 -c \
+                        "cat > /tmp/ignore && trivy image --quiet --scanners vuln --severity CRITICAL --ignore-unfixed \
+                            --ignorefile /tmp/ignore --exit-code 1 $IMAGE_NAME:$IMAGE_TAG" < .trivyignore
                 '''
             }
         }

@@ -22,7 +22,7 @@ from ams_ai.agents.middleware import CircuitBreaker, DailyBudget
 from ams_ai.agents.tools import MCP_TOOLS
 from ams_ai.api import add_error_handlers, router
 from ams_ai.config import Settings
-from ams_ai.domain import Incidents, KnowledgeBase
+from ams_ai.domain import Incidents, KnowledgeBase, Ledger
 from ams_ai.investigator import Investigator
 from ams_ai.knowledge.ingestion import Ingestion
 from ams_ai.knowledge.sources import FinishedIncidents, Runbooks
@@ -33,11 +33,11 @@ from ams_common.logs import configure_logging
 WORKFLOW_VERSION = "investigation_v5"
 
 
-def create_agent_factory(settings: Settings, chat_model: ChatOpenAI) -> AgentFactory:
+def create_agent_factory(settings: Settings, chat_model: ChatOpenAI, ledger: Ledger) -> AgentFactory:
     """The order of the protection: first the budget, then the breaker, then OpenAI's errors are translated."""
     errors = OpenAiErrors(settings.model)
-    protection = [DailyBudget(settings.daily_budget_usd, errors.usage_of), CircuitBreaker(), errors]
-    return AgentFactory(chat_model, settings.model, errors.usage_of, protection)
+    protection = [DailyBudget(settings.daily_budget_usd, ledger), CircuitBreaker(), errors]
+    return AgentFactory(chat_model, settings.model, errors.usage_of, ledger, protection)
 
 
 def create_incidents(settings: Settings, http: httpx2.AsyncClient) -> Incidents:
@@ -51,7 +51,7 @@ def create_app(
     chat_model: ChatOpenAI,
     ams_http: httpx2.AsyncClient,
     connect_mcp: Callable[[], Client],
-    database: AbstractAsyncContextManager[tuple[BaseCheckpointSaver, KnowledgeBase]],
+    database: AbstractAsyncContextManager[tuple[BaseCheckpointSaver, KnowledgeBase, Ledger]],
 ) -> FastAPI:
     """The tests call this with simulated connections."""
     incidents = create_incidents(settings, ams_http)
@@ -60,8 +60,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with ams_http, database as (memory, knowledge):
-            agents = create_agents(create_agent_factory(settings, chat_model), toolbox, knowledge)
+        async with ams_http, database as (memory, knowledge, ledger):
+            app.state.ledger = ledger
+            agents = create_agents(create_agent_factory(settings, chat_model, ledger), toolbox, knowledge)
             workflow = Workflow(incidents, knowledge, agents, author=f"{settings.model}, {WORKFLOW_VERSION}")
             app.state.investigator = Investigator(workflow, memory)
             watcher = Watcher(incidents, app.state.investigator, settings.wait_seconds)

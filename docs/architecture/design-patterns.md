@@ -203,11 +203,15 @@ Three answers to "two people at the same time", each where it fits:
 
 | Technique | Where | Why there |
 |---|---|---|
-| Row lock (`FOR UPDATE`) | Cart during checkout | A double click is likely; the second one shall wait |
+| Row lock (`FOR NO KEY UPDATE`) | The customer, for each change of the cart | A double click is likely; the second one shall wait |
 | Version number (`@Version`) | Order status | Conflicts are rare; the slower one gets a 409 |
 | Condition in the `UPDATE` | Stock | Many buyers, one row: check and change in one statement |
 
 Stock is always changed in the order of the product ids, so two orders cannot block each other forever.
+
+**What I got wrong first.** The checkout locked every item of the cart. The load test then showed deadlocks, because
+requests came to the same rows in different ways. Locking the one row they all have in common, the customer, solved it
+([P15-T03](../tickets/P15-T03-load-testing.md)).
 
 ## Repository and Unit of Work
 
@@ -355,10 +359,8 @@ easier to follow.
 | Gap | Planned |
 |---|---|
 | Secrets in a vault, TLS and several instances exist as Terraform code, but were never deployed ([P14-T01](../tickets/P14-T01-aws-architecture.md)) | when you deploy |
-| Refresh tokens and logout on the server; limits per IP address | Phase 15 |
-| Load tests, penetration tests, tuned database | Phase 15 |
+| Penetration test by somebody else, second factor for admins | not planned |
 | A real payment provider with webhooks | not planned |
-| One trace across RabbitMQ (today it ends at the outbox) | Phase 15 |
 | Recognising names in ordinary sentences before they reach OpenAI | not planned |
-| Orders to the executor that are signed by the approval | Phase 15 |
+| Orders to the executor that are signed by the approval. A stolen worker could only restart or resize the two listed services | not planned |
 | Two people for the highest risks (four-eyes principle) | not planned |

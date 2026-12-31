@@ -52,3 +52,7 @@ docker compose -p shopsphere-test --profile app down --volumes
 The test also cancels an order and waits for the refund through RabbitMQ.
 
 Since Phase 8 it also checks that the agents investigate both incidents with real metrics and logs.
+
+Since Phase 15, the helper functions and the simulated services are in `tests/support/`. The load tests
+([P15-T03](P15-T03-load-testing.md)) and the resilience tests ([P15-T04](P15-T04-resilience-testing.md)) use them as
+well. All three use the same Compose project, so run only one at a time.

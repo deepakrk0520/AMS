@@ -1,14 +1,14 @@
 """The protection is tested alone, around a very simple model."""
 
 import asyncio
-from datetime import date
 
 import pytest
 from langchain.agents.middleware import ModelResponse
 from langchain_core.messages import AIMessage
 
-from ams_ai.agents.middleware import CircuitBreaker, DailyBudget
+from ams_ai.agents.middleware import CircuitBreaker, DailyBudget, Metered
 from ams_ai.domain import ModelUnavailable, UnusableAnswer, Usage
+from ams_ai.ledger import MemoryLedger
 
 ONE_DOLLAR = Usage(1, 1, 1.0)
 
@@ -68,20 +68,21 @@ def test_unusable_answers_do_not_open_the_breaker(model):
     assert ask(breaker, model) == "fine"
 
 
-def test_the_budget_ends_and_starts_again_the_next_day(model):
-    today = date(2026, 12, 31)
-    budget = DailyBudget(2, lambda answer: ONE_DOLLAR, today=lambda: today)
-    ask(budget, model)
-    ask(budget, model)
-    assert "budget" in ask_and_fail(budget, model)
-    assert model.calls == 2
-
-    today = date(2027, 1, 1)
+def test_nobody_is_asked_once_the_budget_is_spent(model):
+    ledger = MemoryLedger()
+    budget = DailyBudget(2, ledger)
+    asyncio.run(ledger.add("a", "m", ONE_DOLLAR))
     assert ask(budget, model) == "fine"
-
-
-def test_unusable_answers_count_for_the_budget(model):
-    budget = DailyBudget(1, lambda answer: ONE_DOLLAR)
-    model.error = UnusableAnswer("cut off", ONE_DOLLAR)
-    ask_and_fail(budget, model, UnusableAnswer)
+    asyncio.run(ledger.add("a", "m", ONE_DOLLAR))
     assert "budget" in ask_and_fail(budget, model)
+    assert model.calls == 1
+
+
+def test_unusable_answers_have_to_be_paid_too(model):
+    ledger = MemoryLedger()
+    metered = Metered("a", "m", lambda answer: ONE_DOLLAR, ledger)
+    model.error = UnusableAnswer("cut off", ONE_DOLLAR)
+    ask_and_fail(metered, model, UnusableAnswer)
+    model.error = None
+    ask(metered, model)
+    assert asyncio.run(ledger.spent_today()) == 2

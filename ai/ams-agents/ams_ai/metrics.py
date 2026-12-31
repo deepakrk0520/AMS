@@ -3,7 +3,7 @@
 import logging
 import time
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 from ams_ai.domain import NOTHING_USED, Usage
 
@@ -12,6 +12,8 @@ log = logging.getLogger(__name__)
 QUESTIONS = Counter("ams_ai_questions_total", "Questions to the language model", ["agent", "model", "outcome"])
 TOKENS = Counter("ams_ai_tokens_total", "Tokens used", ["agent", "model", "direction"])
 COST = Counter("ams_ai_cost_usd_total", "Cost in US dollars, at most", ["agent", "model"])
+BUDGET = Gauge("ams_ai_daily_budget_usd", "The most that one day may cost, in US dollars")
+SPENT = Gauge("ams_ai_spent_today_usd", "What today has cost so far, since midnight UTC")
 DURATION = Histogram(
     "ams_ai_question_seconds", "Time until the answer", ["agent", "model"], buckets=[1, 2, 5, 10, 20, 40, 60, 120, 240]
 )

@@ -39,8 +39,18 @@ def test_five_failed_logins_block_the_account_for_a_while(anonymous, operator):
     ids=["expired", "wrong signature", "from another system"],
 )
 def test_bad_tokens_are_refused(anonymous, operator, claims, secret):
-    token = jwt.encode({"iss": "ams-api", "sub": operator.user_id, "exp": 9999999999} | claims, secret, "HS256")
+    token = jwt.encode(
+        {"iss": "ams-api", "sub": operator.user_id, "exp": 9999999999, "ver": 0} | claims, secret, "HS256"
+    )
     assert anonymous.get("auth/me", headers=bearer(token)).status_code == 401
+
+
+def test_after_logging_out_every_token_of_the_user_is_refused(anonymous, operator):
+    second = bearer(login(anonymous).json()["access_token"])
+    assert operator.post("auth/logout").status_code == 204
+    assert operator.get("auth/me").status_code == 401
+    assert anonymous.get("auth/me", headers=second).status_code == 401
+    assert anonymous.get("auth/me", headers=bearer(login(anonymous).json()["access_token"])).status_code == 200
 
 
 def test_admin_creates_users(admin, anonymous):

@@ -32,19 +32,20 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 def create_token(user: User) -> str:
     expires = datetime.now(UTC) + timedelta(minutes=settings.access_token_minutes)
-    return jwt.encode({"iss": ISSUER, "sub": str(user.id), "exp": expires}, settings.jwt_secret, ALGORITHM)
+    claims = {"iss": ISSUER, "sub": str(user.id), "exp": expires, "ver": user.token_version}
+    return jwt.encode(claims, settings.jwt_secret, ALGORITHM)
 
 
 def get_current_user(
     session: SessionDep, token: Annotated[str, Depends(OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login"))]
 ) -> User:
-    """Reads the user from the database each time, so a changed role or a blocked user counts at once."""
+    """Reads the user from the database each time, so a logout or a changed role counts at once."""
     try:
         claims = jwt.decode(token, settings.jwt_secret, [ALGORITHM], issuer=ISSUER, options={"require": ["exp", "sub"]})
     except jwt.InvalidTokenError:
         raise unauthorized("Invalid or expired token") from None
     user = session.get(User, claims["sub"])
-    if user is None or not user.active:
+    if user is None or not user.active or claims.get("ver") != user.token_version:
         raise unauthorized("Invalid or expired token")
     return user
 

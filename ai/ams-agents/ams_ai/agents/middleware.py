@@ -6,13 +6,12 @@ LangChain calls this middleware. app.py decides on the order.
 
 import time
 from collections.abc import Awaitable, Callable
-from datetime import UTC, date, datetime
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
 from langchain_core.messages import AIMessage
 
-from ams_ai.domain import ModelUnavailable, UnusableAnswer, Usage
-from ams_ai.metrics import Meter
+from ams_ai.domain import Ledger, ModelUnavailable, UnusableAnswer, Usage
+from ams_ai.metrics import BUDGET, Meter
 
 type Handler = Callable[[ModelRequest], Awaitable[ModelResponse]]
 type UsageOf = Callable[[AIMessage], Usage]
@@ -53,38 +52,28 @@ class CircuitBreaker(AgentMiddleware):
 class DailyBudget(AgentMiddleware):
     """Refuses questions once today's money is spent. The day changes at midnight UTC."""
 
-    def __init__(
-        self, limit_usd: float, usage_of: UsageOf, today: Callable[[], date] = lambda: datetime.now(UTC).date()
-    ) -> None:
+    def __init__(self, limit_usd: float, ledger: Ledger) -> None:
         super().__init__()
         self.limit_usd = limit_usd
-        self.usage_of = usage_of
-        self.today = today
-        self.day = today()
-        self.spent_usd = 0.0
+        self.ledger = ledger
+        BUDGET.set(limit_usd)
 
     async def awrap_model_call(self, request: ModelRequest, handler: Handler) -> ModelResponse:
-        if self.day != self.today():
-            self.day = self.today()
-            self.spent_usd = 0.0
-        if self.spent_usd >= self.limit_usd:
+        if await self.ledger.spent_today() >= self.limit_usd:
             raise ModelUnavailable(f"The daily budget of ${self.limit_usd:.2f} is spent")
-        try:
-            response = await handler(request)
-        except UnusableAnswer as error:
-            self.spent_usd += error.usage.cost_usd
-            raise
-        self.spent_usd += self.usage_of(response.result[0]).cost_usd
-        return response
+        return await handler(request)
 
 
 class Metered(AgentMiddleware):
-    """Measures every question, also the refused ones."""
+    """Measures every question, also the refused ones, and writes down what it has cost."""
 
-    def __init__(self, agent: str, model: str, usage_of: UsageOf) -> None:
+    def __init__(self, agent: str, model: str, usage_of: UsageOf, ledger: Ledger) -> None:
         super().__init__()
+        self.agent = agent
+        self.model = model
         self.meter = Meter(agent, model)
         self.usage_of = usage_of
+        self.ledger = ledger
 
     async def awrap_model_call(self, request: ModelRequest, handler: Handler) -> ModelResponse:
         start = time.perf_counter()
@@ -95,6 +84,9 @@ class Metered(AgentMiddleware):
             raise
         except UnusableAnswer as error:
             self.meter.record("unusable", start, error.usage)
+            await self.ledger.add(self.agent, self.model, error.usage)
             raise
-        self.meter.record("answered", start, self.usage_of(response.result[0]))
+        usage = self.usage_of(response.result[0])
+        self.meter.record("answered", start, usage)
+        await self.ledger.add(self.agent, self.model, usage)
         return response

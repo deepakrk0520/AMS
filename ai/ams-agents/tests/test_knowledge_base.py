@@ -4,13 +4,11 @@ Where containers cannot be started (Jenkins), TEST_DATABASE_URL names a ready on
 """
 
 import asyncio
-import os
 
 import httpx2
 import openai
 import pytest
 from conftest import network
-from testcontainers.community.postgres import PostgresContainer
 
 from ams_ai.adapters.database import open_database
 from ams_ai.adapters.openai_embeddings import OpenAiEmbeddings
@@ -31,21 +29,12 @@ class ConceptEmbeddings:
         return [float(len(words & concept)) for concept in CONCEPTS] + [0.01] + [0.0] * 1532
 
 
-@pytest.fixture(scope="module")
-def url():
-    if "TEST_DATABASE_URL" in os.environ:
-        yield os.environ["TEST_DATABASE_URL"]
-    else:
-        with PostgresContainer("pgvector/pgvector:1.0.0-pg16", driver=None) as postgres:
-            yield postgres.get_connection_url()
-
-
 @pytest.fixture
 def run(url):
     """Runs a test function with a knowledge base of three documents."""
 
     async def with_documents(test):
-        async with open_database(url, ConceptEmbeddings()) as (_, knowledge):
+        async with open_database(url, ConceptEmbeddings()) as (_, knowledge, _):
             await knowledge.remove((await knowledge.fingerprints("runbook")).keys())
             await save(knowledge, "redis", "# RedisDown\n\n## Solutions\n\nStart the cache again")
             await save(

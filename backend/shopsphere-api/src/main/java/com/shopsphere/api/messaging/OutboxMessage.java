@@ -24,6 +24,9 @@ class OutboxMessage {
 
     private String payload;
 
+    /** W3C Trace Context of the request, or null when it is not traced. */
+    private String traceParent;
+
     @CreationTimestamp
     private Instant createdAt;
 
@@ -32,9 +35,10 @@ class OutboxMessage {
     protected OutboxMessage() {
     }
 
-    OutboxMessage(String type, String payload) {
+    OutboxMessage(String type, String payload, String traceParent) {
         this.type = type;
         this.payload = payload;
+        this.traceParent = traceParent;
     }
 
     void markPublished() {
@@ -51,5 +55,9 @@ class OutboxMessage {
 
     String getPayload() {
         return payload;
+    }
+
+    String getTraceParent() {
+        return traceParent;
     }
 }

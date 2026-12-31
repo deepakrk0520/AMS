@@ -9,6 +9,8 @@ Uses a throwaway database, so Docker has to run.
 import argparse
 import asyncio
 import json
+import os
+import sys
 from pathlib import Path
 
 from openai import AsyncOpenAI
@@ -23,6 +25,8 @@ from ams_ai.knowledge.ingestion import Ingestion
 from ams_ai.knowledge.sources import Runbooks
 
 QUESTIONS = json.loads(Path(__file__).with_name("questions.json").read_text(encoding="utf-8"))
+GOAL_WORDS = 0.80  # mean reciprocal rank (MRR): 1 means that the right document always comes first
+GOAL_BOTH = 0.85  # not measured yet, because it needs an OpenAI key
 PASSAGES = 5  # as many as an investigation asks for
 
 
@@ -45,7 +49,7 @@ async def ranks(knowledge: PostgresKnowledge, by_meaning: bool, by_words: bool) 
     return found
 
 
-def report(name: str, found: list[int | None]) -> None:
+def report(name: str, found: list[int | None]) -> float:
     first = sum(rank == 1 for rank in found) / len(found)
     any_place = sum(rank is not None for rank in found) / len(found)
     reciprocal = sum(1 / rank for rank in found if rank) / len(found)
@@ -53,15 +57,19 @@ def report(name: str, found: list[int | None]) -> None:
     for question, rank in zip(QUESTIONS, found, strict=True):
         if rank is None:
             print(f"    not found: {question['question']}")
+    return reciprocal
 
 
-async def evaluate(url: str, embeddings: Embeddings, only_words: bool) -> None:
-    async with open_database(url, embeddings) as (_, knowledge):
+async def evaluate(url: str, embeddings: Embeddings, only_words: bool) -> bool:
+    """Good enough? The goal is a little below today's result, so only a real loss counts."""
+    async with open_database(url, embeddings) as (_, knowledge, _):
         await Ingestion([], knowledge, "evaluation").update(Runbooks(Path("runbooks")))
-        report("words", await ranks(knowledge, by_meaning=False, by_words=True))
-        if not only_words:
-            report("meaning", await ranks(knowledge, by_meaning=True, by_words=False))
-            report("both", await ranks(knowledge, by_meaning=True, by_words=True))
+        words = report("words", await ranks(knowledge, by_meaning=False, by_words=True))
+        if only_words:
+            return words >= GOAL_WORDS
+        report("meaning", await ranks(knowledge, by_meaning=True, by_words=False))
+        both = report("both", await ranks(knowledge, by_meaning=True, by_words=True))
+        return both >= GOAL_BOTH
 
 
 def main() -> None:
@@ -69,8 +77,12 @@ def main() -> None:
     parser.add_argument("--only-words", action="store_true", help="without embeddings, needs no key")
     only_words = parser.parse_args().only_words
     embeddings = NoEmbeddings() if only_words else OpenAiEmbeddings(AsyncOpenAI(), EmbeddingModel.SMALL)
-    with PostgresContainer("pgvector/pgvector:1.0.0-pg16", driver=None) as postgres:
-        asyncio.run(evaluate(postgres.get_connection_url(), embeddings, only_words))
+    if url := os.environ.get("TEST_DATABASE_URL"):  # in Jenkins
+        good_enough = asyncio.run(evaluate(url, embeddings, only_words))
+    else:
+        with PostgresContainer("pgvector/pgvector:1.0.0-pg16", driver=None) as postgres:
+            good_enough = asyncio.run(evaluate(postgres.get_connection_url(), embeddings, only_words))
+    sys.exit(0 if good_enough else 1)
 
 
 if __name__ == "__main__":

@@ -165,6 +165,14 @@ class Usage:
 NOTHING_USED = Usage(0, 0, 0)
 
 
+class Ledger(Protocol):
+    """Port: remembers what the language model has cost."""
+
+    async def add(self, agent: str, model: str, usage: Usage) -> None: ...
+
+    async def spent_today(self) -> float: ...
+
+
 class ToolsUnavailable(Unavailable):
     """The MCP server does not answer."""
 

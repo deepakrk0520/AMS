@@ -63,8 +63,8 @@ customers, admin search and disable, and 403 for customers on admin routes.
 
 ## Known limits
 
-Disabling a customer blocks the next login. A token they already hold keeps
-working until it expires (15 minutes by default), because tokens are stateless.
+None. Since Phase 15, a disabled customer is locked out at once: the API reads the user from the database in each
+request ([P15-T01](P15-T01-security-review.md)).
 
 ## Out of scope
 

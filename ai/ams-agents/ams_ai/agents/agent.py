@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from ams_ai import prompts
 from ams_ai.agents.middleware import Metered, UsageOf
-from ams_ai.domain import ToolProblem, UnusableAnswer
+from ams_ai.domain import Ledger, ToolProblem, UnusableAnswer
 from ams_ai.guardrails import change_texts
 from ams_ai.guardrails.injection import NOTICE, data_gives_orders
 from ams_ai.guardrails.middleware import CheckToolResults, Redact
@@ -63,11 +63,17 @@ class AgentFactory:
     """
 
     def __init__(
-        self, model: BaseChatModel, model_name: str, usage_of: UsageOf, protection: Sequence[AgentMiddleware]
+        self,
+        model: BaseChatModel,
+        model_name: str,
+        usage_of: UsageOf,
+        ledger: Ledger,
+        protection: Sequence[AgentMiddleware],
     ) -> None:
         self.model = model
         self.model_name = model_name
         self.usage_of = usage_of
+        self.ledger = ledger
         self.protection = protection
 
     def create[T: BaseModel](self, prompt_name: str, answer_type: type[T], tools: Sequence[BaseTool] = ()) -> Agent[T]:
@@ -84,7 +90,7 @@ class AgentFactory:
             response_format=ProviderStrategy(answer_type, strict=True),
             middleware=[
                 *([CheckToolResults(), *limits] if tools else []),
-                Metered(prompt_name, self.model_name, self.usage_of),
+                Metered(prompt_name, self.model_name, self.usage_of, self.ledger),
                 *self.protection,
                 Redact(),
             ],

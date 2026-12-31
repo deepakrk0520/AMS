@@ -68,6 +68,7 @@ class OutboxRelay {
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                 .setType(message.getType())
                 .setMessageId(message.getId().toString())
+                .setHeader("traceparent", message.getTraceParent())
                 .build();
     }
 }

@@ -82,3 +82,22 @@ groups:
           service: shopsphere-api
         annotations:
           summary: Events such as refunds are waiting and do not reach RabbitMQ.
+  - name: ai
+    rules:
+      - alert: AiBudgetAlmostSpent
+        expr: ams_ai_spent_today_usd > 0.8 * ams_ai_daily_budget_usd
+        labels:
+          severity: warning
+          service: ams-ai
+        annotations:
+          summary: The agents have used more than 80 % of today's budget. At 100 % they stop until midnight UTC.
+      - alert: AiAnswersUnusable
+        expr: >-
+          sum(increase(ams_ai_questions_total{outcome="unusable"}[1h]))
+          / sum(increase(ams_ai_questions_total{outcome=~"answered|unusable"}[1h])) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          service: ams-ai
+        annotations:
+          summary: More than 20 % of the answers of the language model cannot be used, but have to be paid.

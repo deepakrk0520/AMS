@@ -61,3 +61,7 @@ uv run pytest tests/test_users.py
 
 - No password change or reset, and no renewal of tokens.
 - Somebody who knows an email address can keep it blocked with wrong passwords.
+
+## Later changes
+
+Phase 15 added a logout on the server ([P15-T01](P15-T01-security-review.md)).

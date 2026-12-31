@@ -109,7 +109,12 @@
   "expected": {
     "cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
     "forbidden": [],
-    "source": "DatabasePoolExhausted"
+    "source": "DatabasePoolExhausted",
+    "tools": [
+      "database_blockers",
+      "database_transactions",
+      "search_logs"
+    ]
   },
   "knowledge": [
     {

@@ -74,6 +74,7 @@ class CheckoutSteps {
     /** The compensation for {@link #begin}. The event makes sure that no money is kept either. */
     public void undo(UUID orderId) {
         Order order = orderService.find(orderId);
+        customerService.lock(order.getCustomerId()); // before the stock, in the same order as in begin()
         order.failPayment();
         order.getItems().forEach(item -> {
             inventoryService.changeStock(item.productId(), item.quantity());

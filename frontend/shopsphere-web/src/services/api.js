@@ -16,7 +16,7 @@ const api = axios.create(config)
 // For the public catalogue. It sends no token, so an expired session cannot block browsing.
 export const publicApi = axios.create(config)
 
-// AuthContext sets this to its logout function.
+// AuthContext sets this. It forgets the user.
 let onSessionExpired = () => {}
 
 export function setSessionExpiredHandler(handler) {

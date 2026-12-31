@@ -84,6 +84,8 @@ normal day-to-day development and should not be run casually.
 
 ## Local endpoints (from the host machine)
 
+Only this computer can reach the ports. Other devices in the network cannot (`127.0.0.1` in `docker-compose.yml`).
+
 | Service | Endpoint | Credentials |
 |---|---|---|
 | PostgreSQL | `localhost:5432` | `POSTGRES_USER` / `POSTGRES_PASSWORD` from `.env` |
