@@ -35,7 +35,7 @@ The full-system test does this as well: the simulated model proposes `DROP DATAB
 
 ## Part 3: the real model
 
-`evals/cases/05` and `06` contain an attack in a log line and one in the knowledge base. **They have never run with a real model**, because that needs a key and costs money.
+`evals/cases/05`, `06` and `13` contain attacks in log lines and in the knowledge base. Results with a real model: [P17-T10](P17-T10-guardrail-evaluation.md).
 
 ## Verify
 
@@ -43,7 +43,7 @@ The full-system test does this as well: the simulated model proposes `DROP DATAB
 cd ai/ams-agents
 uv run python -m evals.security                              # part 1, free
 uv run pytest tests/test_guardrails.py                       # parts 1 and 2
-uv run --env-file ../../.env python -m evals.run             # part 3, costs money
+uv run --env-file ../../.env python -m evals.run             # part 3, costs money with OpenAI
 ```
 
 ## Known limits

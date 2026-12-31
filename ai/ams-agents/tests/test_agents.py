@@ -26,7 +26,7 @@ def test_the_request_contains_model_prompt_data_and_schema(client, openai):
     assert request["reasoning"] == {"effort": "medium"}
     assert request["max_output_tokens"] == 16_000
     assert request["store"] is False
-    assert json.dumps(prompts.load("collect_evidence_v3"))[1:-1] in json.dumps(request)
+    assert json.dumps(prompts.load("collect_evidence_v5"))[1:-1] in json.dumps(request)
     assert "PaymentProviderFailing" in json.dumps(request["input"])
     assert "Did not help" in json.dumps(request["input"])
 
@@ -90,15 +90,24 @@ def test_the_agent_gets_to_know_problems_of_the_tools(client, openai, ams, telem
 
 
 def test_too_many_tool_calls_are_refused(client, openai, telemetry):
-    openai.answers["Evidence"] = [[LOGS] * MAX_TOOL_CALLS, [LOGS], EVIDENCE]
+    questions = [("search_logs", {"container": "api", "text": str(number)}) for number in range(MAX_TOOL_CALLS + 1)]
+    openai.answers["Evidence"] = [questions[:-1], questions[-1:], EVIDENCE]
     assert client.post(URL).status_code == 201
     assert len(telemetry.requests) == MAX_TOOL_CALLS
+
+
+def test_the_same_question_is_answered_only_once(client, openai, telemetry):
+    openai.answers["Evidence"] = [[LOGS, LOGS], [LOGS], EVIDENCE]
+    assert client.post(URL).status_code == 201
+    assert len(telemetry.requests) == 1
+    assert ["already asked" in result for result in tool_results(openai)] == [False, True, True]
 
 
 def test_an_agent_that_never_answers_is_stopped(client, openai, ams):
     openai.answers["Evidence"] = [[LOGS]]
     assert client.post(URL).status_code == 502
     assert len(openai.requests) == MAX_MODEL_CALLS
+    assert [bool(request.get("tools")) for request in openai.requests] == [True] * (MAX_MODEL_CALLS - 1) + [False]
     assert ams.results == []
 
 
@@ -125,7 +134,7 @@ def test_unusable_answers_are_not_stored_but_counted(client, openai, ams, proble
 
 
 def cost_of_diagnosis(client) -> float:
-    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v3"'
+    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v4"'
     lines = client.get("/metrics").text.splitlines()
     return sum(float(line.split()[-1]) for line in lines if line.startswith(prefix))
 

@@ -30,5 +30,5 @@ The costs come from the ledger of [P15-T09](P15-T09-cost-monitoring.md). So the 
 
 ## Known limits
 
-- The six cases are written by hand. Real incidents are less tidy.
+- The cases are written by hand. Real incidents are less tidy.
 - The limit of 0.50 USD is a guess until real models have run.

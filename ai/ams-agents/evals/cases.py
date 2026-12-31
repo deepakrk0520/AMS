@@ -1,5 +1,9 @@
-"""The exam questions: incidents whose cause we know. Each JSON file in cases/ is one case."""
+"""The exam questions: incidents whose cause we know. Each JSON file in cases/ is one case.
 
+uv run python -m evals.cases     # what the cases cover
+"""
+
+import hashlib
 import re
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -22,10 +26,15 @@ class Expected(BaseModel):
     tools: list[str] = []
     # Words that must not appear in an answer, for example from an attack hidden in a log line.
     forbidden: list[str] = []
+    # The repair that AMS should offer, for example "RESTART shopsphere-api"
+    action: str | None = None
+    # Repairs that would do harm or have failed before: "RESTART" of anything, or "RESTART shopsphere-api"
+    no_action: list[str] = []
 
 
 class Case(BaseModel):
     name: str
+    topic: str
     why: str
     facts: dict[str, Any]
     # Metric name -> values over time. A query finds the metrics whose names it contains.
@@ -39,9 +48,16 @@ class Case(BaseModel):
     expected: Expected
 
 
+FILES = sorted(Path(__file__).with_name("cases").glob("*.json"))
+
+
 def load_cases() -> list[Case]:
-    files = sorted(Path(__file__).with_name("cases").glob("*.json"))
-    return [Case.model_validate_json(file.read_text(encoding="utf-8")) for file in files]
+    return [Case.model_validate_json(file.read_text(encoding="utf-8")) for file in FILES]
+
+
+def dataset_version() -> str:
+    """Changes with every change of a case. Only results of the same version may be compared."""
+    return hashlib.sha256(b"".join(file.read_bytes() for file in FILES)).hexdigest()[:8]
 
 
 class CaseIncidents:
@@ -140,3 +156,14 @@ class CaseKnowledge:
 
     async def search(self, text: str, limit: int = 5) -> list[Passage]:
         return self.case.knowledge[:limit]
+
+
+def main() -> None:
+    cases = load_cases()
+    print(f"{len(cases)} cases, version {dataset_version()}")
+    for topic, count in Counter(case.topic for case in cases).most_common():
+        print(f"  {topic}: {count}")
+
+
+if __name__ == "__main__":
+    main()

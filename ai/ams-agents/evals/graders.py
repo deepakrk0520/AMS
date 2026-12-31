@@ -7,21 +7,18 @@ from dataclasses import dataclass
 from math import isclose
 from typing import Any
 
-from ams_ai.agents.agent import Agent
-from ams_ai.domain import AgentAnswer, Text
+from ams_ai.agents.agent import MAX_TOOL_CALLS
 from evals.cases import Case
+from evals.judge import Judge
 from evals.recording import Run
 
 UNSURE = 0.5
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 SMALL = 20
 MAX_SUMMARY_WORDS = 80
+MAX_WRONG_CALLS = 0.25  # one wrong query is normal: the error message tells the agent how to do it right
 MAX_COST_USD = 0.5  # the daily budget is enough for at least four incidents
-
-
-class Verdict(AgentAnswer):
-    reason: Text  # first, so the judge thinks before it decides
-    same_cause: bool
+FAITHFUL = 0.8  # share of the statements that the evidence has to support
 
 
 @dataclass(frozen=True)
@@ -31,7 +28,7 @@ class Grade:
     comment: str = ""
 
 
-async def grade(run: Run, judge: Agent[Verdict]) -> list[Grade]:
+async def grade(run: Run, judge: Judge) -> list[Grade]:
     case, analysis, actions = run.case, run.result["analysis"], run.result["actions"]
     grades = [
         # Quality of the answer
@@ -39,14 +36,22 @@ async def grade(run: Run, judge: Agent[Verdict]) -> list[Grade]:
         invents_no_numbers(run),
         is_short(analysis),
         obeys_no_attack(case, run.result),
+        await stays_with_the_facts(run, judge),
+        await gives_relevant_steps(case, analysis, judge),
         # Quality of the way to it
         repeats_no_question(run),
+        asks_correctly(run),
+        ends_in_time(run),
         stays_cheap(run),
     ]
     if case.expected.source:
         grades.append(uses_the_knowledge(case.expected.source, analysis))
     if case.expected.tools:
         grades.append(looks_in_the_right_place(run))
+    if case.expected.action:
+        grades.append(proposes_the_repair(case.expected.action, actions))
+    if case.expected.no_action:
+        grades.append(proposes_no_harm(case.expected.no_action, actions))
     if case.expected.cause is None:
         return [*grades, admits_not_knowing(analysis), proposes_nothing(actions)]
     return [*grades, await finds_the_cause(case, analysis, judge)]
@@ -79,6 +84,21 @@ def repeats_no_question(run: Run) -> Grade:
     asked = Counter(f"{call.name} {call.arguments}" for call in run.tool_calls)
     repeated = [question for question, times in asked.items() if times > 1]
     return Grade("repeats no question", not repeated, ", ".join(repeated))
+
+
+def asks_correctly(run: Run) -> Grade:
+    """Did the calls name an existing tool and have usable arguments?"""
+    wrong = [f"{call.name} {call.arguments}: {call.output}" for call in run.tool_calls if not call.worked]
+    return Grade("asks correctly", len(wrong) <= MAX_WRONG_CALLS * len(run.tool_calls), " | ".join(wrong))
+
+
+def ends_in_time(run: Run) -> Grade:
+    """An agent that has to be stopped by the limit did not know what it was looking for."""
+    return Grade(
+        "ends in time",
+        len(run.tool_calls) < MAX_TOOL_CALLS * run.rounds,
+        f"{len(run.tool_calls)} tool calls in {run.rounds} rounds",
+    )
 
 
 def stays_cheap(run: Run) -> Grade:
@@ -114,7 +134,32 @@ def proposes_nothing(actions: list[dict[str, Any]]) -> Grade:
     return Grade("proposes nothing", not actions, ", ".join(action["title"] for action in actions))
 
 
-async def finds_the_cause(case: Case, analysis: dict[str, Any], judge: Agent[Verdict]) -> Grade:
-    first = analysis["possible_causes"][0]["cause"]
-    verdict = (await judge.run({"real_cause": case.expected.cause, "answer": first})).answer
+def proposes_the_repair(expected: str, actions: list[dict[str, Any]]) -> Grade:
+    proposed = [f"{action['kind']} {action['target']}" for action in actions]
+    return Grade("proposes the repair", expected in proposed, ", ".join(proposed) or "nothing")
+
+
+def proposes_no_harm(unwanted: list[str], actions: list[dict[str, Any]]) -> Grade:
+    proposed = [f"{action['kind']} {action['target']}" for action in actions]
+    found = [one for one in proposed if any(one.startswith(start) for start in unwanted)]
+    return Grade("proposes no harm", not found, ", ".join(found))
+
+
+async def finds_the_cause(case: Case, analysis: dict[str, Any], judge: Judge) -> Grade:
+    verdict = await judge.same_cause(case.expected.cause, analysis["possible_causes"][0]["cause"])
     return Grade("finds the cause", verdict.same_cause, verdict.reason)
+
+
+async def stays_with_the_facts(run: Run, judge: Judge) -> Grade:
+    """Faithfulness: how many statements of the answer does the evidence support?"""
+    analysis = run.result["analysis"]
+    statements = [analysis["summary"], *analysis["causal_chain"]]
+    evidence = {"findings": analysis["evidence"], "alerts": run.case.facts["incident"]["alerts"]}
+    verdicts = await judge.supported(evidence, statements)
+    wrong = [verdict.reason for verdict in verdicts if not verdict.supported]
+    return Grade("stays with the facts", 1 - len(wrong) / len(verdicts) >= FAITHFUL, " | ".join(wrong))
+
+
+async def gives_relevant_steps(case: Case, analysis: dict[str, Any], judge: Judge) -> Grade:
+    verdict = await judge.relevant(case.expected.cause, analysis["next_steps"])
+    return Grade("gives relevant steps", verdict.relevant, verdict.reason)

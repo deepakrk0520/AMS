@@ -9,8 +9,8 @@ Know that all parts work **together**, and which test proves what.
 | Level | Tests | Real | Time |
 |---|---|---|---|
 | Shop | 176 | API, PostgreSQL, Redis, RabbitMQ | 1 minute |
-| AMS | 253 | API, PostgreSQL, Redis | 1 minute |
-| Agents and MCP server | 132 | The graph, PostgreSQL with pgvector. The model is simulated | seconds |
+| AMS | 259 | API, PostgreSQL, Redis | 1 minute |
+| Agents and MCP server | 144 | The graph, PostgreSQL with pgvector. The model is simulated | seconds |
 | Pages of the shop and of AMS | 27 and 39 | The pages. The API is simulated | seconds |
 | Terraform | 6 | Nothing on AWS | seconds |
 | **Whole system** | 14 | All containers. Simulated: OpenAI, ServiceNow, chat | 12 minutes |

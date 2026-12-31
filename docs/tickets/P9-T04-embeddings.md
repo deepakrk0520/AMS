@@ -38,4 +38,4 @@ uv run pytest tests/test_knowledge_base.py
 ```
 ## Known limits
 
-- Tested with simulated embeddings. A request with a real key has not been made yet.
+- The models of OpenAI were never measured. A free model on this computer was: [P17-T04](P17-T04-rag-retrieval.md).

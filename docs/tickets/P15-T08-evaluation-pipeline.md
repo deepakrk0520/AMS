@@ -28,5 +28,6 @@ The limit in USD is the daily budget of the agents. It is set in `LIMIT_USD` and
 
 ## Known limits
 
+- Phase 17 has changed the second pipeline: a free model is possible, and a report decides ([P17-T15](P17-T15-evaluation-pipeline.md)).
 - No Jenkins has run these files yet. The commands in them were run on a Mac.
 - 73 % of the attacks is not much. The recognition is only the first of several layers, see [P12-T03](P12-T03-prompt-injection.md).

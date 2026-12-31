@@ -93,3 +93,6 @@ bin/
 !*.tfvars.example
 crash.log
 crash.*.log
+
+# Results of evaluations. Only the accepted ones in evals/baselines/ are kept
+ai/ams-agents/evals/results/

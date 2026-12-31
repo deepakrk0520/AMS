@@ -18,7 +18,7 @@ class EvidenceAgent:
 
     async def run(self, data: dict[str, Any], period: Period) -> Reply[Evidence]:
         tools = [*await self.toolbox.tools(period), self.search_knowledge]
-        return await self.factory.create("collect_evidence_v3", Evidence, tools).run(data)
+        return await self.factory.create("collect_evidence_v5", Evidence, tools).run(data)
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,6 @@ class Agents:
 def create_agents(factory: AgentFactory, toolbox: Toolbox, knowledge: KnowledgeBase) -> Agents:
     return Agents(
         evidence=EvidenceAgent(factory, toolbox, knowledge),
-        diagnosis=factory.create("diagnose_incident_v3", Diagnosis),
+        diagnosis=factory.create("diagnose_incident_v4", Diagnosis),
         planning=factory.create("plan_resolution_v4", Plan),
     )

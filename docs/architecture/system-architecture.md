@@ -17,7 +17,7 @@ flowchart LR
   ams -- messages --> chat[Slack or Teams]
 ```
 
-ServiceNow, the chat and OpenAI are optional. Without OpenAI, AMS still manages incidents, but nobody investigates them.
+ServiceNow, the chat and OpenAI are optional. Instead of OpenAI, a free model on the same computer can do the work, and then no text leaves it ([how](../running.md#a-free-model)). Without any model, AMS still manages incidents, but nobody investigates them.
 
 ## Containers: what runs?
 

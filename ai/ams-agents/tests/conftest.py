@@ -146,7 +146,7 @@ class FakeOpenAI:
                 {
                     "id": f"fc{n}",
                     "type": "function_call",
-                    "call_id": f"c{n}",
+                    "call_id": f"c{len(self.requests)}-{n}",
                     "name": name,
                     "arguments": json.dumps(args),
                 }
@@ -159,7 +159,7 @@ class FakeOpenAI:
         return httpx2.Response(
             200,
             json={
-                "id": "r1",
+                "id": f"r{len(self.requests)}",  # LangGraph replaces a message with the same id
                 "object": "response",
                 "created_at": 0,
                 "model": "test",

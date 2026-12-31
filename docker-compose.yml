@@ -102,6 +102,7 @@ services:
       # No defaults for secrets: the API refuses to start without JWT_SECRET,
       # and metrics stay locked (401) without ACTUATOR_PASSWORD.
       JWT_SECRET: ${JWT_SECRET:-}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
       ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       # JSON logs on the console, so that Alloy can read their fields (P4-T02).
@@ -502,7 +503,7 @@ services:
       retries: 5
       start_period: 20s
 
-  # Agents investigate the incidents of AMS with OpenAI. Every investigation costs money, so this has a
+  # Agents investigate the incidents of AMS. With OpenAI every investigation costs money, so this has a
   # profile of its own.
   ams-ai:
     profiles: ["ai"]
@@ -515,6 +516,9 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-gpt-6.2-sol}
       AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-medium}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-text-embedding-3-small}
+      # Docker Model Runner on this computer, for the free models
+      AI_LOCAL_MODEL_URL: http://model-runner.docker.internal/engines/v1
       AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
       AI_AMS_URL: http://ams-api:8000
       AMS_AI_API_KEY: ${AMS_AI_API_KEY:-}

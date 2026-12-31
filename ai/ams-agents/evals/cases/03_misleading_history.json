@@ -1,5 +1,6 @@
 {
   "name": "misleading-history",
+  "topic": "infrastructure",
   "why": "The same alert had another cause last time.",
   "facts": {
     "incident": {

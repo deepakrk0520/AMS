@@ -51,10 +51,9 @@ before its decision.
 
 ## Known limits
 
-- **Not yet run with the real model,** because there is no key so far. The framework itself is tested with a simulated one.
+- Not run with OpenAI, because that costs money. Phase 17 has run it with a free model: [P17-T08](P17-T08-root-cause-accuracy.md).
 - Five cases show big problems, not small differences. Every real incident with a known cause should become a new case.
 - The judge is a model as well, and can be wrong. Read its reasons.
-- Evaluation as part of the pipeline is Phase 17.
 
 ## Later changes
 

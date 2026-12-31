@@ -39,11 +39,40 @@ Then replace each `change-me` by a password of your own, **before** the first st
 | `docker compose up -d` | Databases, RabbitMQ, monitoring | no |
 | `docker compose --profile app up -d --build` | + the shop | no |
 | `docker compose --profile app --profile ams up -d --build` | + AMS | no |
-| `docker compose --profile app --profile ams --profile ai up -d --build` | + the agents. Needs `OPENAI_API_KEY` | **yes, OpenAI** |
+| `docker compose --profile app --profile ams --profile ai up -d --build` | + the agents | **with OpenAI yes**, with a [model on your computer](#a-free-model) no |
 | the same with `--profile remediation` | + repairs. Needs `AMS_REMEDIATION_ENABLED=true` | as above |
 | `docker compose --profile ci up -d --build` | Jenkins | no |
 
-`AI_DAILY_BUDGET_USD` limits what the agents may spend per day.
+`AI_DAILY_BUDGET_USD` limits what the agents may spend at OpenAI per day.
+
+### A free model
+
+The agents can also work with a model on your own computer. It costs nothing, and no text leaves the computer. It needs Docker Desktop with Model Runner, 7 GB on the disk, and about 8 GB of free memory.
+
+```bash
+docker model pull ai/qwen3.5:9b
+```
+
+```bash
+docker model pull ai/embeddinggemma
+```
+
+```bash
+docker model configure --context-size 32768 ai/qwen3.5:9b
+```
+
+Then write this into `.env`:
+
+```
+OPENAI_API_KEY=not-needed
+AI_MODEL=ai/qwen3.5:9b
+AI_EMBEDDING_MODEL=ai/embeddinggemma
+AI_REASONING_EFFORT=low
+```
+
+Try it first in the demo: `node scripts/demo.mjs --local-model`. One investigation takes one to six minutes on a Mac with M5. How good the answers are: [P17-T08](tickets/P17-T08-root-cause-accuracy.md). `docker model rm ai/qwen3.5:9b ai/embeddinggemma` removes both models again.
+
+After a change of `AI_EMBEDDING_MODEL`, the agents make the vectors of the knowledge base again by themselves.
 
 **3. The first users.** AMS asks for a password:
 
@@ -119,7 +148,7 @@ The databases of AMS work the same way: service and user `ams-postgres` and `ams
 | `port is already allocated` | Another program uses the port. Change it in `.env` |
 | A container stops at once | `docker compose logs <service>`. Mostly a secret is missing: run the command of step 1 |
 | Grafana shows no numbers for the shop | `ACTUATOR_PASSWORD` is empty, or Prometheus started before it was set |
-| An incident gets no diagnosis | The profile `ai` does not run, the key of OpenAI is wrong, or the daily budget is spent. See `docker compose logs ams-ai` |
+| An incident gets no diagnosis | The profile `ai` does not run, the key of OpenAI is wrong, the free model is not installed, or the daily budget is spent. See `docker compose logs ams-ai` |
 | An approval repairs nothing | Repairs are switched off, or the action is not in the [catalog](tickets/P13-T05-remediation-tools.md) |
 | `no space left on device` | `docker builder prune` removes old build results |
 

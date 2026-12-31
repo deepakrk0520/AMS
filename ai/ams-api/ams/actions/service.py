@@ -77,7 +77,8 @@ def describe(session: Session, incident: Incident, data: ActionIn) -> policy.Pro
     )
     return policy.Proposal(
         kind=data.kind,
-        text=f"{data.title}\n{data.reason}",
+        title=data.title,
+        reason=data.reason,
         ai_risk=data.risk,
         confidence=max([cause["confidence"] for cause in analysis.possible_causes], default=0) if analysis else 0,
         suspicious=bool(analysis and analysis.warnings),

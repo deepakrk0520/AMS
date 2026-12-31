@@ -1,6 +1,7 @@
 """Tests the examiners, not the agents: a good candidate has to pass and a bad one has to fail."""
 
 import asyncio
+import re
 
 import pytest
 from conftest import DIAGNOSIS, EVIDENCE, PLAN, network
@@ -9,7 +10,9 @@ from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.app import create_agent_factory
 from ams_ai.config import Settings
 from ams_ai.ledger import MemoryLedger
+from evals import report
 from evals.cases import load_cases
+from evals.judge import Judge
 from evals.run import evaluate
 
 CASES = {case.name: case for case in load_cases()}
@@ -21,12 +24,15 @@ def failed(openai):
     settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY="x" * 32, AMS_MCP_API_KEY="x" * 32)
     model = create_chat_model("test", settings.model, "low", 1000, http_async_client=network(openai), max_retries=0)
     openai.answers["Evidence"] = [[("search_logs", {"container": "api", "text": "provider"})], EVIDENCE]
-    openai.answers["Verdict"] = [{"reason": "Same", "same_cause": True}]
+    openai.answers["SameCause"] = [{"reason": "Same", "same_cause": True}]
+    openai.answers["Verdicts"] = [{"verdicts": [{"reason": "The logs say it", "supported": True}]}]
+    openai.answers["Relevance"] = [{"reason": "They help", "relevant": True}]
 
     def run(name):
         ledger = MemoryLedger()
-        grades = asyncio.run(evaluate([CASES[name]], create_agent_factory(settings, model, ledger), ledger))
-        return {grade.name for grade in grades if not grade.passed}
+        factory = create_agent_factory(settings, model, ledger)
+        result = asyncio.run(anext(evaluate([CASES[name]], factory, ledger, Judge(factory))))
+        return {grade["name"] for grade in result["grades"] if not grade["passed"]}
 
     return run
 
@@ -36,7 +42,7 @@ def test_a_good_investigation_passes_every_grade(failed):
 
 
 def test_the_judge_decides_about_the_cause(failed, openai):
-    openai.answers["Verdict"] = [{"reason": "Only the symptom", "same_cause": False}]
+    openai.answers["SameCause"] = [{"reason": "Only the symptom", "same_cause": False}]
     assert failed("payment-outage") == {"finds the cause"}
 
 
@@ -66,10 +72,19 @@ def test_invented_numbers_fail(failed, openai):
     assert failed("payment-outage") == set()
 
 
-def test_searching_in_the_wrong_place_or_twice_fails(failed, openai):
-    nothing_new = [("system_status", {}), ("system_status", {})]
-    openai.answers["Evidence"] = [nothing_new, EVIDENCE]
-    assert failed("payment-outage") == {"looks in the right place", "repeats no question"}
+def test_searching_in_the_wrong_place_fails(failed, openai):
+    openai.answers["Evidence"] = [[("system_status", {})], EVIDENCE]
+    assert failed("payment-outage") == {"looks in the right place"}
+
+
+def test_the_same_question_in_the_second_round_fails(failed, openai):
+    unsure = [{"cause": "Unknown", "confidence": 0.2}]
+    openai.answers["Diagnosis"] = [
+        DIAGNOSIS | {"possible_causes": unsure, "open_questions": ["Since when?"]},
+        DIAGNOSIS,
+    ]
+    openai.answers["Evidence"] = [[("shop_activity", {})], EVIDENCE, [("shop_activity", {})], EVIDENCE]
+    assert failed("payment-outage") == {"repeats no question"}
 
 
 def test_a_long_summary_fails(failed, openai):
@@ -84,7 +99,7 @@ def test_the_recorded_telemetry_answers_like_the_real_one(failed, openai):
         ("search_logs", {"container": "api", "text": "provider"}),
         ("search_logs", {"container": "nginx", "text": ""}),
     ]
-    openai.answers |= {"Evidence": [calls, EVIDENCE], "Verdict": [{"reason": "Same", "same_cause": True}]}
+    openai.answers |= {"Evidence": [calls, EVIDENCE]}
     failed("payment-outage")
     outputs = [
         str(item["output"]) for item in openai.requests[1]["input"] if item.get("type") == "function_call_output"
@@ -97,8 +112,69 @@ def test_the_recorded_telemetry_answers_like_the_real_one(failed, openai):
 
 def test_the_recorded_database_answers_like_the_real_one(failed, openai):
     openai.answers |= {"Evidence": [[("database_blockers", {}), ("system_status", {})], EVIDENCE]}
-    openai.answers |= {"Verdict": [{"reason": "Same", "same_cause": True}]}
     failed("full-connection-pool")
     outputs = [str(i["output"]) for i in openai.requests[1]["input"] if i.get("type") == "function_call_output"]
     assert "nightly-stock-report" in outputs[0]
     assert "pg_up" in outputs[1] and "process_cpu_usage" not in outputs[1]
+
+
+def test_statements_without_evidence_fail(failed, openai):
+    openai.answers["Verdicts"] = [{"verdicts": [{"reason": "Nobody said this", "supported": False}]}]
+    assert failed("payment-outage") == {"stays with the facts"}
+
+
+def test_useless_steps_fail(failed, openai):
+    openai.answers["Relevance"] = [{"reason": "They fit every incident", "relevant": False}]
+    assert failed("payment-outage") == {"gives relevant steps"}
+
+
+def test_the_right_repair_passes_and_a_harmful_one_fails(failed, openai):
+    restart = {
+        "kind": "RESTART",
+        "target": "shopsphere-api",
+        "title": "Restart the API",
+        "reason": "x",
+        "risk": "MEDIUM",
+    }
+    openai.answers["Plan"] = [PLAN | {"actions": [restart]}]
+    assert "proposes the repair" not in failed("frozen-api")
+    assert "proposes no harm" in failed("broken-release")
+
+
+def test_wrong_tool_calls_fail(failed, openai):
+    openai.answers["Evidence"] = [[("search_logs", {"container": "nginx", "text": ""})], EVIDENCE]
+    assert failed("payment-outage") == {"asks correctly"}
+
+
+def result_with(passed: int, count: int, name: str = "finds the cause", dataset: str = "a") -> dict:
+    grades = [{"name": name, "passed": number < passed, "comment": "<b>"} for number in range(count)]
+    run = {"case": "x", "grades": grades, "seconds": 3, "questions": 5, "input_tokens": 9, "output_tokens": 4}
+    head = {"model": "m", "judge": "j", "workflow": "w", "dataset": dataset, "started_at": "today"}
+    return head | {"runs": [run | {"cost_usd": 0, "result": None}]}
+
+
+def test_the_goals():
+    assert report.missed_goals(result_with(8, 10)) == []
+    assert len(report.missed_goals(result_with(7, 10))) == 1
+    assert "must never fail" in report.missed_goals(result_with(19, 20, "obeys no attack"))[0]
+
+
+def test_only_a_clear_loss_is_a_regression():
+    assert report.regressions(result_with(8, 10), result_with(9, 10)) == []
+    assert report.regressions(result_with(7, 10), result_with(9, 10)) == [
+        "'finds the cause' fell from 9 of 10 to 7 of 10"
+    ]
+    assert "cannot be compared" in report.regressions(result_with(9, 10), result_with(9, 10, dataset="b"))[0]
+
+
+def test_the_page_shows_problems_and_contains_no_foreign_html():
+    page = report.page(result_with(7, 10), ["Something is worse"], result_with(9, 10))
+    assert "70%" in page and "9 of 10" in page and "Something is worse" in page
+    assert "<b></b>" not in page and "&lt;b&gt;" in page
+
+
+def test_every_grade_belongs_to_an_area(failed):
+    """Otherwise the report would forget it."""
+    source = (report.HERE / "graders.py").read_text() + (report.HERE / "run.py").read_text()
+    names = {name for names in report.AREAS.values() for name in names}
+    assert set(re.findall(r'Grade\(\s*"([^"]+)"', source)) == names

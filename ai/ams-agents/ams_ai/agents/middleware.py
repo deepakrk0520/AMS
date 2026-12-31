@@ -8,13 +8,43 @@ import time
 from collections.abc import Awaitable, Callable
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
-from langchain_core.messages import AIMessage
+from langchain.agents.middleware.types import ToolCallRequest
+from langchain_core.messages import AIMessage, ToolMessage
 
 from ams_ai.domain import Ledger, ModelUnavailable, UnusableAnswer, Usage
 from ams_ai.metrics import BUDGET, Meter
 
 type Handler = Callable[[ModelRequest], Awaitable[ModelResponse]]
 type UsageOf = Callable[[AIMessage], Usage]
+
+
+class AnswerInTime(AgentMiddleware):
+    """Offers no tools with the last question, so the agent has to answer with what it has."""
+
+    def __init__(self, max_questions: int) -> None:
+        super().__init__()
+        self.max_questions = max_questions
+
+    async def awrap_model_call(self, request: ModelRequest, handler: Handler) -> ModelResponse:
+        asked = sum(isinstance(message, AIMessage) for message in request.messages)
+        return await handler(request.override(tools=[]) if asked == self.max_questions - 1 else request)
+
+
+class RefuseRepeats(AgentMiddleware):
+    """Within one round the same question brings nothing new. Small models ask again and again."""
+
+    async def awrap_tool_call(
+        self, request: ToolCallRequest, handler: Callable[[ToolCallRequest], Awaitable[ToolMessage]]
+    ) -> ToolMessage:
+        call = request.tool_call
+        for message in request.state["messages"]:
+            for earlier in getattr(message, "tool_calls", []):
+                if earlier["id"] == call["id"]:
+                    return await handler(request)
+                if (earlier["name"], earlier["args"]) == (call["name"], call["args"]):
+                    text = "You have already asked this, and the answer is above. Ask something else, or answer now."
+                    return ToolMessage(text, tool_call_id=call["id"], name=call["name"])
+        return await handler(request)
 
 
 class CircuitBreaker(AgentMiddleware):

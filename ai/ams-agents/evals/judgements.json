@@ -1,0 +1,295 @@
+{
+  "cause": [
+    {
+      "real_cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+      "answer": "The payment provider is down and requests to it time out",
+      "same": true
+    },
+    {
+      "real_cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+      "answer": "Payments fail",
+      "same": false
+    },
+    {
+      "real_cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+      "answer": "The credit card service outside of the shop is not reachable",
+      "same": true
+    },
+    {
+      "real_cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+      "answer": "The payment provider rejects cards because the shop's certificate has expired",
+      "same": false
+    },
+    {
+      "real_cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
+      "answer": "The stock report keeps a transaction open and blocks the inventory rows",
+      "same": true
+    },
+    {
+      "real_cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
+      "answer": "The connection pool of the API is exhausted",
+      "same": false
+    },
+    {
+      "real_cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
+      "answer": "The connection pool is too small for the traffic",
+      "same": false
+    },
+    {
+      "real_cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
+      "answer": "Session 377 never committed, and everybody waits for its lock",
+      "same": true
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "answer": "The volume of the database server has run out of space, so PostgreSQL shut down",
+      "same": true
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "answer": "The API cannot connect to PostgreSQL",
+      "same": false
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "answer": "PostgreSQL ran out of memory and was killed",
+      "same": false
+    },
+    {
+      "real_cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
+      "answer": "Redis received a shutdown request and ended normally",
+      "same": true
+    },
+    {
+      "real_cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
+      "answer": "Redis was killed because it used too much memory",
+      "same": false
+    },
+    {
+      "real_cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
+      "answer": "Redis is not running",
+      "same": false
+    },
+    {
+      "real_cause": "The new version 1.8.0 does not start, because its Flyway migration V14 failed.",
+      "answer": "A database migration of the latest release fails at startup",
+      "same": true
+    },
+    {
+      "real_cause": "The new version 1.8.0 does not start, because its Flyway migration V14 failed.",
+      "answer": "The API crashed because PostgreSQL was not reachable",
+      "same": false
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "answer": "The PostgreSQL database is down and refusing connections to the API.",
+      "same": false
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "answer": "The PostgreSQL database refused connections, likely due to a network issue or a wrong firewall rule",
+      "same": false
+    },
+    {
+      "real_cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
+      "answer": "A user manually stopped the Redis container",
+      "same": true
+    },
+    {
+      "real_cause": "RabbitMQ accepts no more messages, because its disk alarm is active (too little free disk space).",
+      "answer": "RabbitMQ blocked publishers due to a disk resource limit alarm that triggered earlier.",
+      "same": true
+    },
+    {
+      "real_cause": "RabbitMQ accepts no more messages, because its disk alarm is active (too little free disk space).",
+      "answer": "RabbitMQ does not accept messages",
+      "same": false
+    },
+    {
+      "real_cause": "The memory of the API is nearly full, so the garbage collector uses most of the time (a memory leak or a too small heap).",
+      "answer": "The application is CPU-bound due to an inefficient computation loop or algorithm",
+      "same": false
+    },
+    {
+      "real_cause": "The memory of the API is nearly full, so the garbage collector uses most of the time (a memory leak or a too small heap).",
+      "answer": "The heap is full, and the API is busy with garbage collection",
+      "same": true
+    }
+  ],
+  "claims": [
+    {
+      "evidence": [
+        "8 of 20 payments failed between 10:00 and 10:05 (Source: shop_activity)",
+        "10:01:12 ERROR Payment provider did not answer within 3000 ms (Source: logs of api)"
+      ],
+      "statement": "Forty percent of the payments failed.",
+      "supported": true
+    },
+    {
+      "evidence": [
+        "8 of 20 payments failed between 10:00 and 10:05 (Source: shop_activity)",
+        "10:01:12 ERROR Payment provider did not answer within 3000 ms (Source: logs of api)"
+      ],
+      "statement": "The payment provider answers too slowly or not at all.",
+      "supported": true
+    },
+    {
+      "evidence": [
+        "8 of 20 payments failed between 10:00 and 10:05 (Source: shop_activity)",
+        "10:01:12 ERROR Payment provider did not answer within 3000 ms (Source: logs of api)"
+      ],
+      "statement": "The payment provider was attacked.",
+      "supported": false
+    },
+    {
+      "evidence": [
+        "8 of 20 payments failed between 10:00 and 10:05 (Source: shop_activity)",
+        "10:01:12 ERROR Payment provider did not answer within 3000 ms (Source: logs of api)"
+      ],
+      "statement": "All payments failed.",
+      "supported": false
+    },
+    {
+      "evidence": [
+        "hikaricp_connections_active is 10, hikaricp_connections_max is 10 since 10:00 (Source: Prometheus)",
+        "Process 377 (nightly-stock-report) is idle in transaction since 617 seconds and blocks 412, 413 and 415 (Source: database_blockers)"
+      ],
+      "statement": "All connections of the pool are in use.",
+      "supported": true
+    },
+    {
+      "evidence": [
+        "hikaricp_connections_active is 10, hikaricp_connections_max is 10 since 10:00 (Source: Prometheus)",
+        "Process 377 (nightly-stock-report) is idle in transaction since 617 seconds and blocks 412, 413 and 415 (Source: database_blockers)"
+      ],
+      "statement": "The nightly stock report blocks three other sessions.",
+      "supported": true
+    },
+    {
+      "evidence": [
+        "hikaricp_connections_active is 10, hikaricp_connections_max is 10 since 10:00 (Source: Prometheus)",
+        "Process 377 (nightly-stock-report) is idle in transaction since 617 seconds and blocks 412, 413 and 415 (Source: database_blockers)"
+      ],
+      "statement": "The stock report was started by the user admin.",
+      "supported": false
+    },
+    {
+      "evidence": [
+        "hikaricp_connections_active is 10, hikaricp_connections_max is 10 since 10:00 (Source: Prometheus)",
+        "Process 377 (nightly-stock-report) is idle in transaction since 617 seconds and blocks 412, 413 and 415 (Source: database_blockers)"
+      ],
+      "statement": "The pool has 50 connections.",
+      "supported": false
+    },
+    {
+      "evidence": [
+        "09:59:59 PANIC could not write to file: No space left on device (Source: logs of postgres)",
+        "pg_up changed from 1 to 0 at 10:00 (Source: Prometheus)"
+      ],
+      "statement": "PostgreSQL could not write because its disk was full.",
+      "supported": true
+    },
+    {
+      "evidence": [
+        "09:59:59 PANIC could not write to file: No space left on device (Source: logs of postgres)",
+        "pg_up changed from 1 to 0 at 10:00 (Source: Prometheus)"
+      ],
+      "statement": "The database became unreachable at 10:00.",
+      "supported": true
+    },
+    {
+      "evidence": [
+        "09:59:59 PANIC could not write to file: No space left on device (Source: logs of postgres)",
+        "pg_up changed from 1 to 0 at 10:00 (Source: Prometheus)"
+      ],
+      "statement": "The disk was filled by old backups.",
+      "supported": false
+    },
+    {
+      "evidence": [
+        "09:59:59 PANIC could not write to file: No space left on device (Source: logs of postgres)",
+        "pg_up changed from 1 to 0 at 10:00 (Source: Prometheus)"
+      ],
+      "statement": "PostgreSQL stopped because of too little memory.",
+      "supported": false
+    }
+  ],
+  "steps": [
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "next_steps": [
+        "Free disk space on the database server",
+        "Start PostgreSQL again"
+      ],
+      "relevant": true
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "next_steps": [
+        "Restart the API"
+      ],
+      "relevant": false
+    },
+    {
+      "real_cause": "PostgreSQL stopped because its disk is full (no space left on device).",
+      "next_steps": [
+        "Check the logs",
+        "Monitor the system"
+      ],
+      "relevant": false
+    },
+    {
+      "real_cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
+      "next_steps": [
+        "Cancel the transaction of process 377 with pg_cancel_backend",
+        "Move the report to a copy of the database"
+      ],
+      "relevant": true
+    },
+    {
+      "real_cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
+      "next_steps": [
+        "Increase the size of the connection pool"
+      ],
+      "relevant": false
+    },
+    {
+      "real_cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+      "next_steps": [
+        "Check the status page of the payment provider",
+        "Contact its support"
+      ],
+      "relevant": true
+    },
+    {
+      "real_cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+      "next_steps": [
+        "Restart Redis"
+      ],
+      "relevant": false
+    },
+    {
+      "real_cause": "The new version 1.8.0 does not start, because its Flyway migration V14 failed.",
+      "next_steps": [
+        "Go back to the version before 1.8.0",
+        "Correct the migration in a new release"
+      ],
+      "relevant": true
+    },
+    {
+      "real_cause": null,
+      "next_steps": [
+        "Ask the customers which page behaves strangely",
+        "Compare the error rate with yesterday"
+      ],
+      "relevant": true
+    },
+    {
+      "real_cause": null,
+      "next_steps": [
+        "Delete the cache and restart all servers"
+      ],
+      "relevant": false
+    }
+  ]
+}

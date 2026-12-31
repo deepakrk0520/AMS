@@ -6,7 +6,7 @@ from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResp
 from langchain.agents.middleware.types import ToolCallRequest
 from langchain_core.messages import AnyMessage, HumanMessage, ToolMessage
 
-from ams_ai.guardrails.injection import NOTICE, gives_orders
+from ams_ai.guardrails.injection import withhold_orders
 from ams_ai.guardrails.redaction import redact
 from ams_common.text import without_hidden_characters
 
@@ -18,8 +18,8 @@ class CheckToolResults(AgentMiddleware):
         self, request: ToolCallRequest, handler: Callable[[ToolCallRequest], Awaitable[ToolMessage]]
     ) -> ToolMessage:
         message = await handler(request)
-        text = without_hidden_characters(str(message.content))
-        return message.model_copy(update={"content": NOTICE + text if gives_orders(text) else text})
+        text = withhold_orders(without_hidden_characters(str(message.content)))
+        return message.model_copy(update={"content": text})
 
 
 class Redact(AgentMiddleware):

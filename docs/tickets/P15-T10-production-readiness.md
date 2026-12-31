@@ -10,20 +10,20 @@ The question of this review: **could real customers use this tomorrow?** The hon
 | Metrics, logs, traces, alerts | ready | [Phase 4](P4-T08-infrastructure-testing.md) |
 | Runbook for each alert | ready, but only read by their author | `ai/ams-agents/runbooks` |
 | Known holes in libraries | **limited** | Spring Boot 3.5 gets no free updates any more, see [P15-T01](P15-T01-security-review.md) |
-| Backups | **only as code** | RDS has them in Terraform. Restoring was never tried |
+| Backups | **only as code** | RDS has them in Terraform. The resilience test restores a copy of the local database |
 | Real payment provider | **missing** | Payments are simulated |
 | Secrets | **only as code** | Locally in `.env`, on AWS in Secrets Manager |
 | HTTPS | **only as code** | Terraform, load balancer |
 | Several instances | **only as code** | The code is prepared for it, but it never ran that way |
-| Quality of the AI | **not measured** | The examiners exist. No real model has run |
+| Quality of the AI | **not good enough to work alone** | Measured with a free model: [P17-T08](P17-T08-root-cause-accuracy.md) |
 | Data protection (GDPR) | **missing** | Customers cannot delete or export their data |
 | Penetration test by others | **missing** | |
 
 ## The three things I would do first
 
 1. **Get security updates for Spring again.** This project stays on Spring Boot 3.5 on purpose, which is fine on one computer. A shop on the internet would need paid support for 3.5, or version 4.
-2. **Restore a backup.** A backup that nobody has restored is only a hope.
-3. **Run the AI evaluation with a real model**, before somebody trusts an analysis.
+2. **Restore a backup of AWS.** A backup that nobody has restored is only a hope.
+3. **Collect real incidents** and evaluate the AI with them. The 13 cases of today are invented.
 
 ## What was found by testing instead of reading
 

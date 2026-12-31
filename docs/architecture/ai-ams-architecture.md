@@ -47,7 +47,7 @@ flowchart LR
   check -- no --> back[Taken back]
 ```
 
-Nothing runs without a person, not even at a low risk. That was planned differently at first (low risk runs by itself). As long as nobody has measured how often a real model is right, there is no good reason to trust it.
+Nothing runs without a person, not even at a low risk. That was planned differently at first (low risk runs by itself). [Phase 17](../tickets/P17-T08-root-cause-accuracy.md) has measured a real model: it is wrong too often to work alone.
 
 ## Layers in the code of `ams-ai`
 
@@ -55,12 +55,14 @@ Nothing runs without a person, not even at a low risk. That was planned differen
 ams_ai/domain.py          words and ports. Knows no library
 ams_ai/workflow.py        the graph. Knows only the ports
 ams_ai/agents, guardrails the agents and their rules
-ams_ai/adapters           OpenAI, AMS, MCP, PostgreSQL
+ams_ai/adapters           OpenAI or a local model, AMS, MCP, PostgreSQL
 ams_ai/app.py             connects everything (Composition Root)
 ```
 
 So the whole workflow runs in a test within milliseconds, with a simulated model and without a network. The reasons are in [ADR-007](../adr/ADR-007-ports-and-adapters-ai.md).
 
-## What is not proven yet
+## How good is it?
 
-**No real language model has been used.** All tests and the demo use a simulated one with prepared answers. They prove that the system around the model works. How good the diagnoses of a real model are is not known.
+The free model `qwen3.5:9b` was measured with 13 invented incidents: [the results](../tickets/P17-T08-root-cause-accuracy.md).
+
+**Not proven:** how good OpenAI's models are here, and how the agents do with real incidents. The tests and the normal demo use a simulated model with prepared answers. They prove that the system around the model works, and nothing about diagnoses.

@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     mcp_api_key: SecretStr = Field(min_length=32, validation_alias="AMS_MCP_API_KEY")
 
     embedding_model: EmbeddingModel = EmbeddingModel.SMALL
+    # Only for the models with the name LOCAL. This is the address of Docker Model Runner on the computer itself.
+    local_model_url: str = "http://localhost:12434/engines/v1"
     runbooks_path: Path = Path("runbooks")
     # The memory of running investigations and the knowledge base. It contains a password.
     database_url: SecretStr = SecretStr("postgresql://ams_ai:change-me@localhost:5434/ams_ai")

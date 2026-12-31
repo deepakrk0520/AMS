@@ -49,3 +49,5 @@ uv run pytest tests/test_policy.py tests/test_actions.py
 ## Later changes
 
 Phase 13 added 20 points for an action that did not help the last time ([P13-T03](P13-T03-recommendations.md)).
+
+Phase 17 compared the rules with 36 decided examples and added two rules and more forbidden words ([P17-T11](P17-T11-risk-classification.md)).

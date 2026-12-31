@@ -8,7 +8,7 @@ A web shop, and an AI system that finds out why it breaks and repairs it **after
 4. A person approves it.
 5. AMS restarts the API, checks the result and closes the incident.
 
-See it on your own computer, with Docker and Node.js 24. It costs nothing, because the language model is a simulated one:
+See it on your own computer, with Docker and Node.js 24. It costs nothing, because the language model is a simulated one. A [free real one](docs/running.md#a-free-model) is possible, too:
 
 ```bash
 node scripts/demo.mjs
@@ -35,6 +35,7 @@ ShopSphere does not know AMS and works without it. Between them are Prometheus, 
 | Why an attacker gains little by tricking the model | [Guardrails](docs/tickets/P12-T01-guardrails-architecture.md) |
 | How the AI may repair something without having any rights | [ADR-013](docs/adr/ADR-013-remediation.md) |
 | Tests that break the system on purpose | [Resilience](docs/tickets/P15-T04-resilience-testing.md), [load](docs/tickets/P15-T03-load-testing.md) |
+| How good the AI is, and how one wrong word in a prompt was found | [Root causes](docs/tickets/P17-T08-root-cause-accuracy.md), [attacks](docs/tickets/P17-T10-guardrail-evaluation.md) |
 | What is missing for real customers | [Readiness review](docs/tickets/P15-T10-production-readiness.md) |
 
 ## Documentation
@@ -72,12 +73,12 @@ Some folders of the first plan are empty: `n8n`, `infrastructure/docker`, `infra
 | 1 to 3 | Shop: foundation, backend, pages | done |
 | 4 | Infrastructure and observability | done |
 | 5, 6 | AMS: backend and pages | done |
-| 7 to 10 | AI: backend, agents, knowledge base, MCP | done, tested with a simulated model |
+| 7 to 10 | AI: backend, agents, knowledge base, MCP | done |
 | 11 | ServiceNow, chat, webhooks | done, tested with simulated partners |
 | 12, 13 | Guardrails, approval, automated repair | done, repair is off by default |
 | 14 | AWS with Terraform | code only, **never deployed** |
 | 15 | Security, load, resilience | done |
 | 16 | Demo and documentation | done |
-| 17 | AI evaluation | planned |
+| 17 | AI evaluation | done, with a free model on a laptop |
 
-**Not proven:** no real language model has been asked so far, so nothing is known about the quality of real diagnoses.
+**How good is the AI?** In the last complete evaluation, the free model `qwen3.5:9b` found 15 of 23 causes in invented incidents. After a repair, the four weakest cases went from 1 to 7 of 8. The [details](docs/tickets/P17-T08-root-cause-accuracy.md) say what these numbers prove and what not. **Not proven:** real incidents, and OpenAI's models.

@@ -36,4 +36,4 @@ cd ai/ams-agents && uv run pytest tests/test_workflow.py
 
 ## Known limits
 
-- Whether a real model finds the cause is a question for Phase 17.
+- Whether a real model finds the cause: [P17-T08](P17-T08-root-cause-accuracy.md).

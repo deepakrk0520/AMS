@@ -1,5 +1,6 @@
 {
   "name": "full-connection-pool",
+  "topic": "database",
   "why": "The symptom is a slow shop, but the cause is one step further away.",
   "facts": {
     "incident": {

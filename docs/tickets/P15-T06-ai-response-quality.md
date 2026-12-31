@@ -29,7 +29,7 @@ It leaves out numbers up to 20, because the agent may have counted something its
 
 - An agent that adds or divides numbers correctly fails as well. A person has to look at the comment.
 - "The payment provider is down" without a number is not checked by this. Checking whole sentences needs a model, see Phase 17.
-- **No real model has been evaluated yet.** That needs an OpenAI key and costs money. The tests prove that the *examiners* work: they give simulated good and bad answers and expect the right grades.
+- The tests prove that the *examiners* work: they give simulated good and bad answers and expect the right grades. A real model was evaluated in [Phase 17](P17-T08-root-cause-accuracy.md).
 
 ## Verify
 

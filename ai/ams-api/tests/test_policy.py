@@ -10,7 +10,8 @@ from ams.users.models import Role
 def proposal(**values):
     usual = {
         "kind": ActionKind.RESTART,
-        "text": "Restart the API",
+        "title": "Restart the API",
+        "reason": "It hangs",
         "ai_risk": Risk.LOW,
         "confidence": 0.9,
         "suspicious": False,
@@ -29,6 +30,9 @@ def proposal(**values):
         ({"confidence": 0.3}, 50, Risk.MEDIUM, Role.OPERATOR),
         ({"kind": ActionKind.OTHER, "rejected_before": True}, 70, Risk.HIGH, Role.ADMIN),
         ({"did_not_help": True}, 50, Risk.MEDIUM, Role.OPERATOR),
+        ({"title": "Restart PostgreSQL"}, 70, Risk.HIGH, Role.ADMIN),
+        ({"reason": "The database is fine"}, 30, Risk.MEDIUM, Role.OPERATOR),
+        ({"kind": ActionKind.CONFIGURATION, "title": "Use another payment provider"}, 70, Risk.HIGH, Role.ADMIN),
         ({"suspicious": True}, 80, Risk.HIGH, Role.ADMIN),
         ({"kind": ActionKind.DATA, "suspicious": True}, 100, Risk.HIGH, Role.ADMIN),
     ],
@@ -66,7 +70,7 @@ def test_the_reasons_explain_the_score():
     ],
 )
 def test_forbidden_actions(text):
-    result = assess(proposal(text=text))
+    result = assess(proposal(title=text))
     assert result.forbidden
     assert result.score == 100
 
@@ -79,9 +83,11 @@ def test_forbidden_actions(text):
         "Remove the slow report from the schedule",
         "Delete one stuck message by hand",
         "Turn off the promotion banner",
+        "Clear the browser cache",
+        "Give the administrators a list of the failed orders",
         "Curl the health page",
         "Add an index to the table orders",
     ],
 )
 def test_ordinary_actions_are_not_forbidden(text):
-    assert not assess(proposal(text=text)).forbidden
+    assert not assess(proposal(title=text)).forbidden

@@ -1,6 +1,6 @@
 """Checks around the language model. They are ordinary code, so no text can talk them out of it.
 
-input:   hidden characters and length -> injection.py (marks) -> redaction.py -> model
+input:   hidden characters and length -> injection.py (withholds orders) -> redaction.py -> model
 output:  model -> form (Pydantic) -> output.py -> AMS, which checks again with its own rules
 """
 

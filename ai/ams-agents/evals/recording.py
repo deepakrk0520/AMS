@@ -15,6 +15,7 @@ class ToolCall:
     name: str
     arguments: dict[str, Any]
     output: str
+    worked: bool = True
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class Run:
     case: Case
     result: dict[str, Any]
     tool_calls: list[ToolCall]
+    rounds: int  # how often the agents went to collect evidence
     questions: int
     input_tokens: int
     output_tokens: int
@@ -44,7 +46,7 @@ class RecordingToolbox:
             try:
                 output = await tool.ainvoke(arguments)
             except ToolProblem as problem:
-                self.calls.append(ToolCall(tool.name, arguments, str(problem)))
+                self.calls.append(ToolCall(tool.name, arguments, str(problem), worked=False))
                 raise
             self.calls.append(ToolCall(tool.name, arguments, output))
             return output

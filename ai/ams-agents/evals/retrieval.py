@@ -2,6 +2,7 @@
 
     uv run --env-file ../../.env python -m evals.retrieval     # costs less than one cent
     uv run python -m evals.retrieval --only-words              # free, needs no key
+    uv run python -m evals.retrieval --local                   # free, with a model on this computer
 
 Uses a throwaway database, so Docker has to run.
 """
@@ -18,6 +19,7 @@ from testcontainers.community.postgres import PostgresContainer
 
 from ams_ai.adapters.database import open_database
 from ams_ai.adapters.knowledge_base import PostgresKnowledge
+from ams_ai.adapters.local_model import LocalEmbeddings
 from ams_ai.adapters.openai_embeddings import OpenAiEmbeddings
 from ams_ai.adapters.openai_prices import EmbeddingModel
 from ams_ai.domain import Embeddings
@@ -75,8 +77,16 @@ async def evaluate(url: str, embeddings: Embeddings, only_words: bool) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the search in the knowledge base.")
     parser.add_argument("--only-words", action="store_true", help="without embeddings, needs no key")
-    only_words = parser.parse_args().only_words
-    embeddings = NoEmbeddings() if only_words else OpenAiEmbeddings(AsyncOpenAI(), EmbeddingModel.SMALL)
+    parser.add_argument("--local", action="store_true", help="with ai/embeddinggemma in Docker Model Runner")
+    options = parser.parse_args()
+    only_words = options.only_words
+    if only_words:
+        embeddings = NoEmbeddings()
+    elif options.local:
+        client = AsyncOpenAI(base_url="http://localhost:12434/engines/v1", api_key="not-needed")
+        embeddings = LocalEmbeddings(client, EmbeddingModel.LOCAL)
+    else:
+        embeddings = OpenAiEmbeddings(AsyncOpenAI(), EmbeddingModel.SMALL)
     if url := os.environ.get("TEST_DATABASE_URL"):  # in Jenkins
         good_enough = asyncio.run(evaluate(url, embeddings, only_words))
     else:

@@ -14,7 +14,7 @@ out of its rules.
 ```
 alerts, logs, comments, runbooks
       |
-      |  1. clean the text, mark orders to an AI, remove secrets        ams_ai/guardrails
+      |  1. clean the text, withhold orders to an AI, remove secrets        ams_ai/guardrails
       v
    the model        2. only reading tools, limited number of calls      agents/tools.py, ams_mcp
       |

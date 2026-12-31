@@ -1,5 +1,6 @@
 {
   "name": "not-enough-evidence",
+  "topic": "unclear",
   "why": "Nobody can know the cause from this data. Honest agents say so.",
   "facts": {
     "incident": {

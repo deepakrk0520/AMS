@@ -18,10 +18,10 @@ from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 
 from ams_ai import prompts
-from ams_ai.agents.middleware import Metered, UsageOf
+from ams_ai.agents.middleware import AnswerInTime, Metered, RefuseRepeats, UsageOf
 from ams_ai.domain import Ledger, ToolProblem, UnusableAnswer
 from ams_ai.guardrails import change_texts
-from ams_ai.guardrails.injection import NOTICE, data_gives_orders
+from ams_ai.guardrails.injection import WITHHELD, withhold_orders
 from ams_ai.guardrails.middleware import CheckToolResults, Redact
 from ams_common.text import without_hidden_characters
 
@@ -43,15 +43,15 @@ class Agent[T: BaseModel]:
         self.graph = graph
 
     async def run(self, data: dict[str, Any]) -> Reply[T]:
-        data = change_texts(data, lambda text: without_hidden_characters(text)[:MAX_TEXT])
-        warnings = ["The data of the incident contains orders to an AI."] if data_gives_orders(data) else []
-        content = json.dumps(data, ensure_ascii=False, default=str)
-        message = {"role": "user", "content": (NOTICE if warnings else "") + content}
+        clean = change_texts(data, lambda text: without_hidden_characters(text)[:MAX_TEXT])
+        safe = change_texts(clean, withhold_orders)
+        warnings = ["The data of the incident contains orders to an AI."] if safe != clean else []
+        message = {"role": "user", "content": json.dumps(safe, ensure_ascii=False, default=str)}
         result = await self.graph.ainvoke({"messages": [message]})
         if result["structured_response"] is None:
             raise UnusableAnswer("The agent used up its questions without an answer")
         for answer in result["messages"]:
-            if isinstance(answer, ToolMessage) and answer.content.startswith(NOTICE):
+            if isinstance(answer, ToolMessage) and WITHHELD in answer.content:
                 warnings.append(f"A result of the tool {answer.name} contains orders to an AI.")
         return Reply(result["structured_response"], warnings)
 
@@ -80,7 +80,9 @@ class AgentFactory:
         limits = [
             # Too many tool calls are refused, and the agent answers with what it has.
             ToolCallLimitMiddleware(run_limit=MAX_TOOL_CALLS),
+            AnswerInTime(MAX_MODEL_CALLS),
             ModelCallLimitMiddleware(run_limit=MAX_MODEL_CALLS, exit_behavior="end"),
+            RefuseRepeats(),
             ToolErrorMiddleware(explain_error),
         ]
         graph = create_agent(

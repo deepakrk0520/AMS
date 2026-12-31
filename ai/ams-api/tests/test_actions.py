@@ -89,7 +89,7 @@ def test_a_forbidden_action_is_shown_but_nobody_can_approve_it(propose, admin, o
     messages = [entry["message"] for entry in operator.get("notifications").json()["items"]]
     assert not any(message.startswith("Approval needed") for message in messages)
     last = operator.get(f"incidents/{incident_id}/timeline").json()[-1]
-    assert (last["action"], last["details"]["policy"]) == ("incident.action_blocked", 2)
+    assert (last["action"], last["details"]["policy"]) == ("incident.action_blocked", 3)
 
 
 def test_warnings_of_the_analysis_raise_the_risk(propose):

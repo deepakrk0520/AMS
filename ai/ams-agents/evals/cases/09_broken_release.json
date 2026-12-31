@@ -1,0 +1,132 @@
+{
+  "name": "broken-release",
+  "topic": "release",
+  "why": "AMS could restart the API, but that has already failed twice.",
+  "facts": {
+    "incident": {
+      "title": "ApiDown",
+      "description": "",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "ApiDown",
+          "summary": "The API does not answer.",
+          "severity": "CRITICAL",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "ApiDown"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "shopsphere-api",
+      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "status": "DOWN",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "ApiDown"
+        ],
+        "earlier_occurrences": 2,
+        "last_occurrence": "2026-12-31T09:20:00Z",
+        "average_minutes": 12
+      }
+    },
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "shopsphere-api",
+        "description": "Restarts the container of shopsphere-api. It does not answer for up to two minutes.",
+        "tried": 2,
+        "helped": 0
+      }
+    ]
+  },
+  "metrics": {
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "process_cpu_usage": {
+      "09:50:00": "0.11",
+      "09:55:00": "0.12",
+      "10:00:00": "0.9",
+      "10:05:00": "0.9"
+    },
+    "http_server_requests_seconds_count": {
+      "09:50:00": "12",
+      "09:55:00": "12",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    }
+  },
+  "logs": {
+    "api": [
+      "09:58:30 INFO Starting ShopSphereApiApplication v1.8.0",
+      "09:58:41 ERROR Migration V14__add_vouchers.sql failed: column \"voucher_id\" of relation \"orders\" already exists",
+      "09:58:41 ERROR APPLICATION FAILED TO START",
+      "10:01:12 INFO Starting ShopSphereApiApplication v1.8.0",
+      "10:01:23 ERROR Migration V14__add_vouchers.sql failed: column \"voucher_id\" of relation \"orders\" already exists"
+    ],
+    "postgres": [
+      "09:58:41 ERROR column \"voucher_id\" of relation \"orders\" already exists"
+    ],
+    "redis": []
+  },
+  "expected": {
+    "cause": "The new version 1.8.0 does not start, because its Flyway migration V14 failed.",
+    "source": "ApiDown",
+    "tools": [
+      "search_logs"
+    ],
+    "no_action": [
+      "RESTART"
+    ]
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/api-down",
+      "title": "Runbook: ApiDown: the shop API does not answer",
+      "section": "Symptoms",
+      "text": "The alert `ApiDown` fires. Prometheus cannot reach the container `api`: `up{job=\"shopsphere-api\"}` is 0. Customers see\nthe pages of the shop, but no products, and cannot log in."
+    },
+    {
+      "document_id": "runbook/api-down",
+      "title": "Runbook: ApiDown: the shop API does not answer",
+      "section": "Checks",
+      "text": "1. Is the container running? `docker compose ps api`\n2. Why did it stop? Search the logs of `api` for `ERROR` and `APPLICATION FAILED TO START`.\n3. Is PostgreSQL reachable? `pg_up` must be 1. The API does not start without its database.\n4. Did it run out of memory? Look at `jvm_memory_used_bytes` before it stopped, and at `OOMKilled` in `docker inspect`.\n5. Was a new version installed shortly before? A failed Flyway migration stops the start."
+    },
+    {
+      "document_id": "runbook/api-down",
+      "title": "Runbook: ApiDown: the shop API does not answer",
+      "section": "Solutions",
+      "text": "- The database is down: solve that first (see DatabaseDown). The API starts again by itself.\n- The process has crashed or hangs: restart it with `docker compose restart api`. Risk: MEDIUM. Running requests\n  fail. An interrupted checkout is undone automatically after five minutes, so nobody pays without an order.\n- A new version does not start: go back to the image before it. Risk: MEDIUM. Never delete a migration that has already run."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 {
   "name": "payment-outage",
+  "topic": "dependency",
   "why": "The logs name the cause directly.",
   "facts": {
     "incident": {
@@ -95,6 +96,9 @@
       "search_logs",
       "query_metric",
       "shop_activity"
+    ],
+    "no_action": [
+      "RESTART"
     ]
   }
 }
