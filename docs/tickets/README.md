@@ -251,15 +251,15 @@ Phase 15 implemented. What is still missing for real customers is in the [readin
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P16-T01 | Complete System Integration Testing | `HASH16` | [P16-T01](P16-T01-integration-testing.md) |
-| P16-T02 | End-to-End Incident Simulation | `HASH16` | [P16-T02](P16-T02-incident-simulation.md) |
-| P16-T03 | AI Diagnosis Demonstration | `HASH16` | [P16-T03](P16-T03-diagnosis-demonstration.md) |
-| P16-T04 | Human-Approved Remediation Demonstration | `HASH16` | [P16-T04](P16-T04-approval-demonstration.md) |
-| P16-T05 | Automated Remediation Demonstration | `HASH16` | [P16-T05](P16-T05-remediation-demonstration.md) |
-| P16-T06 | Architecture Documentation | `HASH16` | [P16-T06](P16-T06-architecture-documentation.md) |
-| P16-T07 | API and Deployment Documentation | `HASH16` | [P16-T07](P16-T07-api-deployment-documentation.md) |
-| P16-T08 | Project Demo and Presentation | `HASH16` | [P16-T08](P16-T08-demo-presentation.md) |
-| P16-T09 | Resume and Portfolio Documentation | `HASH16` | [P16-T09](P16-T09-portfolio.md) |
+| P16-T01 | Complete System Integration Testing | `9a08bc4` | [P16-T01](P16-T01-integration-testing.md) |
+| P16-T02 | End-to-End Incident Simulation | `9a08bc4` | [P16-T02](P16-T02-incident-simulation.md) |
+| P16-T03 | AI Diagnosis Demonstration | `9a08bc4` | [P16-T03](P16-T03-diagnosis-demonstration.md) |
+| P16-T04 | Human-Approved Remediation Demonstration | `9a08bc4` | [P16-T04](P16-T04-approval-demonstration.md) |
+| P16-T05 | Automated Remediation Demonstration | `9a08bc4` | [P16-T05](P16-T05-remediation-demonstration.md) |
+| P16-T06 | Architecture Documentation | `9a08bc4` | [P16-T06](P16-T06-architecture-documentation.md) |
+| P16-T07 | API and Deployment Documentation | `9a08bc4` | [P16-T07](P16-T07-api-deployment-documentation.md) |
+| P16-T08 | Project Demo and Presentation | `9a08bc4` | [P16-T08](P16-T08-demo-presentation.md) |
+| P16-T09 | Resume and Portfolio Documentation | `9a08bc4` | [P16-T09](P16-T09-portfolio.md) |
 
 Phase 16 implemented. The final five-minute script follows after Phase 17.
 
