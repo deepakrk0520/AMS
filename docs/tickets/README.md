@@ -87,15 +87,15 @@ Phase 5 implemented. To start AMS, see P5-T10.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P6-T01 | AMS React Application Foundation | not committed yet | [P6-T01](P6-T01-ams-react-foundation.md) |
-| P6-T02 | Login and Authentication | not committed yet | [P6-T02](P6-T02-ams-login.md) |
-| P6-T03 | AMS Dashboard | not committed yet | [P6-T03](P6-T03-ams-dashboard.md) |
-| P6-T04 | Incident Listing and Details | not committed yet | [P6-T04](P6-T04-incident-pages.md) |
-| P6-T05 | Incident Investigation View | not committed yet | [P6-T05](P6-T05-incident-investigation.md) |
-| P6-T06 | Service Health Dashboard | not committed yet | [P6-T06](P6-T06-service-health.md) |
-| P6-T07 | AI Diagnosis and Recommendation View | not committed yet | [P6-T07](P6-T07-ai-diagnosis.md) |
-| P6-T08 | Human Approval Interface | not committed yet | [P6-T08](P6-T08-human-approval.md) |
-| P6-T09 | Audit History and Notifications | not committed yet | [P6-T09](P6-T09-audit-notifications-ui.md) |
-| P6-T10 | Frontend Integration and Testing | not committed yet | [P6-T10](P6-T10-ams-frontend-testing.md) |
+| P6-T01 | AMS React Application Foundation | `44b17a9` | [P6-T01](P6-T01-ams-react-foundation.md) |
+| P6-T02 | Login and Authentication | `44b17a9` | [P6-T02](P6-T02-ams-login.md) |
+| P6-T03 | AMS Dashboard | `44b17a9` | [P6-T03](P6-T03-ams-dashboard.md) |
+| P6-T04 | Incident Listing and Details | `44b17a9` | [P6-T04](P6-T04-incident-pages.md) |
+| P6-T05 | Incident Investigation View | `44b17a9` | [P6-T05](P6-T05-incident-investigation.md) |
+| P6-T06 | Service Health Dashboard | `44b17a9` | [P6-T06](P6-T06-service-health.md) |
+| P6-T07 | AI Diagnosis and Recommendation View | `44b17a9` | [P6-T07](P6-T07-ai-diagnosis.md) |
+| P6-T08 | Human Approval Interface | `44b17a9` | [P6-T08](P6-T08-human-approval.md) |
+| P6-T09 | Audit History and Notifications | `44b17a9` | [P6-T09](P6-T09-audit-notifications-ui.md) |
+| P6-T10 | Frontend Integration and Testing | `44b17a9` | [P6-T10](P6-T10-ams-frontend-testing.md) |
 
 Phase 6 implemented. To start the pages, see P6-T10.
