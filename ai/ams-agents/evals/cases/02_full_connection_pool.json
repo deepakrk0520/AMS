@@ -31,7 +31,19 @@
     "health_checks": [],
     "timeline": [],
     "earlier_incidents": [],
-    "earlier_decisions": []
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "ApiSlow"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": []
   },
   "metrics": {
     "http_server_requests_seconds_count": {

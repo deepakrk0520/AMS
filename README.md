@@ -30,7 +30,8 @@ intended to provide multi-agent analysis, retrieval-augmented generation
 capabilities. So far its backend exists: it turns alerts into incidents, watches
 services, and offers an API for the AI. Three AI agents
 collect evidence, look for the cause of each incident and propose actions. A person
-approves them.
+approves them, and AMS can then restart a container itself. This is
+[switched off by default](docs/tickets/P13-T05-remediation-tools.md).
 
 The design patterns of both systems, with reasons, alternatives and trade-offs,
 are explained in [`docs/architecture/design-patterns.md`](docs/architecture/design-patterns.md).
@@ -152,8 +153,8 @@ LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 | P10 | MCP integration | implemented |
 | P11 | External integrations | implemented |
 | P12 | Guardrails and human approval | implemented |
-| P13 | Root cause analysis and automated remediation | next |
-| P14 | AWS deployment and Terraform | planned |
+| P13 | Root cause analysis and automated remediation | implemented, off by default |
+| P14 | AWS deployment and Terraform | next, code and documents only |
 | P15 | Production hardening and security | planned |
 | P16 | Final demo, testing and documentation | planned |
 | P17 | AI evaluation and continuous quality engineering | planned |

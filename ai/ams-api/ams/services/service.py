@@ -40,7 +40,7 @@ def lock_by_name(session: Session, name: str) -> Service:
     """Finds the service, or registers it on its first alert. Locked, so its alerts are handled one by one."""
     session.execute(
         insert(Service)
-        .values(name=name, status=ServiceStatus.UNKNOWN, description="", owner="")
+        .values(name=name, status=ServiceStatus.UNKNOWN, description="", owner="", depends_on=[])
         .on_conflict_do_nothing()
     )
     return session.scalars(select(Service).where(Service.name == name).with_for_update()).one()

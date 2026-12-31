@@ -54,3 +54,7 @@ uv run pytest tests/test_services.py
 ## Out of scope
 
 Editing Prometheus rules through AMS.
+
+## Later changes
+
+Phase 13 added `depends_on` ([P13-T01](P13-T01-root-cause-analysis.md)).

@@ -28,6 +28,7 @@ were left out on purpose.
 | [Tools behind a protocol](#tools-behind-a-protocol-mcp) | AI | `ai/ams-agents/ams_mcp` |
 | [Integration patterns](#integration-patterns) | AMS | `ai/ams-api/ams/integrations` |
 | [Guardrails](#guardrails) | AI, AMS | `ai/ams-agents/ams_ai/guardrails`, `ai/ams-api/ams/actions/policy.py` |
+| [Command, Memento, Saga](#remediation-command-memento-saga) | AMS | `ai/ams-api/ams/remediation`, `ai/ams-api/ams_executor` |
 | [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
@@ -310,6 +311,23 @@ creates a second ticket.
 
 **A trap worth naming in an interview:** "We filter prompt injection" is not a security concept. Ask instead: if the model does everything that the attacker wants, what can happen?
 
+## Remediation: Command, Memento, Saga
+
+**Problem.** AMS shall repair a running system. Requests can get lost, programs can stop in the middle, and a repair can be useless.
+
+| Pattern | Where | What it solves |
+|---|---|---|
+| Command | `ams/remediation/catalog.py` | Each action describes itself, runs, and goes back. The language model only chooses one |
+| Memento | column `before` of `remediations` | The old state, for going back |
+| Saga | `ams/remediation/runner.py` | Saved steps instead of one transaction over two systems |
+| Privilege separation | `ams_executor` | Only a very small program has dangerous rights |
+
+**At most once or at least once?** Messages are sent at least once (Outbox), because a second message does no harm. A restart runs at most once, because a second one does. The question is always: what is worse, twice or never?
+
+**Trade-off.** After a crash, a restart may not have happened. The check notices it, and a person decides again.
+
+More: [ADR-013](../adr/ADR-013-remediation.md)
+
 ## React patterns
 
 | Pattern | Where | Problem |
@@ -342,4 +360,5 @@ easier to follow.
 | A real payment provider with webhooks | not planned |
 | One trace across RabbitMQ (today it ends at the outbox) | Phase 15 |
 | Recognising names in ordinary sentences before they reach OpenAI | not planned |
+| Orders to the executor that are signed by the approval | Phase 15 |
 | Two people for the highest risks (four-eyes principle) | not planned |

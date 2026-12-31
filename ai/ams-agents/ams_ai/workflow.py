@@ -108,6 +108,7 @@ class Workflow:
             "summary": diagnosis.summary,
             "evidence": [show(finding) for finding in choose(diagnosis.supporting_findings, findings)],
             "possible_causes": [cause.model_dump() for cause in diagnosis.possible_causes],
+            "causal_chain": diagnosis.causal_chain,
             "next_steps": plan.next_steps,
             "sources": titles(choose(diagnosis.used_knowledge + plan.used_knowledge, knowledge)),
         }
@@ -166,6 +167,8 @@ def choose_facts(context: dict[str, Any]) -> dict[str, Any]:
         "earlier_decisions": [
             pick(action, "title", "risk", "status", "comment") for action in context["earlier_decisions"]
         ],
+        "root_cause_hints": context["root_cause_hints"],
+        "runnable_actions": context["runnable_actions"],
     }
 
 

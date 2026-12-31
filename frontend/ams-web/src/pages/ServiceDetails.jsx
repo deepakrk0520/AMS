@@ -44,6 +44,7 @@ export default function ServiceDetails() {
       <Alert>{error}</Alert>
       <p>{service.description}</p>
       <p className="muted">Owner: {service.owner || 'none'} · Health URL: {service.health_url ?? 'none'}</p>
+      <p className="muted">Depends on: {service.depends_on.join(', ') || 'nothing'}</p>
 
       <section className="panel">
         <h2>Health checks</h2>

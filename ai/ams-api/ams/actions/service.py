@@ -11,6 +11,8 @@ from ams.actions.schemas import ActionIn, Decision
 from ams.errors import Conflict, Forbidden, get_or_fail
 from ams.events import AI, SYSTEM, Event, publish
 from ams.incidents.models import ACTIVE, Analysis, Incident
+from ams.remediation import service as remediation
+from ams.remediation.catalog import CATALOG
 from ams.users.models import Role, User
 
 log = logging.getLogger(__name__)
@@ -29,6 +31,10 @@ def propose(session: Session, incident_id: uuid.UUID, data: ActionIn) -> Propose
         kind=data.kind,
         title=data.title,
         reason=data.reason,
+        target=data.target,
+        command=CATALOG[data.kind].describe(data.target)
+        if remediation.is_runnable(session, incident, data.kind, data.target)
+        else None,
         ai_risk=data.risk,
         risk=assessment.risk,
         score=assessment.score,
@@ -46,6 +52,7 @@ def propose(session: Session, incident_id: uuid.UUID, data: ActionIn) -> Propose
         "score": action.score,
         "reasons": action.risk_reasons,
         "approver": action.approver,
+        "command": action.command,
         "policy": policy.VERSION,
     }
     name = "incident.action_blocked" if assessment.forbidden else "incident.action_proposed"
@@ -75,6 +82,7 @@ def describe(session: Session, incident: Incident, data: ActionIn) -> policy.Pro
         confidence=max([cause["confidence"] for cause in analysis.possible_causes], default=0) if analysis else 0,
         suspicious=bool(analysis and analysis.warnings),
         rejected_before=session.scalar(rejected.limit(1)) is not None,
+        did_not_help=remediation.did_not_help(session, incident.service_id, data.kind, data.target),
     )
 
 
@@ -114,6 +122,8 @@ def decide(session: Session, user: User, id: uuid.UUID, decision: Decision) -> P
         "role": user.role,
     }
     publish(session, Event(user.email, "incident.action_decided", action.incident, details))
+    if action.command and action.status == ActionStatus.APPROVED:
+        remediation.start(session, action)
     return action
 
 

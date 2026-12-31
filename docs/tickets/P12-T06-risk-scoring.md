@@ -45,3 +45,7 @@ uv run pytest tests/test_policy.py tests/test_actions.py
 
 - The AI says of which kind an action is, and AMS cannot check that. The list of forbidden words helps against lies, but "erase everything" is not on it. In Phase 13, the kind will decide
   what is really carried out, so that a lie has no effect.
+
+## Later changes
+
+Phase 13 added 20 points for an action that did not help the last time ([P13-T03](P13-T03-recommendations.md)).

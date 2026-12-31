@@ -30,7 +30,7 @@ from ams_ai.watcher import Watcher
 from ams_ai.workflow import Workflow
 from ams_common.logs import configure_logging
 
-WORKFLOW_VERSION = "investigation_v4"
+WORKFLOW_VERSION = "investigation_v5"
 
 
 def create_agent_factory(settings: Settings, chat_model: ChatOpenAI) -> AgentFactory:

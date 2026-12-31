@@ -1,6 +1,7 @@
 """The only door for the AI backend. It can read incidents, add analyses and propose actions, and nothing else."""
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,9 +12,10 @@ from ams.actions.schemas import ActionIn, ActionOut
 from ams.audit.schemas import AuditLogOut
 from ams.database import SessionDep
 from ams.errors import get_or_fail
-from ams.incidents import service
+from ams.incidents import rca, service
 from ams.incidents.models import Incident
-from ams.incidents.schemas import AnalysisIn, AnalysisOut, IncidentDetails, IncidentOut
+from ams.incidents.schemas import AnalysisIn, AnalysisOut, IncidentDetails, IncidentOut, RootCauseHints
+from ams.remediation import service as remediation
 from ams.security import verify_ai_backend
 from ams.services.models import HealthCheck
 from ams.services.schemas import HealthCheckOut, ServiceOut
@@ -32,6 +34,8 @@ class IncidentContext(BaseModel):
     timeline: list[AuditLogOut]
     earlier_incidents: list[IncidentDetails]
     earlier_decisions: list[ActionOut]
+    root_cause_hints: RootCauseHints
+    runnable_actions: list[dict[str, Any]]
 
 
 class FinishedIncident(IncidentDetails):
@@ -82,6 +86,8 @@ def get_context(session: SessionDep, id: uuid.UUID):
         "timeline": service.timeline(session, id),
         "earlier_incidents": earlier,
         "earlier_decisions": actions.decisions(session, [incident.id for incident in earlier]),
+        "root_cause_hints": {"suspects": rca.suspects(session, incident), "pattern": rca.pattern(session, incident)},
+        "runnable_actions": remediation.recommend(session, incident),
     }
 
 

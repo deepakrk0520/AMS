@@ -26,10 +26,11 @@ def test_three_agents_work_one_after_the_other(client, openai, ams, memory):
     [result] = ams.results
     assert result == {
         "analysis": {
-            "model": "gpt-6.2-sol, investigation_v4",
+            "model": "gpt-6.2-sol, investigation_v5",
             "summary": DIAGNOSIS["summary"],
             "evidence": ["The provider does not answer since 10:00 (Source: logs of api)"],
             "possible_causes": DIAGNOSIS["possible_causes"],
+            "causal_chain": DIAGNOSIS["causal_chain"],
             "next_steps": PLAN["next_steps"],
             "sources": ["Runbook: Payments", "Incident: Outage"],
             "warnings": [],

@@ -9,6 +9,9 @@ export const getIncident = (id) => api.get(`/incidents/${id}`).then(body)
 
 export const getTimeline = (id) => api.get(`/incidents/${id}/timeline`).then(body)
 
+/** Suspects and patterns that AMS finds without AI. */
+export const getRootCause = (id) => api.get(`/incidents/${id}/root-cause`).then(body)
+
 export const createIncident = (incident) => api.post('/incidents', incident).then(body)
 
 /** Send only the fields that change. */

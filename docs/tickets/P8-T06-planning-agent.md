@@ -40,3 +40,7 @@ These are instructions and not a technical barrier. The barrier is the approval.
 cd ai/ams-agents
 uv run pytest tests/test_workflow.py
 ```
+
+## Later changes
+
+Since Phase 13, AMS can carry out some approved actions, and the agent names their `target` ([P13-T03](P13-T03-recommendations.md)).

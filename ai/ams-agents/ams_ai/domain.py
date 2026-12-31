@@ -45,6 +45,7 @@ class Diagnosis(AgentAnswer):
     possible_causes: list[PossibleCause] = Field(min_length=1, max_length=5)
     supporting_findings: list[int] = Field(max_length=15)
     used_knowledge: list[int] = Field(max_length=10)
+    causal_chain: list[Text] = Field(max_length=6)
     open_questions: list[Text] = Field(max_length=5)
 
     @property
@@ -71,6 +72,8 @@ class Action(AgentAnswer):
     """A change that a person has to approve in AMS. The rules of AMS decide who, and may refuse it."""
 
     kind: ActionKind
+    # The service to be changed, by its name in AMS. AMS runs the action only if it knows how.
+    target: str | None = Field(max_length=100)
     title: str = Field(min_length=1, max_length=200)
     reason: Text
     risk: Risk

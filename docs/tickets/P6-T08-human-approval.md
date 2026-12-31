@@ -61,3 +61,5 @@ cd ../../frontend/ams-web && npx vitest run src/test/other.test.jsx
 ## Later changes
 
 Since Phase 12, rules decide about the risk and about who may approve, and there are the tabs Expired and Blocked ([P12-T07](P12-T07-human-approval.md)).
+
+Since Phase 13, the card shows what AMS will run after an approval, and its result ([P13-T06](P13-T06-approval-execution.md)).

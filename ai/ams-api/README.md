@@ -44,6 +44,8 @@ ams/
   tasks.py           background work
   users/  services/  incidents/  actions/  notifications/  audit/  ai/
   integrations/      ServiceNow, chat and webhook: messages are stored first and sent by the worker
+  remediation/       carries out approved actions step by step (off by default)
+ams_executor/        separate program: the only one that may touch containers
 migrations/          database schema, step by step (Alembic)
 tests/
 ```

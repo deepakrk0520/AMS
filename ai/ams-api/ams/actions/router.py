@@ -25,5 +25,5 @@ def list_actions(
 
 @router.post("/{id}/decision", response_model=ActionOut)
 def decide(session: SessionDep, operator: Operator, id: uuid.UUID, decision: Decision):
-    """Records the decision. Carrying the action out belongs to a later phase."""
+    """Records the decision. If the action has a `command`, an approval also starts it."""
     return service.decide(session, operator, id, decision)

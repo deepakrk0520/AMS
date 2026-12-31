@@ -90,6 +90,8 @@ class Analysis(Base):
     next_steps: Mapped[list[Any]]
     # Titles of the runbooks and earlier incidents that were used (Phase 9).
     sources: Mapped[list[Any]] = mapped_column(server_default="[]")
+    # From the root cause to the symptom, step by step (Phase 13).
+    causal_chain: Mapped[list[Any]] = mapped_column(server_default="[]")
     # What the guardrails have noticed (Phase 12), for example an attack in a log line.
     warnings: Mapped[list[Any]] = mapped_column(server_default="[]")
 

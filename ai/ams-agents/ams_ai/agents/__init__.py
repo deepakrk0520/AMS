@@ -31,6 +31,6 @@ class Agents:
 def create_agents(factory: AgentFactory, toolbox: Toolbox, knowledge: KnowledgeBase) -> Agents:
     return Agents(
         evidence=EvidenceAgent(factory, toolbox, knowledge),
-        diagnosis=factory.create("diagnose_incident_v2", Diagnosis),
-        planning=factory.create("plan_resolution_v3", Plan),
+        diagnosis=factory.create("diagnose_incident_v3", Diagnosis),
+        planning=factory.create("plan_resolution_v4", Plan),
     )

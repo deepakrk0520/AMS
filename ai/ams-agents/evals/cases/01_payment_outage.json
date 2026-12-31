@@ -31,7 +31,19 @@
     "health_checks": [],
     "timeline": [],
     "earlier_incidents": [],
-    "earlier_decisions": []
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "PaymentProviderFailing"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": []
   },
   "metrics": {
     "shopsphere_payment_charge_seconds_count": {

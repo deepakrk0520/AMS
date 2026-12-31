@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     webhook_url: str = ""
     webhook_secret: str = Field("", pattern="^$|^whsec_[A-Za-z0-9+/=]{32,}$")
 
+    # --- Automated remediation (Phase 13). Switched off: people do everything themselves.
+    remediation_enabled: bool = False
+    executor_url: str = "http://localhost:8003"
+    executor_key: str = Field("", pattern="^$|^.{32,}$")
+    # The services that AMS may change. The executor has a list of its own.
+    remediation_targets: list[str] = ["shopsphere-api", "shopsphere-web"]
+
     @model_validator(mode="after")
     def credentials_are_complete(self) -> Self:
         """A forgotten secret should stop the start, and not the first message during an incident."""
@@ -47,6 +54,8 @@ class Settings(BaseSettings):
             raise ValueError("AMS_SERVICENOW_URL needs AMS_SERVICENOW_CLIENT_ID and AMS_SERVICENOW_CLIENT_SECRET")
         if self.webhook_url and not self.webhook_secret:
             raise ValueError("AMS_WEBHOOK_URL needs AMS_WEBHOOK_SECRET")
+        if self.remediation_enabled and not self.executor_key:
+            raise ValueError("AMS_REMEDIATION_ENABLED needs AMS_EXECUTOR_KEY")
         return self
 
 

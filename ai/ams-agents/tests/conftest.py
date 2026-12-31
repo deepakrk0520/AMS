@@ -31,6 +31,7 @@ DIAGNOSIS = {
     "possible_causes": [{"cause": "Outage at the provider", "confidence": 0.8}],
     "supporting_findings": [1],
     "used_knowledge": [1],
+    "causal_chain": ["The provider is down", "Payments fail"],
     "open_questions": [],
 }
 PLAN = {
@@ -38,6 +39,7 @@ PLAN = {
     "actions": [
         {
             "kind": "CONFIGURATION",
+            "target": None,
             "title": "Switch to the second provider",
             "reason": "It still works",
             "risk": "MEDIUM",
@@ -99,6 +101,8 @@ CONTEXT = {
             "analyses": [{"summary": "Provider outage", "possible_causes": [], "evidence": [], "model": "x"}],
         }
     ],
+    "root_cause_hints": {"suspects": [], "pattern": {"alerts": [], "earlier_occurrences": 3}},
+    "runnable_actions": [],
     "earlier_decisions": [
         {
             "title": "Restart the API",

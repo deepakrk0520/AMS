@@ -2,4 +2,5 @@
 
 import ams.audit.service
 import ams.integrations.delivery
-import ams.notifications.service  # noqa: F401
+import ams.notifications.service
+import ams.remediation.models  # noqa: F401

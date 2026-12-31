@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ams.actions.models import ActionKind, ActionStatus, Risk
 from ams.incidents.schemas import Text, Title
+from ams.remediation.models import RemediationStatus
 from ams.text import VisibleText
 from ams.users.models import Role
 
@@ -14,6 +15,7 @@ class ActionIn(BaseModel):
     kind: ActionKind = ActionKind.OTHER
     title: Title
     reason: Text
+    target: str | None = Field(None, max_length=100)
     risk: Risk  # in the opinion of the AI
 
 
@@ -29,6 +31,16 @@ class IncidentTitle(BaseModel):
     title: str
 
 
+class RemediationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    created_at: datetime
+    status: RemediationStatus
+    detail: str
+    finished_at: datetime | None
+
+
 class ActionOut(ActionIn):
     model_config = ConfigDict(from_attributes=True)
 
@@ -41,6 +53,8 @@ class ActionOut(ActionIn):
     risk_reasons: list[str]
     approver: Role
     expires_at: datetime
+    command: str | None
+    remediation: RemediationOut | None
     status: ActionStatus
     decided_by: str | None
     decided_at: datetime | None

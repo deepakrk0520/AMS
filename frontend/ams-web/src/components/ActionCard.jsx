@@ -38,6 +38,13 @@ export default function ActionCard({ action, onDecided }) {
 
       {action.status === 'BLOCKED' && <p>The rules of AMS forbid this action. Nobody can approve it here.</p>}
 
+      {action.command && <p><strong>After an approval, AMS does this itself:</strong> {action.command}</p>}
+      {action.remediation && (
+        <p>
+          Result: <Badge value={action.remediation.status} /> {action.remediation.detail}
+        </p>
+      )}
+
       {isOperator && action.status === 'PENDING' && (
         // The clicked button adds its own name and value to the form: status=APPROVED or REJECTED.
         <form onSubmit={decision.submit}>
@@ -47,7 +54,9 @@ export default function ActionCard({ action, onDecided }) {
           <Alert>{decision.error}</Alert>
           <div className="actions">
             {mayApprove && (
-              <button className="btn" name="status" value="APPROVED" disabled={decision.pending}>Approve</button>
+              <button className="btn" name="status" value="APPROVED" disabled={decision.pending}>
+                {action.command ? 'Approve and run' : 'Approve'}
+              </button>
             )}
             <button className="btn btn-danger" name="status" value="REJECTED" disabled={decision.pending}>Reject</button>
           </div>

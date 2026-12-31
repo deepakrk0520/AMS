@@ -58,6 +58,8 @@ class ServiceNow:
                 note = f"Analysis of the AI: {details['summary']}"
             case "incident.action_decided":
                 note = f"{details['title']}: {details['status']}. {details['comment']}"
+            case "incident.remediation_finished":
+                note = f"{details['command']} Result: {details['status']}. {details['detail']}"
             case "alert.firing":
                 note = f"Alert {details['alert']}: {details['summary']}"
             case _:

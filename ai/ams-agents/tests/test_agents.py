@@ -125,7 +125,7 @@ def test_unusable_answers_are_not_stored_but_counted(client, openai, ams, proble
 
 
 def cost_of_diagnosis(client) -> float:
-    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v2"'
+    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v3"'
     lines = client.get("/metrics").text.splitlines()
     return sum(float(line.split()[-1]) for line in lines if line.startswith(prefix))
 

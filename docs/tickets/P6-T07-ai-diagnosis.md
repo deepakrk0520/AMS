@@ -53,3 +53,5 @@ The analysis itself (Phases 7 and 8), and rating an analysis.
 ## Later changes
 
 Since Phase 9, the list "Knowledge used" shows which runbooks and earlier incidents the AI has used.
+
+Phase 13 added suspects, history and the causal chain ([P13-T01](P13-T01-root-cause-analysis.md)).

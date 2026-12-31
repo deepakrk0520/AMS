@@ -27,6 +27,7 @@ const env = {
   AMS_MCP_API_KEY: secret(),
   AMS_MCP_DB_PASSWORD: secret(),
   OPENAI_API_KEY: 'not-needed-see-fake-services.yml',
+  AMS_REMEDIATION_ENABLED: 'true', AMS_EXECUTOR_KEY: secret(), API_CPUS: '2',
   AMS_MONITORING_TOKEN: secret(),
   AMS_SERVICENOW_URL: 'http://fake-integrations:8080', AMS_SERVICENOW_CLIENT_ID: 'ams', AMS_SERVICENOW_CLIENT_SECRET: secret(),
   AMS_CHAT_WEBHOOK_URL: 'http://fake-integrations:8080/chat',
@@ -50,7 +51,7 @@ let admin, products, shopper
 
 function compose(...args) {
   return execFileSync('docker', ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '-f', 'tests/infrastructure/fake-services.yml',
-    '--profile', 'app', '--profile', 'ams', '--profile', 'ai', ...args],
+    '--profile', 'app', '--profile', 'ams', '--profile', 'ai', '--profile', 'remediation', ...args],
     { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 }
 
@@ -282,4 +283,56 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
     async () => (await prometheus('ALERTS{alertstate="firing"}')).length === 0, 240)
   await eventually('AMS has resolved the incidents',
     async () => Object.keys(await amsIncidents()).length === 0, 120)
+})
+
+test('a frozen API is restarted after the approval of a person, and the incident ends', { timeout: 600_000 }, async () => {
+  const startedAt = () => execFileSync('docker', ['inspect', '-f', '{{.State.StartedAt}}', `${PROJECT}-api`], { encoding: 'utf8' })
+  const before = startedAt()
+  // The process stays, but it does not answer any more. Docker itself does not help here.
+  compose('kill', '--signal', 'SIGSTOP', 'api')
+
+  const action = await eventually('the agents propose a restart', async () =>
+    amsSql("SELECT id FROM proposed_actions WHERE kind = 'RESTART' AND status = 'PENDING' AND command IS NOT NULL"), 240)
+  assert.equal(startedAt(), before, 'nothing happens without an approval')
+
+  const password = secret()
+  compose('exec', '-T', '-e', `ADMIN_PASSWORD=${password}`, 'ams-api', 'python', '-c', `
+import os
+from ams.database import SessionLocal
+from ams.users.schemas import UserCreate
+from ams.users.service import create_user
+with SessionLocal.begin() as session:
+    create_user(session, "test", UserCreate(email="root@example.com", name="Root", password=os.environ["ADMIN_PASSWORD"], role="ADMIN"))`)
+  const api = `http://localhost:${env.AMS_API_PORT}/api/v1`
+  const { access_token: token } = await getJson(`${api}/auth/login`, {
+    method: 'POST', body: new URLSearchParams({ username: 'root@example.com', password }),
+  })
+  await getJson(`${api}/actions/${action}/decision`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'APPROVED', comment: 'Test' }),
+  })
+
+  await eventually('AMS has checked that it helped',
+    async () => amsSql('SELECT status FROM remediations') === 'SUCCEEDED', 400)
+  assert.notEqual(startedAt(), before)
+  assert.equal((await simulator.buy(shopper, products, 'tok_visa')).status, 201)
+  assert.deepEqual(await amsIncidents(), {})
+})
+
+test('the executor changes only what is on its list, and only the worker can reach it', async () => {
+  const cpus = () => Number(execFileSync('docker', ['inspect', '-f', '{{.HostConfig.NanoCpus}}', `${PROJECT}-api`])) / 1e9
+  const ask = (container, path, body) => compose('exec', '-T', container, 'python', '-c', `
+import httpx
+from ams.config import settings
+key = {"Authorization": f"Bearer {settings.executor_key}"}
+print(httpx.post(settings.executor_url + "/targets/${path}", headers=key, json=${body}, timeout=5).status_code)`).trim()
+
+  assert.equal(cpus(), 2)
+  assert.equal(ask('ams-worker', 'shopsphere-api/cpus', '{"cpus": 3}'), '204')
+  assert.equal(cpus(), 3)
+  assert.equal(ask('ams-worker', 'shopsphere-api/cpus', '{"cpus": 9}'), '409')
+  assert.equal(ask('ams-worker', 'postgres/restart', 'None'), '403')
+  assert.throws(() => ask('ams-api', 'shopsphere-api/restart', 'None'))
+  assert.equal(cpus(), 3)
 })

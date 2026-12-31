@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
@@ -23,6 +24,8 @@ class Service(Base):
     description: Mapped[str] = mapped_column(default="")
     owner: Mapped[str] = mapped_column(default="")
     health_url: Mapped[str | None]
+    # Names of the services that this one needs. The root cause analysis follows them (Phase 13).
+    depends_on: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
     status: Mapped[ServiceStatus] = mapped_column(default=ServiceStatus.UNKNOWN)
     last_checked_at: Mapped[datetime | None]
 

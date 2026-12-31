@@ -20,7 +20,7 @@ export default function ActionList({ filters }) {
   return (
     <>
       <Alert>{error}</Alert>
-      <p className="muted">Approving records your decision. AMS does not carry out any action itself yet.</p>
+      <p className="muted">AMS carries out an approved action only where the card says so. Everything else is up to you.</p>
       {actions.items.length === 0 && <p className="status">No actions here. The AI backend will propose them.</p>}
       {actions.items.map((action) => <ActionCard key={action.id} action={action} onDecided={reload} />)}
       <Pagination total={actions.total} />

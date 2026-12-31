@@ -21,6 +21,11 @@ export function describeEvent({ action, details }) {
       return `closed the proposal, because nobody decided in time: ${details.title}`
     case 'incident.action_decided':
       return `${details.status.toLowerCase()}: ${details.title}`
+    case 'incident.remediation_queued':
+      return `will run: ${details.command}`
+    case 'incident.remediation_moved':
+    case 'incident.remediation_finished':
+      return `repair, now ${formatWord(details.status).toLowerCase()}`
     case 'incident.reminded':
       return 'reminded everybody that nobody is working on this'
     case 'alert.firing':
@@ -35,4 +40,4 @@ export function describeEvent({ action, details }) {
 }
 
 /** The free text that belongs to an entry, if there is one. */
-export const eventText = ({ details }) => details.text || details.comment || details.summary
+export const eventText = ({ details }) => details.text || details.comment || details.summary || details.detail

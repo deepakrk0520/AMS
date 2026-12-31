@@ -2,7 +2,7 @@ import { act, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { openAppAs } from './renderApp.jsx'
-import { action, admin, analysis, incident, operator, pageOf, server, shopApi, timelineEntry, url, viewer } from './server.js'
+import { action, admin, analysis, incident, operator, pageOf, server, rootCause, shopApi, timelineEntry, url, viewer } from './server.js'
 
 afterEach(() => vi.useRealTimers())
 
@@ -54,12 +54,13 @@ test('an operator checks a service at once', async () => {
 
 test('an admin adds a service', async () => {
   server.use(http.post(url('/services'), async ({ request }) => {
-    expect(await request.json()).toEqual({ name: 'redis', owner: '', description: '', health_url: null })
+    expect(await request.json()).toEqual({ name: 'redis', owner: '', description: '', health_url: null, depends_on: ['postgres', 'api'] })
     return HttpResponse.json(shopApi, { status: 201 })
   }))
   const user = openAppAs(admin, '/services')
   await user.click(await screen.findByText('Add service'))
   await user.type(screen.getByLabelText(/^Name/), 'redis')
+  await user.type(screen.getByLabelText(/^Depends on/), 'postgres, api')
   await user.click(screen.getByRole('button', { name: 'Save service' }))
   expect(await screen.findByRole('heading', { name: /shopsphere-api/ })).toBeVisible()
 })
@@ -154,4 +155,39 @@ test('warnings of the guardrails are shown with the analysis', async () => {
   server.use(http.get(url('/incidents/i1'), () => HttpResponse.json({ ...incident, analyses: [suspicious] })))
   openAppAs(viewer, '/incidents/i1/diagnosis')
   expect(await screen.findByText(/contains orders to an AI/)).toBeVisible()
+})
+
+test('the card says what AMS will run, and the button, too', async () => {
+  server.use(http.get(url('/actions'), () => HttpResponse.json(pageOf({ ...action, command: 'Restarts the container' }))))
+  openAppAs(operator, '/approvals')
+  expect(await screen.findByText(/Restarts the container/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Approve and run' })).toBeVisible()
+})
+
+test('the diagnosis shows suspects without an analysis', async () => {
+  const suspect = { incident_id: 'i2', service: 'postgres', title: 'Disk full', is_dependency: true, minutes_before: 2 }
+  server.use(http.get(url('/incidents/i1/root-cause'), () => HttpResponse.json({ ...rootCause, suspects: [suspect] })))
+  openAppAs(viewer, '/incidents/i1/diagnosis')
+  expect(await screen.findByRole('link', { name: 'postgres: Disk full' })).toHaveAttribute('href', '/incidents/i2')
+  expect(screen.getByText(/This service depends on it/)).toBeVisible()
+  expect(screen.getByText('The first time in 90 days.')).toBeVisible()
+})
+
+test('the remediation page shows results and patterns', async () => {
+  const done = {
+    ...action, status: 'APPROVED', command: 'Restarts the container',
+    remediation: { id: 'r1', status: 'ROLLED_BACK', detail: 'It did not help.', created_at: '2026-12-31T10:00:00Z', finished_at: null },
+  }
+  server.use(
+    http.get(url('/remediations'), () => HttpResponse.json(pageOf(done))),
+    http.get(url('/remediations/report'), () => HttpResponse.json({
+      enabled: true,
+      results: [{ kind: 'RESTART', target: 'shopsphere-api', status: 'SUCCEEDED', count: 3, average_seconds: 90 }],
+      patterns: [{ service: 'shopsphere-api', alert: 'ApiDown', incidents: 4, last_at: '2026-12-31T10:00:00Z' }],
+    })),
+  )
+  openAppAs(viewer, '/remediation')
+  expect(await screen.findByText(/shopsphere-api: 3 ×/)).toHaveTextContent('after 90 seconds')
+  expect(screen.getByText(/ApiDown at shopsphere-api: 4 incidents/)).toBeVisible()
+  expect(screen.getByText('Rolled back')).toBeVisible()
 })

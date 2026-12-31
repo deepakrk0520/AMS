@@ -17,6 +17,7 @@ RUN useradd --system --uid 10001 ams
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY ams ./ams
+COPY ams_executor ./ams_executor
 USER ams
 EXPOSE 8000
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn ams.main:app --host 0.0.0.0 --port 8000"]

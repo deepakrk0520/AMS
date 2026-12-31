@@ -27,6 +27,13 @@ export default function Analysis({ analysis }) {
         ))}
       </ul>
 
+      {analysis.causal_chain.length > 0 && (
+        <>
+          <h3>From the cause to the symptom</h3>
+          <ol>{analysis.causal_chain.map((step) => <li key={step}>{step}</li>)}</ol>
+        </>
+      )}
+
       <h3>Evidence</h3>
       <ul>{analysis.evidence.map((text) => <li key={text}>{text}</li>)}</ul>
 

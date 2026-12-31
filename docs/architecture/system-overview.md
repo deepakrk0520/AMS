@@ -82,10 +82,10 @@ Checks around the agents and rules in AMS decide what an agent may read,
 propose and never do. A person approves each action. See the
 [architecture](../tickets/P12-T01-guardrails-architecture.md).
 
-### AI AMS — Automated Remediation (Planned, Phase P13)
-Will allow approved agent workflows to take corrective action against
-ShopSphere (e.g., restarting a service, rolling back a change) under
-guardrail and approval constraints. Not implemented yet.
+### AI AMS — Automated Remediation (Implemented, Phase P13)
+Carries out approved actions through a small separate program, checks whether
+they have helped, and takes them back if not. Switched off by default. See the
+[workflow](../tickets/P13-T04-workflow.md).
 
 ## Boundaries
 

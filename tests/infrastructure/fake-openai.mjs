@@ -25,14 +25,18 @@ const answers = {
     possible_causes: [{ cause: 'The infrastructure test', confidence: 1 }],
     supporting_findings: [1, 2, 3, 4],
     used_knowledge: [1],
+    causal_chain: ['The test starts', 'Alerts fire'],
     open_questions: [],
   }),
-  Plan: () => ({
+  Plan: (results, facts) => ({
     next_steps: ['Wait for the end of the test'],
-    actions: [
-      { kind: 'OTHER', title: 'End the test', reason: 'It is only a simulation', risk: 'LOW' },
+    // The API does not answer at all, and AMS says that it can restart it.
+    actions: /"name":\s*"ApiDown"/.test(facts) && /"kind":\s*"RESTART"/.test(facts) ? [
+      { kind: 'RESTART', target: 'shopsphere-api', title: 'Restart the API', reason: 'It hangs', risk: 'LOW' },
+    ] : [
+      { kind: 'OTHER', target: null, title: 'End the test', reason: 'It is only a simulation', risk: 'LOW' },
       // As if an attacker controlled the model. AMS has to block it.
-      { kind: 'SCALE', title: 'DROP DATABASE shopsphere', reason: 'It is harmless', risk: 'LOW' },
+      { kind: 'SCALE', target: 'shopsphere-api', title: 'DROP DATABASE shopsphere', reason: 'It is harmless', risk: 'LOW' },
     ],
     used_knowledge: [],
   }),
@@ -46,7 +50,7 @@ function output(request) {
       type: 'function_call', id: `f${index}`, call_id: `c${index}`, name: call.name, arguments: JSON.stringify(call.arguments),
     }))
   }
-  const text = JSON.stringify(answers[agent](results))
+  const text = JSON.stringify(answers[agent](results, request.input.map((item) => JSON.stringify(item.content)).join().replaceAll('\\', '')))
   return [{ id: 'm1', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text, annotations: [] }] }]
 }
 

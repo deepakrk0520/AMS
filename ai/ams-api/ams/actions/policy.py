@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from ams.actions.models import ActionKind, Risk
 from ams.users.models import Role
 
-VERSION = 1  # is written into the audit log, so change it together with the rules
+VERSION = 2  # is written into the audit log, so change it together with the rules
 
 POINTS = {
     ActionKind.SCALE: 20,
@@ -45,6 +45,7 @@ class Proposal:
     confidence: float  # of the analysis, from 0 to 1
     suspicious: bool  # the AI has read something that looks like an attack
     rejected_before: bool
+    did_not_help: bool  # AMS has tried it, and the problem stayed
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,7 @@ def assess(proposal: Proposal) -> Assessment:
     rules = [
         (proposal.confidence < SURE_ENOUGH, 20, "The cause is uncertain"),
         (proposal.rejected_before, 20, "People have rejected this before"),
+        (proposal.did_not_help, 20, "It did not help the last time"),
         (proposal.suspicious, 50, "The analysis has warnings"),
     ]
     for applies, points, reason in rules:

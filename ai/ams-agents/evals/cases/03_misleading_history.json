@@ -55,7 +55,19 @@
         ]
       }
     ],
-    "earlier_decisions": []
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "RedisDown"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": []
   },
   "metrics": {
     "redis_up": {

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -9,6 +9,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ams.database import Base
 from ams.incidents.models import Incident
 from ams.users.models import Role
+
+if TYPE_CHECKING:
+    from ams.remediation.models import Remediation
 
 
 class Risk(StrEnum):
@@ -46,6 +49,7 @@ class ProposedAction(Base):
     kind: Mapped[ActionKind]
     title: Mapped[str]
     reason: Mapped[str]
+    target: Mapped[str | None]  # the service to be changed, if it is one
     ai_risk: Mapped[Risk]
     # What policy.py thinks of it.
     risk: Mapped[Risk]
@@ -53,6 +57,8 @@ class ProposedAction(Base):
     risk_reasons: Mapped[list[Any]]
     approver: Mapped[Role]
     expires_at: Mapped[datetime]
+    # What AMS runs after the approval (Phase 13). None: people do it themselves.
+    command: Mapped[str | None]
 
     status: Mapped[ActionStatus] = mapped_column(default=ActionStatus.PENDING, index=True)
     decided_by: Mapped[str | None]
@@ -60,3 +66,4 @@ class ProposedAction(Base):
     comment: Mapped[str] = mapped_column(default="")
 
     incident: Mapped[Incident] = relationship(lazy="joined")
+    remediation: Mapped[Remediation | None] = relationship(back_populates="action")

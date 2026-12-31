@@ -10,6 +10,7 @@ import Login from './pages/Login.jsx'
 import NewIncident from './pages/NewIncident.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Notifications from './pages/Notifications.jsx'
+import Remediation from './pages/Remediation.jsx'
 import ServiceDetails from './pages/ServiceDetails.jsx'
 import Services from './pages/Services.jsx'
 import Diagnosis from './pages/incident/Diagnosis.jsx'
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="services" element={<Services />} />
             <Route path="services/:id" element={<ServiceDetails />} />
             <Route path="approvals" element={<Approvals />} />
+            <Route path="remediation" element={<Remediation />} />
             <Route path="notifications" element={<Notifications />} />
 
             <Route element={<OperatorRoute />}>

@@ -86,6 +86,7 @@ class AnalysisIn(BaseModel):
     possible_causes: list[PossibleCause] = Field(max_length=20)
     next_steps: list[Text] = Field(max_length=20)
     sources: list[Title] = Field([], max_length=20)
+    causal_chain: list[Text] = Field([], max_length=10)
     warnings: list[Text] = Field([], max_length=20)
 
 
@@ -107,6 +108,28 @@ class IncidentDetails(IncidentOut):
     ticket: TicketOut | None
     alerts: list[AlertOut]
     analyses: list[AnalysisOut]
+
+
+class Suspect(BaseModel):
+    """An incident of another service at the same time."""
+
+    incident_id: uuid.UUID
+    service: str
+    title: str
+    is_dependency: bool
+    minutes_before: float
+
+
+class Pattern(BaseModel):
+    alerts: list[str]
+    earlier_occurrences: int
+    last_occurrence: datetime | None
+    average_minutes: int | None
+
+
+class RootCauseHints(BaseModel):
+    suspects: list[Suspect]
+    pattern: Pattern
 
 
 # --- Alertmanager's webhook format, reduced to what AMS uses

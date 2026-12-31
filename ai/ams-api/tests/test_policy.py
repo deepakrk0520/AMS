@@ -15,6 +15,7 @@ def proposal(**values):
         "confidence": 0.9,
         "suspicious": False,
         "rejected_before": False,
+        "did_not_help": False,
     }
     return Proposal(**(usual | values))
 
@@ -27,6 +28,7 @@ def proposal(**values):
         ({"kind": ActionKind.DATA}, 80, Risk.HIGH, Role.ADMIN),
         ({"confidence": 0.3}, 50, Risk.MEDIUM, Role.OPERATOR),
         ({"kind": ActionKind.OTHER, "rejected_before": True}, 70, Risk.HIGH, Role.ADMIN),
+        ({"did_not_help": True}, 50, Risk.MEDIUM, Role.OPERATOR),
         ({"suspicious": True}, 80, Risk.HIGH, Role.ADMIN),
         ({"kind": ActionKind.DATA, "suspicious": True}, 100, Risk.HIGH, Role.ADMIN),
     ],

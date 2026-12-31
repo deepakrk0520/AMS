@@ -28,6 +28,8 @@ class Chat:
                 text = "The AI has finished its analysis"
             case "incident.action_proposed":
                 text = f"Approval needed ({event.details['risk']} risk): {event.details['title']}"
+            case "incident.remediation_finished":
+                text = f"Repair {event.details['status'].lower().replace('_', ' ')}: {event.details['command']}"
             case "incident.reminded":
                 text = "Nobody is working on this"
             case "incident.status_changed" if incident.status == IncidentStatus.RESOLVED:

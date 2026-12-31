@@ -14,6 +14,7 @@ from ams.events import SYSTEM, Event, publish
 from ams.incidents.models import Incident, IncidentStatus, Severity
 from ams.integrations import delivery
 from ams.integrations.models import Delivery, DeliveryStatus
+from ams.remediation import runner
 from ams.services.models import HealthCheck, Service
 from ams.services.service import check_health
 
@@ -23,6 +24,7 @@ app.conf.broker_connection_retry_on_startup = True
 app.conf.beat_schedule = {
     "check services": {"task": "ams.tasks.check_all_services", "schedule": 60, "options": {"expires": 50}},
     "remind": {"task": "ams.tasks.remind_about_open_incidents", "schedule": 60, "options": {"expires": 50}},
+    "repair": {"task": "ams.tasks.advance_remediations", "schedule": 5, "options": {"expires": 5}},
     "expire": {"task": "ams.tasks.expire_actions", "schedule": 60, "options": {"expires": 50}},
     "send": {"task": "ams.tasks.send_messages", "schedule": 5, "options": {"expires": 5}},
     "read tickets": {"task": "ams.tasks.read_tickets", "schedule": 30, "options": {"expires": 25}},
@@ -69,6 +71,12 @@ def expire_actions() -> None:
     """Proposals that nobody has decided about in time."""
     with SessionLocal.begin() as session:
         actions.expire(session)
+
+
+@app.task
+def advance_remediations() -> None:
+    """Carries out approved actions, step by step."""
+    runner.advance_all()
 
 
 @app.task

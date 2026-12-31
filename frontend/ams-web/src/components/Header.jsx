@@ -20,6 +20,7 @@ export default function Header({ unread }) {
           <NavLink to="/incidents" onClick={close}>Incidents</NavLink>
           <NavLink to="/services" onClick={close}>Services</NavLink>
           <NavLink to="/approvals" onClick={close}>Approvals</NavLink>
+          <NavLink to="/remediation" onClick={close}>Remediation</NavLink>
           {isAdmin && <NavLink to="/audit" onClick={close}>Audit log</NavLink>}
           {isAdmin && <NavLink to="/integrations" onClick={close}>Integrations</NavLink>}
           <NavLink to="/notifications" onClick={close}>

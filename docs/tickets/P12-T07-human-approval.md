@@ -33,4 +33,7 @@ uv run pytest tests/test_policy.py tests/test_actions.py
 ## Known limits
 
 - **One person decides.** For the highest risks, many companies want two (*four-eyes principle*). That is a second decision for the same proposal, and an easy extension.
-- Approving still changes nothing in the shop. Carrying out actions comes with Phase 13.
+
+## Later changes
+
+Since Phase 13, an approval can also start the action, if remediation is switched on ([P13-T06](P13-T06-approval-execution.md)).

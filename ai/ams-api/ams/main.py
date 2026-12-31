@@ -13,6 +13,7 @@ from ams.integrations.router import router as integrations_router
 from ams.notifications.router import router as notifications_router
 from ams.observability import add_observability
 from ams.redis_client import redis
+from ams.remediation.router import router as remediation_router
 from ams.services.router import router as services_router
 from ams.users.router import router as users_router
 
@@ -42,6 +43,7 @@ for router in (
     webhook_router,
     monitoring_router,
     integrations_router,
+    remediation_router,
     services_router,
     actions_router,
     ai_router,

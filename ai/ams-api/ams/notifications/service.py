@@ -19,12 +19,19 @@ def notify(session: Session, event: Event) -> None:
             tell_operators(session, incident, f"Approval needed: {event.details['title']}")
         case "incident.action_blocked":
             tell_operators(session, incident, f"Blocked, the AI proposed something forbidden: {incident.title}")
+        case "incident.remediation_finished":
+            tell_operators(session, incident, f"{describe(event.details['status'])}: {incident.title}")
         case "incident.reminded":
             tell_operators(session, incident, f"Nobody is working on: {incident.title}")
         case "integration.failed":
             tell_operators(session, incident, f"Not sent to {event.details['channel']}: {incident.title}")
         case "incident.updated" if event.details.get("assignee_id"):
             tell(session, event.details["assignee_id"], incident, f"Assigned to you: {incident.title}")
+
+
+def describe(status: str) -> str:
+    texts = {"SUCCEEDED": "Repaired", "ROLLED_BACK": "The repair did not help and was taken back"}
+    return texts.get(status, "The repair did not work, please look")
 
 
 def tell(session: Session, user_id, incident, message: str) -> None:

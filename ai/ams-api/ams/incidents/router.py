@@ -7,7 +7,7 @@ from ams.audit.schemas import AuditLogOut
 from ams.database import SessionDep
 from ams.errors import get_or_fail
 from ams.events import MONITORING
-from ams.incidents import alerts, service
+from ams.incidents import alerts, rca, service
 from ams.incidents.models import Incident, IncidentStatus, Severity
 from ams.incidents.schemas import (
     AlertWebhook,
@@ -17,6 +17,7 @@ from ams.incidents.schemas import (
     IncidentOut,
     IncidentUpdate,
     MonitoringEvent,
+    RootCauseHints,
     StatusChange,
 )
 from ams.pagination import Page, Paging, paginate
@@ -51,6 +52,13 @@ def create_incident(session: SessionDep, operator: Operator, data: IncidentCreat
 def get_incident(session: SessionDep, id: uuid.UUID):
     """With its alerts and the analyses of the AI backend."""
     return get_or_fail(session, Incident, id)
+
+
+@router.get("/{id}/root-cause", response_model=RootCauseHints)
+def get_root_cause_hints(session: SessionDep, id: uuid.UUID):
+    """What time, dependencies and history say about the cause. Without AI."""
+    incident = get_or_fail(session, Incident, id)
+    return {"suspects": rca.suspects(session, incident), "pattern": rca.pattern(session, incident)}
 
 
 @router.patch("/{id}", response_model=IncidentOut)

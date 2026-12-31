@@ -1,9 +1,10 @@
 import { formatWord } from '../utils/format.js'
 
 const COLORS = {
-  CRITICAL: 'red', HIGH: 'red', DOWN: 'red', FIRING: 'red', REJECTED: 'red', FAILED: 'red', BLOCKED: 'red',
+  CRITICAL: 'red', HIGH: 'red', DOWN: 'red', FIRING: 'red', REJECTED: 'red', ROLLED_BACK: 'red', FAILED: 'red', BLOCKED: 'red',
   WARNING: 'amber', MEDIUM: 'amber', OPEN: 'amber', PENDING: 'amber',
-  UP: 'green', RESOLVED: 'green', APPROVED: 'green', DELIVERED: 'green',
+  QUEUED: 'amber', RUNNING: 'amber', VERIFYING: 'amber', ROLLING_BACK: 'amber',
+  UP: 'green', RESOLVED: 'green', APPROVED: 'green', DELIVERED: 'green', SUCCEEDED: 'green',
 }
 
 /** A status, severity or risk as a small coloured label. */

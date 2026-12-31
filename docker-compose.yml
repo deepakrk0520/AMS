@@ -82,6 +82,8 @@ services:
     image: shopsphere-api:local
     container_name: ${COMPOSE_PROJECT_NAME}-api
     restart: unless-stopped
+    # 0 means no limit. AMS can only give more CPU to a container that has one (P13).
+    cpus: ${API_CPUS:-0}
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
@@ -338,6 +340,10 @@ services:
       AMS_CHAT_WEBHOOK_URL: ${AMS_CHAT_WEBHOOK_URL:-}
       AMS_WEBHOOK_URL: ${AMS_WEBHOOK_URL:-}
       AMS_WEBHOOK_SECRET: ${AMS_WEBHOOK_SECRET:-}
+      # Automated remediation (P13). Off, unless you set it to true and start the profile "remediation".
+      AMS_REMEDIATION_ENABLED: ${AMS_REMEDIATION_ENABLED:-false}
+      AMS_EXECUTOR_URL: http://ams-executor:8003
+      AMS_EXECUTOR_KEY: ${AMS_EXECUTOR_KEY:-}
     ports:
       - "127.0.0.1:${AMS_API_PORT:-8000}:8000"
     depends_on:
@@ -368,6 +374,37 @@ services:
         condition: service_healthy
     networks:
       - shopsphere-network
+      - remediation
+
+  # The only part of AMS that may change containers (P13-T05). Whoever controls the Docker socket controls the whole
+  # computer, so this program is small, has no published port, and only the worker shares a network with it.
+  # Stopping this container stops all automated changes at once.
+  ams-executor:
+    profiles: ["remediation"]
+    image: ams-api:local
+    container_name: ${COMPOSE_PROJECT_NAME}-ams-executor
+    restart: unless-stopped
+    command: uvicorn --factory ams_executor.app:production_app --host 0.0.0.0 --port 8003
+    group_add:
+      - "${DOCKER_GID:-0}"
+    environment:
+      EXECUTOR_KEY: ${AMS_EXECUTOR_KEY:-}
+      EXECUTOR_PROJECT: ${COMPOSE_PROJECT_NAME}
+      # The name in AMS and the service in this file. Databases are missing on purpose.
+      EXECUTOR_TARGETS: '{"shopsphere-api": "api", "shopsphere-web": "web"}'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - remediation
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8003/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   # nginx with the built React app. It passes /api on to ams-api.
   ams-web:
@@ -556,6 +593,10 @@ services:
 networks:
   shopsphere-network:
     name: ${COMPOSE_PROJECT_NAME}-network
+  # Connects the worker of AMS with the executor, and nothing else.
+  remediation:
+    name: ${COMPOSE_PROJECT_NAME}-remediation
+    internal: true
 
 volumes:
   postgres-data:
