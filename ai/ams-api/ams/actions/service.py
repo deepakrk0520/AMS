@@ -1,6 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ams.actions.models import ActionStatus, ProposedAction
@@ -17,6 +18,17 @@ def propose(session: Session, incident_id: uuid.UUID, data: ActionIn) -> Propose
     session.flush()
     publish(session, Event(AI, "incident.action_proposed", incident, {"title": action.title, "risk": action.risk}))
     return action
+
+
+def decisions(session: Session, incident_ids: list[uuid.UUID]) -> list[ProposedAction]:
+    """What people decided during these incidents. The AI backend learns from it."""
+    query = (
+        select(ProposedAction)
+        .where(ProposedAction.incident_id.in_(incident_ids), ProposedAction.status != ActionStatus.PENDING)
+        .order_by(ProposedAction.id.desc())
+        .limit(10)
+    )
+    return session.scalars(query).all()
 
 
 def decide(session: Session, actor: str, id: uuid.UUID, decision: Decision) -> ProposedAction:

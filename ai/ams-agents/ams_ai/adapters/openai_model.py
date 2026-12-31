@@ -1,55 +1,58 @@
-import json
-
 import openai
-from pydantic import BaseModel, ValidationError
+from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
+from langchain.agents.structured_output import StructuredOutputValidationError
+from langchain_core.messages import AIMessage
+from langchain_openai import ChatOpenAI
 
 from ams_ai.adapters.openai_prices import ModelName, cost
-from ams_ai.domain import Answer, ModelUnavailable, UnusableAnswer, Usage
-from ams_ai.prompts import Prompt
+from ams_ai.agents.middleware import Handler
+from ams_ai.domain import ModelUnavailable, UnusableAnswer, Usage
 
 
-class OpenAiModel:
-    """Adapter for the port LanguageModel. It also translates OpenAI's errors into those of the core.
+def create_chat_model(
+    api_key: str, model: ModelName, reasoning_effort: str, max_output_tokens: int, **options
+) -> ChatOpenAI:
+    """LangChain's adapter for OpenAI.
 
     The library itself tries again, twice and with growing pauses, after a timeout, a rate limit or a
     server error.
     """
+    return ChatOpenAI(
+        api_key=api_key,
+        model=model,
+        reasoning={"effort": reasoning_effort},
+        max_tokens=max_output_tokens,
+        use_responses_api=True,
+        store=False,  # OpenAI does not keep the conversation ...
+        include=["reasoning.encrypted_content"],  # ... so we send the model's thoughts back to it, encrypted
+        **{"timeout": 180, "max_retries": 2, **options},
+    )
 
-    def __init__(
-        self, client: openai.AsyncOpenAI, model: ModelName, reasoning_effort: str, max_output_tokens: int
-    ) -> None:
-        self.client = client
-        self.name = model
-        self.reasoning_effort = reasoning_effort
-        self.max_output_tokens = max_output_tokens
 
-    async def ask[T: BaseModel](self, prompt: Prompt, data: str, answer_type: type[T]) -> Answer[T]:
+class OpenAiErrors(AgentMiddleware):
+    """Translates OpenAI's and LangChain's errors into those of the core."""
+
+    def __init__(self, model: ModelName) -> None:
+        super().__init__()
+        self.model = model
+
+    async def awrap_model_call(self, request: ModelRequest, handler: Handler) -> ModelResponse:
         try:
-            # The raw response lets us read the usage even when the answer itself cannot be used.
-            raw = await self.client.responses.with_raw_response.parse(
-                model=self.name,
-                reasoning={"effort": self.reasoning_effort},
-                max_output_tokens=self.max_output_tokens,
-                instructions=prompt.text,
-                input=data,
-                text_format=answer_type,
-                store=False,  # OpenAI does not keep the answer for later requests
-            )
+            response = await handler(request)
+        except StructuredOutputValidationError as error:
+            raise UnusableAnswer("The answer has the wrong form", self.usage_of(error.ai_message)) from error
         except openai.BadRequestError as error:
             raise UnusableAnswer("OpenAI refuses the request") from error
         except openai.OpenAIError as error:
             raise ModelUnavailable(type(error).__name__) from error
 
-        usage = self.read_usage(raw.content)
-        try:
-            response = raw.parse()
-        except ValidationError as error:
-            raise UnusableAnswer("The answer was cut off or has the wrong form", usage) from error
-        if response.output_parsed is None:
-            raise UnusableAnswer(f"No answer (status: {response.status})", usage)
-        return Answer(response.output_parsed, usage)
+        answer = response.result[0]
+        if not answer.tool_calls and response.structured_response is None:
+            status = answer.response_metadata.get("status")
+            raise UnusableAnswer(f"No usable answer (status: {status})", self.usage_of(answer))
+        return response
 
-    def read_usage(self, content: bytes) -> Usage:
-        tokens = json.loads(content)["usage"]
+    def usage_of(self, answer: AIMessage) -> Usage:
+        tokens = answer.usage_metadata
         input_tokens, output_tokens = tokens["input_tokens"], tokens["output_tokens"]
-        return Usage(input_tokens, output_tokens, cost(self.name, input_tokens, output_tokens))
+        return Usage(input_tokens, output_tokens, cost(self.model, input_tokens, output_tokens))

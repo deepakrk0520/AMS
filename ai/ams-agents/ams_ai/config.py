@@ -9,7 +9,7 @@ from ams_ai.adapters.openai_prices import ModelName
 class Settings(BaseSettings):
     """Read from environment variables with the prefix AI_, for example AI_MODEL.
 
-    The two keys have no default on purpose: without them the service does not start.
+    The two keys of OpenAI and AMS have no default on purpose: without them the service does not start.
     """
 
     model_config = SettingsConfigDict(env_prefix="AI_", hide_input_in_errors=True)
@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     ams_url: str = "http://localhost:8000"
     # The same key as in AMS, so it has no prefix of its own.
     ams_api_key: SecretStr = Field(min_length=32, validation_alias="AMS_AI_API_KEY")
+
+    # Where the agents look for evidence.
+    prometheus_url: str = "http://localhost:9090"
+    loki_url: str = "http://localhost:3100"
+    # The memory of running investigations. It contains a password.
+    database_url: SecretStr = SecretStr("postgresql://ams_ai:change-me@localhost:5434/ams_ai")
 
     # A new incident is left alone for a moment, because more alerts often follow the first.
     wait_seconds: int = Field(60, ge=0)

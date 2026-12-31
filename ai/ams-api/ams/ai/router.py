@@ -3,7 +3,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from ams.actions import service as actions
@@ -31,6 +31,14 @@ class IncidentContext(BaseModel):
     health_checks: list[HealthCheckOut]
     timeline: list[AuditLogOut]
     earlier_incidents: list[IncidentDetails]
+    earlier_decisions: list[ActionOut]
+
+
+class InvestigationIn(BaseModel):
+    """The result of an investigation (Phase 8)."""
+
+    analysis: AnalysisIn
+    actions: list[ActionIn] = Field(max_length=5)
 
 
 @router.get("", response_model=list[IncidentOut])
@@ -43,13 +51,24 @@ def list_waiting(session: SessionDep):
 def get_context(session: SessionDep, id: uuid.UUID):
     incident = get_or_fail(session, Incident, id)
     checks = select(HealthCheck).where(HealthCheck.service_id == incident.service_id)
+    earlier = service.earlier_incidents(session, incident)
     return {
         "incident": incident,
         "service": incident.service,
         "health_checks": session.scalars(checks.order_by(HealthCheck.id.desc()).limit(10)).all(),
         "timeline": service.timeline(session, id),
-        "earlier_incidents": service.earlier_incidents(session, incident),
+        "earlier_incidents": earlier,
+        "earlier_decisions": actions.decisions(session, [incident.id for incident in earlier]),
     }
+
+
+@router.post("/{id}/investigation", response_model=AnalysisOut, status_code=201)
+def add_investigation(session: SessionDep, id: uuid.UUID, data: InvestigationIn):
+    """An analysis together with the proposed actions: all or nothing."""
+    analysis = service.add_analysis(session, id, data.analysis)
+    for action in data.actions:
+        actions.propose(session, id, action)
+    return analysis
 
 
 @router.post("/{id}/analyses", response_model=AnalysisOut, status_code=201)

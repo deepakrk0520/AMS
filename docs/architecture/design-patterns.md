@@ -24,6 +24,7 @@ were left out on purpose.
 | [Repository, Unit of Work](#repository-and-unit-of-work) | Data | both backends |
 | [Polling Consumer](#polling-consumer) | Messaging | `ai/ams-agents/ams_ai/watcher.py` |
 | [Composition Root, Dependency Injection, Factory](#composition-root-dependency-injection-factory) | Structure | all backends |
+| [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
 ## Saga
@@ -127,7 +128,8 @@ allowed because the calls are idempotent. Each instance of the API has its own b
 without it.
 
 **Solution.** `PaymentGateway` is our own interface; today a simulation implements it. The AI backend goes
-one step further: its whole core knows only two ports, `LanguageModel` and `Incidents`. Adapters also
+one step further: its core knows only ports: `Incidents`, `Telemetry`, and
+LangChain's `BaseChatModel` for the language model. Adapters also
 translate foreign errors into ours.
 
 **Why not everywhere.** The shop's services use Spring Data directly. PostgreSQL will not be replaced, and an
@@ -142,14 +144,14 @@ that talks to the provider.
 
 ```
 payment:  ResilientPaymentGateway( UnreliablePaymentGateway( SimulatedPaymentGateway ) )
-AI:       Metered( DailyBudget( CircuitBreaker( OpenAiModel ) ) )
+AI:       Metered( DailyBudget( CircuitBreaker( OpenAiErrors( ChatOpenAI ) ) ) )
 ```
 
 `UnreliablePaymentGateway` exists only in the profile `fault-simulation`. Because it sits inside, simulated
 outages test the real breaker.
 
 **Trade-off.** The order matters and is visible only where the parts are put together
-(`PaymentGatewayConfig`, `app.py`).
+(`PaymentGatewayConfig`, `app.py`). In the AI backend, LangChain calls these classes as *middleware* around each question.
 
 ## Observer (domain events)
 
@@ -219,6 +221,27 @@ cannot lose anything, and needs no second system. Price: up to 15 seconds of del
 Classes receive their partners in the constructor and never create them. One place connects them: Spring in
 the shop, `app.py` in the AI backend. `create_app` is a *factory*, so tests can build the same application
 with simulated connections.
+
+## Agent patterns
+
+**Problem.** A language model can search and reason, but it can also invent facts, run in circles, cost a lot, or follow
+instructions that somebody has hidden in a log line.
+
+| Pattern | Solution here |
+|---|---|
+| Orchestrator with a fixed graph | Python code decides who works next, not a model |
+| Specialised agents, least privilege | The agent that reads logs cannot propose actions, and the other way round |
+| Grounding | The diagnosis points to numbered findings instead of repeating facts from memory |
+| Feedback loop with a limit | Not sure? One more round of evidence, then it ends |
+| Checkpoint | The state is saved after each step, so a restart does not cost the work again |
+| Human in the loop | A person decides about each action |
+| Evaluation with known cases | Quality is measured, not felt |
+
+**Alternatives.** A supervisor model, handoffs between agents, or one agent for everything:
+[P8-T07](../tickets/P8-T07-orchestration.md) compares them.
+
+**Trade-offs.** More questions, so more cost and time than one big prompt. The fixed graph cannot handle a task it was not
+drawn for.
 
 ## React patterns
 

@@ -26,3 +26,8 @@ metrics are decorators around the model.
 - The shop does not follow this everywhere: its database is not going to be replaced.
 
 More: [Design patterns](../architecture/design-patterns.md)
+
+## Later changes
+
+Since Phase 8, LangChain's `BaseChatModel` is the port for the model, and the decorators are middleware. See
+[ADR-008](ADR-008-langgraph-workflow.md).

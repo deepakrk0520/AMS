@@ -35,3 +35,9 @@ This is a first protection, not a complete one. More follows in Phase 12.
 ## Out of scope
 
 Comparing prompts by measured quality.
+
+## Later changes
+
+Phase 8 replaced the single question by three agents. Each has its own prompt. AMS shows `investigation_v1`, the version
+of the whole workflow (`WORKFLOW_VERSION` in `app.py`). Increase it when a prompt changes. The quality of prompts can be
+measured now ([P8-T09](P8-T09-agent-evaluation.md)).

@@ -48,3 +48,7 @@ and waits until both incidents have an analysis. A small container, `fake-openai
 - **No test says whether an analysis is good.** The simulated model always gives the same answer.
   Reading the first real analyses critically is up to people.
 - Attempts are counted in memory. After a restart, the watcher tries failed incidents again.
+
+## Later changes
+
+Phase 8 replaced the single question by three agents. See [P8-T10](P8-T10-agent-testing.md) for the current tests.

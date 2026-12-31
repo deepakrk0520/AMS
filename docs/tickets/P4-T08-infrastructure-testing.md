@@ -50,3 +50,5 @@ docker compose -p shopsphere-test --profile app down --volumes
 ## Later changes
 
 The test also cancels an order and waits for the refund through RabbitMQ.
+
+Since Phase 8 it also checks that the agents investigate both incidents with real metrics and logs.

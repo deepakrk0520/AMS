@@ -29,7 +29,7 @@ const env = {
   TRACING_SAMPLING: '1.0',
   POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
   SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
-  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', ALERTMANAGER_PORT: '29093',
+  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', AMS_AI_POSTGRES_PORT: '25434', ALERTMANAGER_PORT: '29093',
   LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
 }
 
@@ -204,10 +204,15 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
       return found['shopsphere-api']?.severity === 'CRITICAL' && found.redis && found
     }, 120)
     assert.equal(Object.keys(incidents).length, 2)
-    await eventually('the AI backend has analysed both incidents', async () => {
+    await eventually('the agents have investigated both incidents', async () => {
       const found = Object.values(await amsIncidents())
       return found.length === 2 && found.every((incident) => incident.analyses === 1)
     }, 120)
+    assert.equal(amsSql("SELECT count(*) FROM proposed_actions WHERE status = 'PENDING'").trim(), '2')
+    // The evidence contains real values from Prometheus and Loki.
+    const evidence = amsSql('SELECT string_agg(evidence::text, chr(10)) FROM analyses')
+    assert.match(evidence, /metrics: .*shopsphere/)
+    assert.match(evidence, /logs: .*checkout/)
   } finally {
     shopping = false
     await traffic

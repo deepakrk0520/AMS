@@ -1,22 +1,14 @@
 import time
 
 import pytest
-from conftest import AI_KEY, ANALYSIS, INCIDENT_ID
-from fastapi.testclient import TestClient
-
-URL = f"/api/v1/incidents/{INCIDENT_ID}/analyses"
+from conftest import AI_KEY, INCIDENT_ID, URL
 
 
-def test_an_incident_is_analysed_and_stored(client, ams):
-    assert client.post(URL).status_code == 201
-    assert ams.analyses == [{"model": "gpt-6.2-sol, analyse_incident_v1", **ANALYSIS}]
-    assert ams.keys == {AI_KEY}
-
-
-def test_the_key_is_needed(app, client, openai):
+def test_the_key_is_needed(client, openai, ams):
     assert client.post(URL, headers={"X-API-Key": "wrong"}).status_code == 401
-    assert TestClient(app).post(URL).status_code == 401
     assert openai.requests == []
+    client.post(URL)
+    assert ams.keys == {AI_KEY}
 
 
 def test_an_unknown_incident_costs_nothing(client, openai):
@@ -26,28 +18,29 @@ def test_an_unknown_incident_costs_nothing(client, openai):
 
 @pytest.mark.parametrize("error_status, expected", [(400, 502), (401, 503), (429, 503), (500, 503)])
 def test_errors_of_openai_are_not_passed_on(client, openai, ams, error_status, expected):
-    openai.error_status = error_status
+    openai.answers["Evidence"] = [error_status]
     response = client.post(URL)
     assert response.status_code == expected
     assert "secret" not in response.text
-    assert ams.analyses == []
+    assert ams.results == []
 
 
-def test_an_outage_of_ams(client, ams):
-    ams.error_status = 500
-    assert client.post(URL).status_code == 503
+def test_the_same_incident_is_not_investigated_twice_at_once(client, openai):
+    client.app.state.investigator.running.add(INCIDENT_ID)
+    assert client.post(URL).status_code == 409
+    assert openai.requests == []
 
 
-def test_a_running_service_analyses_by_itself(app, ams):
-    with TestClient(app) as running:
+def test_a_running_service_investigates_by_itself(start_app, ams):
+    with start_app(wait_seconds=0) as running:
         end = time.monotonic() + 5
-        while not ams.analyses and time.monotonic() < end:
+        while not ams.results and time.monotonic() < end:
             assert running.get("/api/v1/health").json() == {"status": "UP"}
-    assert len(ams.analyses) == 1
+    assert len(ams.results) == 1
 
 
-def test_metrics_show_tokens_and_cost(client):
+def test_metrics_show_tokens_and_cost_of_each_agent(client):
     client.post(URL)
     metrics = client.get("/metrics").text
-    assert 'ams_ai_questions_total{model="gpt-6.2-sol",outcome="answered"}' in metrics
+    assert 'ams_ai_questions_total{agent="plan_resolution_v1",model="gpt-6.2-sol",outcome="answered"}' in metrics
     assert "ams_ai_cost_usd_total" in metrics

@@ -55,3 +55,8 @@ uv run pytest tests/test_ai.py
 ## Out of scope
 
 The analysis itself (Phase 7 and 8), and the rules for risky actions (Phase 12).
+
+## Later changes
+
+Phase 8 added `POST /ai/incidents/{id}/investigation`, which stores an analysis together with its actions, and
+`earlier_decisions` in the context ([P8-T03](P8-T03-investigation-workflow.md)).

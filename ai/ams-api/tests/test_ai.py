@@ -42,3 +42,29 @@ def test_the_ai_key_opens_only_the_ai_routes(ai, anonymous, admin):
     assert ai.get("users").status_code == 401
     assert admin.get("ai/incidents").status_code == 401
     assert anonymous.get("ai/incidents", headers={"X-API-Key": "wrong"}).status_code == 401
+
+
+ACTION = {"title": "Restart the API", "reason": "All database connections are in use", "risk": "HIGH"}
+
+
+def test_an_investigation_is_stored_as_a_whole(ai, operator, incident_id):
+    url = f"ai/incidents/{incident_id}/investigation"
+    wrong = {"analysis": ANALYSIS, "actions": [ACTION | {"risk": "EXTREME"}]}
+    assert ai.post(url, json=wrong).status_code == 422
+    assert operator.get(f"incidents/{incident_id}").json()["analyses"] == []
+
+    assert ai.post(url, json={"analysis": ANALYSIS, "actions": [ACTION]}).status_code == 201
+    assert len(operator.get(f"incidents/{incident_id}").json()["analyses"]) == 1
+    assert operator.get("actions").json()["items"][0]["title"] == "Restart the API"
+
+
+def test_context_contains_earlier_decisions(ai, operator, service_id, incident_id):
+    ai.post(f"ai/incidents/{incident_id}/actions", json=ACTION | {"title": "Nobody has decided this one"})
+    action_id = ai.post(f"ai/incidents/{incident_id}/actions", json=ACTION).json()["id"]
+    operator.post(f"actions/{action_id}/decision", json={"status": "REJECTED", "comment": "Too risky"})
+    operator.post(f"incidents/{incident_id}/status", json={"status": "RESOLVED"})
+    data = {"title": "Slow again", "severity": "WARNING", "service_id": service_id}
+    new_id = operator.post("incidents", json=data).json()["id"]
+
+    [decision] = ai.get(f"ai/incidents/{new_id}/context").json()["earlier_decisions"]
+    assert (decision["title"], decision["status"], decision["comment"]) == ("Restart the API", "REJECTED", "Too risky")

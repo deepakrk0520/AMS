@@ -382,7 +382,30 @@ services:
       timeout: 5s
       retries: 5
 
-  # Analyses the incidents of AMS with OpenAI. Every analysis costs money, so it has a profile of its own.
+  # The memory of the agents (P8-T08). The AI backend has no access to the database of AMS.
+  ams-ai-postgres:
+    profiles: ["ai"]
+    image: postgres:16-alpine
+    container_name: ${COMPOSE_PROJECT_NAME}-ams-ai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ams_ai
+      POSTGRES_USER: ams_ai
+      POSTGRES_PASSWORD: ${AMS_AI_DB_PASSWORD:-change-me}
+    ports:
+      - "127.0.0.1:${AMS_AI_POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - ams-ai-postgres-data:/var/lib/postgresql/data
+    networks:
+      - shopsphere-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ams_ai -d ams_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Agents investigate the incidents of AMS with OpenAI. Every investigation costs money, so this has a
+  # profile of its own.
   ams-ai:
     profiles: ["ai"]
     build:
@@ -397,6 +420,12 @@ services:
       AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
       AI_AMS_URL: http://ams-api:8000
       AMS_AI_API_KEY: ${AMS_AI_API_KEY:-}
+      AI_PROMETHEUS_URL: http://prometheus:9090
+      AI_LOKI_URL: http://loki:3100
+      AI_DATABASE_URL: postgresql://ams_ai:${AMS_AI_DB_PASSWORD:-change-me}@ams-ai-postgres:5432/ams_ai
+    depends_on:
+      ams-ai-postgres:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${AMS_AI_PORT:-8001}:8001"
     networks:
@@ -488,6 +517,8 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME}-tempo-data
   ams-postgres-data:
     name: ${COMPOSE_PROJECT_NAME}-ams-postgres-data
+  ams-ai-postgres-data:
+    name: ${COMPOSE_PROJECT_NAME}-ams-ai-postgres-data
   alertmanager-data:
     name: ${COMPOSE_PROJECT_NAME}-alertmanager-data
   api-logs:

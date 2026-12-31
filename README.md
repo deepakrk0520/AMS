@@ -28,8 +28,9 @@ AI AMS is the planned AI platform that will sit alongside ShopSphere. It is
 intended to provide multi-agent analysis, retrieval-augmented generation
 (RAG), guardrails, human-in-the-loop approval, and automated remediation
 capabilities. So far its backend exists: it turns alerts into incidents, watches
-services, and offers an API for the AI. Since Phase 7, an AI backend asks a
-language model for the cause of each incident. Agents follow in Phase 8.
+services, and offers an API for the AI. Three AI agents
+collect evidence, look for the cause of each incident and propose actions. A person
+approves them.
 
 The design patterns of both systems, with reasons, alternatives and trade-offs,
 are explained in [`docs/architecture/design-patterns.md`](docs/architecture/design-patterns.md).
@@ -146,8 +147,8 @@ LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 | P5 | AMS Python / FastAPI backend | implemented |
 | P6 | AMS React frontend | implemented |
 | P7 | Python AI backend foundation | implemented |
-| P8 | LangChain and LangGraph agentic AI | next |
-| P9 | RAG and knowledge base | planned |
+| P8 | LangChain and LangGraph agentic AI | implemented |
+| P9 | RAG and knowledge base | next |
 | P10 | MCP integration | planned |
 | P11 | External integrations | planned |
 | P12 | Guardrails and human approval | planned |

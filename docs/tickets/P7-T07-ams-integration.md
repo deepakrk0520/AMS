@@ -60,3 +60,8 @@ curl -X POST http://localhost:8001/api/v1/incidents/<id>/analyses -H "X-API-Key:
 - The model sees alerts, health checks and history, but no logs, metrics or traces. Reading those is
   work for the agents of Phase 8.
 - Run only one `ams-ai`. Two would analyse everything twice.
+
+## Later changes
+
+Phase 8 replaced the single question by three agents. The watcher starts an investigation
+([P8-T03](P8-T03-investigation-workflow.md)) instead of one question. After an outage it goes on where it stopped.

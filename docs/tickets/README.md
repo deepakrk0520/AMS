@@ -115,6 +115,23 @@ Phase 6 implemented. To start the pages, see P6-T10.
 
 Phase 7 implemented. To start the AI backend, see its [README](../../ai/ams-agents/README.md).
 
+## Phase 8 - LangChain and LangGraph Agentic AI
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P8-T01 | LangChain Integration | `HASH8` | [P8-T01](P8-T01-langchain-integration.md) |
+| P8-T02 | LangGraph Foundation | `HASH8` | [P8-T02](P8-T02-langgraph-foundation.md) |
+| P8-T03 | Incident Investigation Workflow | `HASH8` | [P8-T03](P8-T03-investigation-workflow.md) |
+| P8-T04 | Evidence Collection Agent | `HASH8` | [P8-T04](P8-T04-evidence-agent.md) |
+| P8-T05 | Incident Diagnosis Agent | `HASH8` | [P8-T05](P8-T05-diagnosis-agent.md) |
+| P8-T06 | Resolution Planning Agent | `HASH8` | [P8-T06](P8-T06-planning-agent.md) |
+| P8-T07 | Multi-Agent Orchestration | `HASH8` | [P8-T07](P8-T07-orchestration.md) |
+| P8-T08 | Agent State and Memory Management | `HASH8` | [P8-T08](P8-T08-state-and-memory.md) |
+| P8-T09 | Agent Evaluation Framework | `HASH8` | [P8-T09](P8-T09-agent-evaluation.md) |
+| P8-T10 | Agent Workflow Testing | `HASH8` | [P8-T10](P8-T10-agent-testing.md) |
+
+Phase 8 implemented. The reasons are in [ADR-008](../adr/ADR-008-langgraph-workflow.md).
+
 ## Rework of Phases 1 to 6
 
 After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current

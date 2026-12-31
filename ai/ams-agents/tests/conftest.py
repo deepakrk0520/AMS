@@ -1,26 +1,34 @@
-"""OpenAI and AMS are replaced at the network level, so the tests need no key and cost nothing.
-
-Everything above the network is real, also the OpenAI library.
+"""OpenAI, AMS, Prometheus and Loki are replaced at the network level, so the tests need no key and cost
+nothing. Everything above the network is real, also LangChain and LangGraph.
 """
 
 import json
+from contextlib import asynccontextmanager
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from openai import AsyncOpenAI
+from langgraph.checkpoint.memory import InMemorySaver
 
+from ams_ai.adapters.memory import serializer
+from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.app import create_app
 from ams_ai.config import Settings
 
 AI_KEY = "test-ai-api-key-0123456789-0123456789"
 INCIDENT_ID = "01a2cb32-8722-71d9-b2ee-9dae4ea676d7"
+URL = f"/api/v1/incidents/{INCIDENT_ID}/analyses"
 
-ANALYSIS = {
+EVIDENCE = {"findings": [{"fact": "The provider does not answer since 10:00", "source": "logs of api"}]}
+DIAGNOSIS = {
     "summary": "Payments fail because the provider does not answer",
-    "evidence": ["The alert PaymentProviderFailing since 10:00"],
     "possible_causes": [{"cause": "Outage at the provider", "confidence": 0.8}],
+    "supporting_findings": [1],
+    "open_questions": [],
+}
+PLAN = {
     "next_steps": ["Check the status page of the provider"],
+    "actions": [{"title": "Switch to the second provider", "reason": "It still works", "risk": "MEDIUM"}],
 }
 
 CONTEXT = {
@@ -76,28 +84,56 @@ CONTEXT = {
             "analyses": [{"summary": "Provider outage", "possible_causes": [], "evidence": [], "model": "x"}],
         }
     ],
+    "earlier_decisions": [
+        {
+            "title": "Restart the API",
+            "risk": "MEDIUM",
+            "status": "REJECTED",
+            "comment": "Did not help",
+            "decided_by": "omar@example.com",
+        }
+    ],
 }
 
 
 class FakeOpenAI:
-    """Answers with `text`, or fails with `error_status`. Remembers the requests."""
+    """Plays all three agents. A test can put other answers into `answers`, one for each question.
+
+    An answer is a dict, a list of tool calls, or an HTTP status for an error.
+    """
 
     def __init__(self) -> None:
-        self.text = json.dumps(ANALYSIS)
+        self.answers = {"Evidence": [[("search_logs", {"container": "api", "text": "provider"})], EVIDENCE]}
+        self.answers |= {"Diagnosis": [DIAGNOSIS], "Plan": [PLAN]}
         self.status = "completed"
-        self.content_type = "output_text"
-        self.error_status = None
         self.requests = []
 
+    @property
+    def agents(self) -> list[str]:
+        return [agent_of(request) for request in self.requests]
+
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
-        self.requests.append(json.loads(request.content))
-        if self.error_status:
-            return httpx2.Response(self.error_status, json={"error": {"message": "secret details"}})
-        if self.content_type == "refusal":
-            content = {"type": "refusal", "refusal": "No"}
+        body = json.loads(request.content)
+        self.requests.append(body)
+        answers = self.answers[agent_of(body)]
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]  # the last one is repeated
+        if isinstance(answer, int):
+            return httpx2.Response(answer, json={"error": {"message": "secret details"}})
+        if isinstance(answer, list):
+            output = [
+                {
+                    "id": f"fc{n}",
+                    "type": "function_call",
+                    "call_id": f"c{n}",
+                    "name": name,
+                    "arguments": json.dumps(args),
+                }
+                for n, (name, args) in enumerate(answer)
+            ]
         else:
-            content = {"type": "output_text", "text": self.text, "annotations": []}
-        message = {"id": "m1", "type": "message", "role": "assistant", "status": self.status, "content": [content]}
+            text = answer if isinstance(answer, str) else json.dumps(answer)
+            content = [{"type": "output_text", "text": text, "annotations": []}]
+            output = [{"id": "m1", "type": "message", "role": "assistant", "status": self.status, "content": content}]
         return httpx2.Response(
             200,
             json={
@@ -106,8 +142,8 @@ class FakeOpenAI:
                 "created_at": 0,
                 "model": "test",
                 "status": self.status,
-                "output": [message],
-                "parallel_tool_calls": False,
+                "output": output,
+                "parallel_tool_calls": True,
                 "tool_choice": "auto",
                 "tools": [],
                 "usage": {
@@ -121,29 +157,56 @@ class FakeOpenAI:
         )
 
 
+def agent_of(request: dict) -> str:
+    return request["text"]["format"]["name"]
+
+
 class FakeAms:
     """AMS with one incident."""
 
     def __init__(self) -> None:
-        self.created_at = "2026-12-01T10:00:00Z"
         self.error_status = None
-        self.analyses = []
+        self.results = []
         self.keys = set()
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.keys.add(request.headers["X-API-Key"])
-        if self.error_status:
-            return httpx2.Response(self.error_status)
         path = request.url.path.removeprefix("/api/v1/ai/incidents")
         if path == "":
-            waiting = [] if self.analyses else [{"id": INCIDENT_ID, "created_at": self.created_at}]
+            waiting = [] if self.results else [{"id": INCIDENT_ID, "created_at": "2026-12-01T10:00:00Z"}]
             return httpx2.Response(200, json=waiting)
         if path == f"/{INCIDENT_ID}/context":
             return httpx2.Response(200, json=CONTEXT)
-        if path == f"/{INCIDENT_ID}/analyses":
-            self.analyses.append(json.loads(request.content))
-            return httpx2.Response(201, json={"id": "an1", **self.analyses[-1]})
+        if path == f"/{INCIDENT_ID}/investigation":
+            if self.error_status:
+                return httpx2.Response(self.error_status)
+            self.results.append(json.loads(request.content))
+            return httpx2.Response(201, json={"id": "an1", **self.results[-1]["analysis"]})
         return httpx2.Response(404, json={"detail": "not found"})
+
+
+class FakeTelemetry:
+    """Prometheus and Loki."""
+
+    def __init__(self) -> None:
+        self.error_status = None
+        self.requests = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        if self.error_status:
+            return httpx2.Response(self.error_status, text="parse error at char 5")
+        match request.url.path:
+            case "/api/v1/label/__name__/values":
+                data = ["http_requests", "shopsphere_payment_charge_seconds", "redis_up"]
+            case "/api/v1/query_range":
+                data = {"result": [{"metric": {"job": "api"}, "values": [[1798711200, "0.5"]]}]}
+            case "/loki/api/v1/label/service/values":
+                data = ["api", "redis"]
+            case "/loki/api/v1/query_range":
+                line = "Provider did not answer. Customer: ada@example.com"
+                data = {"result": [{"stream": {}, "values": [["1798711200000000000", line]]}]}
+        return httpx2.Response(200, json={"data": data})
 
 
 @pytest.fixture
@@ -157,15 +220,46 @@ def ams():
 
 
 @pytest.fixture
-def app(openai, ams):
-    """The real application with simulated connections."""
-    settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY=AI_KEY)
-    openai_http = httpx2.AsyncClient(transport=httpx2.MockTransport(openai))
-    ams_http = httpx2.AsyncClient(transport=httpx2.MockTransport(ams))
-    return create_app(settings, AsyncOpenAI(api_key="test", http_client=openai_http, max_retries=0), ams_http)
+def telemetry():
+    return FakeTelemetry()
 
 
 @pytest.fixture
-def client(app):
-    """Sends requests to the application. Without "with", the watcher does not run."""
-    return TestClient(app, headers={"X-API-Key": AI_KEY})
+def memory():
+    return InMemorySaver(serde=serializer())
+
+
+@pytest.fixture
+def start_app(openai, ams, telemetry, memory):
+    """Builds the real application with simulated connections. Each call is like a restart of the service."""
+
+    def start(**settings) -> TestClient:
+        settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY=AI_KEY, **settings)
+        chat_model = create_chat_model(
+            "test",
+            settings.model,
+            settings.reasoning_effort,
+            settings.max_output_tokens,
+            max_retries=0,
+            http_async_client=network(openai),
+        )
+        app = create_app(settings, chat_model, network(ams), network(telemetry), open_memory(memory))
+        return TestClient(app, headers={"X-API-Key": AI_KEY})
+
+    return start
+
+
+def network(fake) -> httpx2.AsyncClient:
+    return httpx2.AsyncClient(transport=httpx2.MockTransport(fake))
+
+
+@asynccontextmanager
+async def open_memory(memory):
+    yield memory
+
+
+@pytest.fixture
+def client(start_app):
+    """The watcher runs, but every incident is too new for it, so only the test starts investigations."""
+    with start_app(wait_seconds=10**9) as client:
+        yield client

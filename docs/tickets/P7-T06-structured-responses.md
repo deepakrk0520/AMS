@@ -44,3 +44,7 @@ uv run pytest tests/test_openai_model.py
 
 - The right form does not mean the right content. The confidence is the model's own guess, not a
   measured probability.
+
+## Later changes
+
+Phase 8 replaced the single question by three agents. Each has its own form of answer, all in `domain.py`.

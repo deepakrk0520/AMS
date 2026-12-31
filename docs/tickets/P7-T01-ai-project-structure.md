@@ -54,3 +54,8 @@ that use the same ports.
 cd ai/ams-agents
 uv run pytest
 ```
+
+## Later changes
+
+Phase 8 replaced the single question by three agents. See the current structure in the
+[README](../../ai/ams-agents/README.md).

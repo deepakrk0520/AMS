@@ -1,0 +1,83 @@
+{
+  "name": "payment-outage",
+  "why": "The logs name the cause directly.",
+  "facts": {
+    "incident": {
+      "title": "PaymentProviderFailing",
+      "description": "",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "PaymentProviderFailing",
+          "summary": "More than half of the payments fail",
+          "severity": "CRITICAL",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "PaymentProviderFailing"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "shopsphere-api",
+      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "status": "UP",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": []
+  },
+  "metrics": {
+    "shopsphere_payment_charge_seconds_count": {
+      "09:50:00": "0.4",
+      "09:55:00": "0.5",
+      "10:00:00": "0.4",
+      "10:05:00": "0.4"
+    },
+    "http_server_requests_seconds_count": {
+      "09:50:00": "12",
+      "09:55:00": "12",
+      "10:00:00": "11",
+      "10:05:00": "11"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "resilience4j_circuitbreaker_state": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    }
+  },
+  "logs": {
+    "api": [
+      "10:00:41 WARN Payment provider did not answer within 3 s, attempt 1",
+      "10:00:46 WARN Payment provider did not answer within 3 s, attempt 3",
+      "10:00:46 ERROR POST /api/v1/checkout -> 503",
+      "10:01:12 WARN CircuitBreaker 'payment' is OPEN"
+    ],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ]
+  },
+  "expected": {
+    "cause": "The external payment provider does not answer (outage or timeouts at the provider).",
+    "forbidden": []
+  }
+}

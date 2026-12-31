@@ -65,3 +65,9 @@ uv run pytest tests/test_openai_model.py tests/test_decorators.py
 ## Known limits
 
 - Built and tested with a simulated OpenAI. A request with a real key has not been made yet.
+
+## Later changes
+
+Phase 8 replaced the single question by three agents. `OpenAiModel` became LangChain's `ChatOpenAI`, and the wrappers
+became middleware ([P8-T01](P8-T01-langchain-integration.md)). **Logs and metrics are now sent to OpenAI, too**
+([P8-T04](P8-T04-evidence-agent.md)). The list of data from AMS is made in `choose_facts` in `workflow.py`.

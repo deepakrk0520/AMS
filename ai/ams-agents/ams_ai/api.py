@@ -10,7 +10,15 @@ from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from ams_ai.domain import AmsUnavailable, IncidentNotFound, ModelUnavailable, UnusableAnswer
+from ams_ai.domain import (
+    AlreadyRunning,
+    AmsUnavailable,
+    IncidentNotFound,
+    MemoryUnavailable,
+    ModelUnavailable,
+    UnusableAnswer,
+)
+from ams_ai.investigator import Investigator
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -36,15 +44,18 @@ def metrics() -> Response:
 
 
 @router.post("/api/v1/incidents/{id}/analyses", status_code=201, dependencies=[Depends(verify_key)])
-async def analyse_now(request: Request, id: uuid.UUID) -> dict[str, Any]:
-    """Analyses an incident at once, also if it has an analysis already. Takes up to a few minutes."""
-    return await request.app.state.analyzer.analyse(str(id))
+async def investigate_now(request: Request, id: uuid.UUID) -> dict[str, Any]:
+    """Investigates an incident at once, also if it has an analysis already. Takes a few minutes."""
+    investigator: Investigator = request.app.state.investigator
+    return await investigator.investigate(str(id))
 
 
 ERRORS = {
     IncidentNotFound: (status.HTTP_404_NOT_FOUND, "Incident not found"),
+    AlreadyRunning: (status.HTTP_409_CONFLICT, "This incident is being investigated right now"),
     UnusableAnswer: (status.HTTP_502_BAD_GATEWAY, "The language model gave no usable answer"),
     ModelUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The language model is not available, try again later"),
+    MemoryUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The database is not available, try again later"),
     AmsUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The AMS API is not available, try again later"),
 }
 

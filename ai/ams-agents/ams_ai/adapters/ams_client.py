@@ -2,7 +2,7 @@ from typing import Any
 
 import httpx2
 
-from ams_ai.domain import AmsUnavailable, Analysis, IncidentNotFound
+from ams_ai.domain import Action, AmsUnavailable, IncidentNotFound
 
 
 class AmsClient:
@@ -18,9 +18,9 @@ class AmsClient:
     async def context(self, incident_id: str) -> dict[str, Any]:
         return await self.request("GET", f"/ai/incidents/{incident_id}/context")
 
-    async def add_analysis(self, incident_id: str, author: str, analysis: Analysis) -> dict[str, Any]:
-        body = {"model": author, **analysis.model_dump()}
-        return await self.request("POST", f"/ai/incidents/{incident_id}/analyses", json=body)
+    async def add_result(self, incident_id: str, analysis: dict[str, Any], actions: list[Action]) -> dict[str, Any]:
+        body = {"analysis": analysis, "actions": [action.model_dump() for action in actions]}
+        return await self.request("POST", f"/ai/incidents/{incident_id}/investigation", json=body)
 
     async def request(self, method: str, path: str, **options: Any) -> Any:
         try:
