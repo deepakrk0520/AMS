@@ -51,6 +51,7 @@ class Incident(Base):
     assignee: Mapped[User | None] = relationship(lazy="joined")
     alerts: Mapped[list[Alert]] = relationship(back_populates="incident", order_by="Alert.starts_at")
     analyses: Mapped[list[Analysis]] = relationship(order_by="Analysis.id.desc()")
+    ticket: Mapped[Ticket | None] = relationship(back_populates="incident")
 
 
 class AlertStatus(StrEnum):
@@ -89,3 +90,17 @@ class Analysis(Base):
     next_steps: Mapped[list[Any]]
     # Titles of the runbooks and earlier incidents that were used (Phase 9).
     sources: Mapped[list[Any]] = mapped_column(server_default="[]")
+
+
+class Ticket(Base):
+    """The counterpart of an incident in ServiceNow (Phase 11)."""
+
+    __tablename__ = "tickets"
+
+    incident_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("incidents.id"), unique=True)
+    external_id: Mapped[str]
+    number: Mapped[str]  # what people call it, for example INC0010023
+    # What both sides last agreed on. If the state over there is different, a person has changed it.
+    state: Mapped[str]
+
+    incident: Mapped[Incident] = relationship(back_populates="ticket")

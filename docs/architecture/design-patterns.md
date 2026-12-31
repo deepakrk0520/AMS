@@ -26,6 +26,7 @@ were left out on purpose.
 | [Composition Root, Dependency Injection, Factory](#composition-root-dependency-injection-factory) | Structure | all backends |
 | [Retrieval-Augmented Generation](#retrieval-augmented-generation) | AI | `ai/ams-agents/ams_ai/knowledge` |
 | [Tools behind a protocol](#tools-behind-a-protocol-mcp) | AI | `ai/ams-agents/ams_mcp` |
+| [Integration patterns](#integration-patterns) | AMS | `ai/ams-api/ams/integrations` |
 | [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
@@ -274,6 +275,23 @@ well, but no other AI application could use it without extra work.
 
 **A trap worth naming in an interview:** an MCP server is trusted code. Its descriptions of tools go into the prompt, so a foreign server can influence the model
 even if none of its tools is ever called.
+
+## Integration patterns
+
+**Problem.** AMS must tell ServiceNow, a chat and other programs about incidents. Each of them can be slow, down or different tomorrow.
+
+**Solution.**
+
+- *Transactional Outbox*: the message is saved together with the change, and sent later.
+- *Strategy*: each system is a class with `message()` and `send()`.
+- *Anti-Corruption Layer*: only `servicenow.py` knows the numbers of ServiceNow.
+- *Retry with exponential backoff and jitter*: only for errors that can go away.
+- *Idempotency key*: a repeated message can be recognized.
+
+**Trade-offs.** Messages arrive seconds later and sometimes twice. In return, none is lost.
+
+**A trap worth naming in an interview:** a timeout does not mean that nothing has happened. The other side may have done the work, and only the answer was lost. Whoever simply repeats the request
+creates a second ticket.
 
 ## React patterns
 

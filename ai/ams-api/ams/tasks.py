@@ -11,6 +11,8 @@ from ams.config import settings
 from ams.database import SessionLocal
 from ams.events import SYSTEM, Event, publish
 from ams.incidents.models import Incident, IncidentStatus, Severity
+from ams.integrations import delivery
+from ams.integrations.models import Delivery, DeliveryStatus
 from ams.services.models import HealthCheck, Service
 from ams.services.service import check_health
 
@@ -20,11 +22,13 @@ app.conf.broker_connection_retry_on_startup = True
 app.conf.beat_schedule = {
     "check services": {"task": "ams.tasks.check_all_services", "schedule": 60, "options": {"expires": 50}},
     "remind": {"task": "ams.tasks.remind_about_open_incidents", "schedule": 60, "options": {"expires": 50}},
-    "clean up": {"task": "ams.tasks.delete_old_health_checks", "schedule": crontab(hour=3, minute=0)},
+    "send": {"task": "ams.tasks.send_messages", "schedule": 5, "options": {"expires": 5}},
+    "read tickets": {"task": "ams.tasks.read_tickets", "schedule": 30, "options": {"expires": 25}},
+    "clean up": {"task": "ams.tasks.delete_old_data", "schedule": crontab(hour=3, minute=0)},
 }
 
 REMIND_AFTER = timedelta(minutes=15)
-KEEP_HEALTH_CHECKS = timedelta(days=30)
+KEEP = timedelta(days=30)
 
 
 @app.task
@@ -59,6 +63,22 @@ def remind_about_open_incidents() -> None:
 
 
 @app.task
-def delete_old_health_checks() -> None:
+def delete_old_data() -> None:
+    before = datetime.now(UTC) - KEEP
     with SessionLocal.begin() as session:
-        session.execute(delete(HealthCheck).where(HealthCheck.created_at < datetime.now(UTC) - KEEP_HEALTH_CHECKS))
+        session.execute(delete(HealthCheck).where(HealthCheck.created_at < before))
+        session.execute(
+            delete(Delivery).where(Delivery.created_at < before, Delivery.status == DeliveryStatus.DELIVERED)
+        )
+
+
+@app.task
+def send_messages() -> None:
+    """To ServiceNow, the chat and the webhook."""
+    delivery.send_all()
+
+
+@app.task
+def read_tickets() -> None:
+    """What has changed in ServiceNow?"""
+    delivery.read_changes()

@@ -16,7 +16,7 @@ export const shopApi = {
 export const incident = {
   id: 'i1', title: 'Payments fail', description: '', severity: 'CRITICAL', status: 'OPEN',
   service: { id: 's1', name: 'shopsphere-api' }, assignee: null,
-  created_at: '2026-12-31T10:00:00Z', resolved_at: null, analyses: [],
+  created_at: '2026-12-31T10:00:00Z', resolved_at: null, analyses: [], ticket: null,
   alerts: [{
     id: 'al1', name: 'PaymentProviderFailing', summary: 'Payments are failing', severity: 'CRITICAL', status: 'FIRING',
     labels: {}, starts_at: '2026-12-31T09:59:00Z', ends_at: null,

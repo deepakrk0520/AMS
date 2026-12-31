@@ -21,6 +21,7 @@ export default function Header({ unread }) {
           <NavLink to="/services" onClick={close}>Services</NavLink>
           <NavLink to="/approvals" onClick={close}>Approvals</NavLink>
           {isAdmin && <NavLink to="/audit" onClick={close}>Audit log</NavLink>}
+          {isAdmin && <NavLink to="/integrations" onClick={close}>Integrations</NavLink>}
           <NavLink to="/notifications" onClick={close}>
             Notifications {unread > 0 && <span className="count">{unread}</span>}
           </NavLink>

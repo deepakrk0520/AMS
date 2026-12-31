@@ -6,6 +6,7 @@ from sqlalchemy import select
 from ams.audit.schemas import AuditLogOut
 from ams.database import SessionDep
 from ams.errors import get_or_fail
+from ams.events import MONITORING
 from ams.incidents import alerts, service
 from ams.incidents.models import Incident, IncidentStatus, Severity
 from ams.incidents.schemas import (
@@ -15,12 +16,14 @@ from ams.incidents.schemas import (
     IncidentDetails,
     IncidentOut,
     IncidentUpdate,
+    MonitoringEvent,
     StatusChange,
 )
 from ams.pagination import Page, Paging, paginate
-from ams.security import Operator, get_current_user, verify_alertmanager
+from ams.security import Operator, get_current_user, verify_alertmanager, verify_monitoring
 
 router = APIRouter(prefix="/incidents", tags=["Incidents"], dependencies=[Depends(get_current_user)])
+monitoring_router = APIRouter(prefix="/monitoring", tags=["Alerts"], dependencies=[Depends(verify_monitoring)])
 webhook_router = APIRouter(prefix="/alerts", tags=["Alerts"], dependencies=[Depends(verify_alertmanager)])
 
 
@@ -75,3 +78,16 @@ def receive_alerts(session: SessionDep, webhook: AlertWebhook) -> None:
     """Called by Alertmanager."""
     for alert in webhook.alerts:
         alerts.receive(session, alert)
+
+
+@monitoring_router.post("/grafana", status_code=204)
+def receive_grafana_alerts(session: SessionDep, webhook: AlertWebhook) -> None:
+    """Called by a Grafana contact point of the type "webhook". Its alerts look like those of Alertmanager."""
+    for alert in webhook.alerts:
+        alerts.receive(session, alert, MONITORING)
+
+
+@monitoring_router.post("/events", status_code=204)
+def receive_monitoring_event(session: SessionDep, event: MonitoringEvent) -> None:
+    """For all other monitoring systems, and for scripts."""
+    alerts.receive(session, event.to_alert(), MONITORING)

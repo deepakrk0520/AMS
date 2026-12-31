@@ -43,6 +43,7 @@ ams/
   security.py        tokens, roles and keys
   tasks.py           background work
   users/  services/  incidents/  actions/  notifications/  audit/  ai/
+  integrations/      ServiceNow, chat and webhook: messages are stored first and sent by the worker
 migrations/          database schema, step by step (Alembic)
 tests/
 ```

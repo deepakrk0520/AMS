@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ams.audit.models import AuditLog
 from ams.errors import Conflict, get_or_fail
-from ams.events import AI, ALERTMANAGER, SYSTEM, Event, publish
+from ams.events import AI, ALERTMANAGER, MONITORING, SYSTEM, Event, publish
 from ams.incidents.models import ACTIVE, ALLOWED_CHANGES, Analysis, Incident, IncidentStatus
 from ams.incidents.schemas import AnalysisIn, IncidentCreate, IncidentUpdate
 from ams.services.models import Service
@@ -109,7 +109,7 @@ def notes(session: Session, incident_ids: list[uuid.UUID]) -> dict[uuid.UUID, li
     query = select(AuditLog).where(
         AuditLog.entity_id.in_(incident_ids),
         AuditLog.action.in_(["incident.commented", "incident.status_changed"]),
-        AuditLog.actor.not_in([SYSTEM, ALERTMANAGER, AI]),
+        AuditLog.actor.not_in([SYSTEM, ALERTMANAGER, MONITORING, AI]),
     )
     found = defaultdict(list)
     for entry in session.scalars(query.order_by(AuditLog.id)):

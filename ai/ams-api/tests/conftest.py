@@ -22,10 +22,12 @@ else:
     )
 
 WEBHOOK_TOKEN = "test-webhook-token-0123456789-0123456789"
+MONITORING_TOKEN = "test-monitoring-token-0123456789-0123456789"
 AI_KEY = "test-ai-api-key-0123456789-0123456789"
 os.environ["AMS_JWT_SECRET"] = "test-jwt-secret-0123456789-0123456789"
 os.environ["AMS_ALERT_WEBHOOK_TOKEN"] = WEBHOOK_TOKEN
 os.environ["AMS_AI_API_KEY"] = AI_KEY
+os.environ["AMS_MONITORING_TOKEN"] = MONITORING_TOKEN
 
 # The application reads its settings when it is imported, so these imports have to come last.
 from alembic import command  # noqa: E402
@@ -101,6 +103,11 @@ def admin():
 @pytest.fixture
 def alertmanager():
     return TestClient(app, base_url="http://test/api/v1/", headers=bearer(WEBHOOK_TOKEN))
+
+
+@pytest.fixture
+def monitoring():
+    return TestClient(app, base_url="http://test/api/v1/", headers=bearer(MONITORING_TOKEN))
 
 
 @pytest.fixture

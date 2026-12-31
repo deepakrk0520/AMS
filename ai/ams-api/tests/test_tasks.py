@@ -47,5 +47,5 @@ def test_old_health_checks_are_deleted(admin):
     admin.post(path)
     make_older(HealthCheck, timedelta(days=31))
     admin.post(path)
-    tasks.delete_old_health_checks()
+    tasks.delete_old_data()
     assert admin.get(path).json()["total"] == 1

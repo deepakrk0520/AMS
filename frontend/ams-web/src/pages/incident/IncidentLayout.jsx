@@ -23,6 +23,7 @@ export default function IncidentLayout() {
       <p>
         <Badge value={incident.severity} /> <Badge value={incident.status} />{' '}
         {incident.service.name} · {incident.assignee ? `Assigned to ${incident.assignee.name}` : 'Not assigned'}
+        {incident.ticket && ` · ServiceNow ${incident.ticket.number}`}
       </p>
       <Alert>{error}</Alert>
       {isOperator && <StatusButtons incident={incident} onChanged={reload} />}

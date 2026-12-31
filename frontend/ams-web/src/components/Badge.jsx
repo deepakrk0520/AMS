@@ -1,9 +1,9 @@
 import { formatWord } from '../utils/format.js'
 
 const COLORS = {
-  CRITICAL: 'red', HIGH: 'red', DOWN: 'red', FIRING: 'red', REJECTED: 'red',
+  CRITICAL: 'red', HIGH: 'red', DOWN: 'red', FIRING: 'red', REJECTED: 'red', FAILED: 'red',
   WARNING: 'amber', MEDIUM: 'amber', OPEN: 'amber', PENDING: 'amber',
-  UP: 'green', RESOLVED: 'green', APPROVED: 'green',
+  UP: 'green', RESOLVED: 'green', APPROVED: 'green', DELIVERED: 'green',
 }
 
 /** A status, severity or risk as a small coloured label. */

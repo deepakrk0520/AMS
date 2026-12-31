@@ -63,3 +63,7 @@ The infrastructure test (P4-T08) goes the whole way with a real failure.
 
 - Two different problems of one service at the same time share an incident.
 - Without `--profile ams`, Prometheus logs that it cannot reach Alertmanager. That is harmless.
+
+## Later changes
+
+Since Phase 11, other monitoring systems can report alerts as well ([P11-T03](P11-T03-external-monitoring.md)).

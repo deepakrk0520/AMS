@@ -7,8 +7,9 @@ from ams.ai.router import router as ai_router
 from ams.audit.router import router as audit_router
 from ams.database import SessionDep
 from ams.errors import Conflict, NotFound
+from ams.incidents.router import monitoring_router, webhook_router
 from ams.incidents.router import router as incidents_router
-from ams.incidents.router import webhook_router
+from ams.integrations.router import router as integrations_router
 from ams.notifications.router import router as notifications_router
 from ams.observability import add_observability
 from ams.redis_client import redis
@@ -34,6 +35,8 @@ for router in (
     users_router,
     incidents_router,
     webhook_router,
+    monitoring_router,
+    integrations_router,
     services_router,
     actions_router,
     ai_router,

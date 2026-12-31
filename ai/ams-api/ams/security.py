@@ -74,6 +74,14 @@ def verify_alertmanager(
         raise unauthorized("Invalid token")
 
 
+def verify_monitoring(
+    credentials: Annotated[HTTPAuthorizationCredentials, Security(HTTPBearer(scheme_name="Monitoring"))],
+) -> None:
+    expected = settings.monitoring_token
+    if not expected or not secrets.compare_digest(credentials.credentials.encode(), expected.encode()):
+        raise unauthorized("Invalid token")
+
+
 def verify_ai_backend(
     key: Annotated[str, Security(APIKeyHeader(name="X-API-Key", scheme_name="AI backend"))],
 ) -> None:

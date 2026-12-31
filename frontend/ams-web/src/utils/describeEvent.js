@@ -23,6 +23,8 @@ export function describeEvent({ action, details }) {
       return `reported the alert ${details.alert}`
     case 'alert.resolved':
       return `reported the end of the alert ${details.alert}`
+    case 'integration.failed':
+      return `could not send a message to ${details.channel}: ${details.error}`
     default:
       return action
   }

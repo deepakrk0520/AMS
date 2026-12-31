@@ -52,3 +52,5 @@ and waits until both incidents have an analysis. A small container, `fake-openai
 ## Later changes
 
 Phase 8 replaced the single question by three agents. See [P8-T10](P8-T10-agent-testing.md) for the current tests.
+
+The settings of the simulated systems are now in `tests/infrastructure/fake-services.yml` ([P11-T08](P11-T08-integration-testing.md)).

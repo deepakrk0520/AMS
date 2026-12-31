@@ -1,8 +1,8 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { openAppAs } from './renderApp.jsx'
-import { action, admin, operator, pageOf, server, shopApi, timelineEntry, url, viewer } from './server.js'
+import { action, admin, incident, operator, pageOf, server, shopApi, timelineEntry, url, viewer } from './server.js'
 
 afterEach(() => vi.useRealTimers())
 
@@ -102,4 +102,31 @@ test('pages load new data by themselves', async () => {
   server.use(http.get(url('/services'), () => HttpResponse.json(pageOf({ ...shopApi, name: 'redis' }))))
   await act(() => vi.advanceTimersByTimeAsync(30_000))
   expect(await screen.findByRole('link', { name: 'redis' })).toBeVisible()
+})
+
+test('an admin sends a failed message again', async () => {
+  let status = 'FAILED'
+  const delivery = () => ({
+    id: 'd1', channel: 'chat', incident_id: 'i1', event: 'incident.opened', status, attempts: 1, error: 'HTTP 404',
+    created_at: '2026-12-31T10:00:00Z',
+  })
+  server.use(
+    http.get(url('/integrations'), () => HttpResponse.json([{ name: 'chat', pending: 0, failed: 1 }])),
+    http.get(url('/integrations/deliveries'), () => HttpResponse.json(pageOf(delivery()))),
+    http.post(url('/integrations/deliveries/d1/retry'), () => {
+      status = 'PENDING'
+      return HttpResponse.json(delivery())
+    }),
+  )
+  const user = openAppAs(admin, '/integrations')
+  expect(await screen.findByText('chat: 0 waiting, 1 failed')).toBeVisible()
+  expect(screen.getByText('HTTP 404')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  await waitForElementToBeRemoved(() => screen.queryByRole('button', { name: 'Try again' }))
+})
+
+test('an incident shows its ticket', async () => {
+  server.use(http.get(url('/incidents/i1'), () => HttpResponse.json({ ...incident, ticket: { number: 'INC0010023' } })))
+  openAppAs(viewer, '/incidents/i1')
+  expect(await screen.findByText(/ServiceNow INC0010023/)).toBeVisible()
 })

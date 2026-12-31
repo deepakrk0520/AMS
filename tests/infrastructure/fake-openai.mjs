@@ -1,4 +1,4 @@
-// Plays the agents: answers every request to the OpenAI API in the wanted form. See fake-openai.yml.
+// Plays the agents: answers every request to the OpenAI API in the wanted form. See fake-services.yml.
 import { createServer } from 'node:http'
 
 const toolCalls = [

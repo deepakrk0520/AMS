@@ -12,6 +12,8 @@ from ams.database import Base
 SYSTEM = "system"
 ALERTMANAGER = "alertmanager"
 AI = "ai"
+MONITORING = "monitoring"  # other monitoring systems than Alertmanager
+SERVICENOW = "servicenow"
 
 
 @dataclass(frozen=True)

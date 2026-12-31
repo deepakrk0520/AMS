@@ -5,6 +5,7 @@ import Approvals from './pages/Approvals.jsx'
 import AuditLog from './pages/AuditLog.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Incidents from './pages/Incidents.jsx'
+import Integrations from './pages/Integrations.jsx'
 import Login from './pages/Login.jsx'
 import NewIncident from './pages/NewIncident.jsx'
 import NotFound from './pages/NotFound.jsx'
@@ -46,6 +47,7 @@ export default function App() {
             </Route>
             <Route element={<AdminRoute />}>
               <Route path="audit" element={<AuditLog />} />
+              <Route path="integrations" element={<Integrations />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

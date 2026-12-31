@@ -19,6 +19,8 @@ def notify(session: Session, event: Event) -> None:
             tell_operators(session, incident, f"Approval needed: {event.details['title']}")
         case "incident.reminded":
             tell_operators(session, incident, f"Nobody is working on: {incident.title}")
+        case "integration.failed":
+            tell_operators(session, incident, f"Not sent to {event.details['channel']}: {incident.title}")
         case "incident.updated" if event.details.get("assignee_id"):
             tell(session, event.details["assignee_id"], incident, f"Assigned to you: {incident.title}")
 

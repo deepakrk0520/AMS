@@ -1,6 +1,6 @@
 import uuid
-from datetime import datetime
-from typing import Annotated, Any
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -94,7 +94,15 @@ class AnalysisOut(AnalysisIn):
     created_at: datetime
 
 
+class TicketOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    external_id: str
+    number: str
+
+
 class IncidentDetails(IncidentOut):
+    ticket: TicketOut | None
     alerts: list[AlertOut]
     analyses: list[AnalysisOut]
 
@@ -113,3 +121,28 @@ class WebhookAlert(BaseModel):
 
 class AlertWebhook(BaseModel):
     alerts: list[WebhookAlert]
+
+
+# --- A simple format for any other monitoring system
+
+
+class MonitoringEvent(BaseModel):
+    """`key` names the problem: a later event with the same key and the status "resolved" ends it."""
+
+    key: Text
+    status: Literal["firing", "resolved"]
+    service: Annotated[str, Field(min_length=1, max_length=100)]
+    title: Title
+    summary: str = Field("", max_length=1000)
+    severity: Literal["critical", "warning", "info"] = "warning"
+
+    def to_alert(self) -> WebhookAlert:
+        now = datetime.now(UTC)
+        return WebhookAlert(
+            status=self.status,
+            fingerprint=f"{self.service}/{self.key}",
+            labels={"alertname": self.title, "service": self.service, "severity": self.severity},
+            annotations={"summary": self.summary},
+            startsAt=now,
+            endsAt=now,
+        )

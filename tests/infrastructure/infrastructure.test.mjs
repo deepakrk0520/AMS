@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -26,7 +26,12 @@ const env = {
   AMS_AI_API_KEY: secret(),
   AMS_MCP_API_KEY: secret(),
   AMS_MCP_DB_PASSWORD: secret(),
-  OPENAI_API_KEY: 'not-needed-see-fake-openai.yml',
+  OPENAI_API_KEY: 'not-needed-see-fake-services.yml',
+  AMS_MONITORING_TOKEN: secret(),
+  AMS_SERVICENOW_URL: 'http://fake-integrations:8080', AMS_SERVICENOW_CLIENT_ID: 'ams', AMS_SERVICENOW_CLIENT_SECRET: secret(),
+  AMS_CHAT_WEBHOOK_URL: 'http://fake-integrations:8080/chat',
+  AMS_WEBHOOK_URL: 'http://fake-integrations:8080/webhook', AMS_WEBHOOK_SECRET: `whsec_${randomBytes(32).toString('base64')}`,
+  FAKE_INTEGRATIONS_PORT: '28090',
   SPRING_PROFILES_ACTIVE: 'fault-simulation',
   TRACING_SAMPLING: '1.0',
   POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
@@ -44,7 +49,7 @@ const simulator = await import('../../scripts/simulate.mjs')
 let admin, products, shopper
 
 function compose(...args) {
-  return execFileSync('docker', ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '-f', 'tests/infrastructure/fake-openai.yml',
+  return execFileSync('docker', ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '-f', 'tests/infrastructure/fake-services.yml',
     '--profile', 'app', '--profile', 'ams', '--profile', 'ai', ...args],
     { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 }
@@ -146,6 +151,31 @@ test('the AMS worker checks the health of a service', async () => {
     async () => amsSql("SELECT status FROM services WHERE name = 'rabbitmq'") === 'UP', 90)
 })
 
+test('an incident reaches ServiceNow, the chat and the webhook, and ends in ServiceNow', async () => {
+  const other = `http://localhost:${env.FAKE_INTEGRATIONS_PORT}`
+  const response = await fetch(`http://localhost:${env.AMS_API_PORT}/api/v1/monitoring/events`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.AMS_MONITORING_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: 'disk', status: 'firing', service: 'warehouse', title: 'Disk full', severity: 'critical' }),
+  })
+  assert.equal(response.status, 204)
+
+  const state = await eventually('all three have heard of it', async () => {
+    const found = await getJson(`${other}/state`)
+    return found.tickets.length === 1 && found.chat.length > 0 && found.webhooks.length > 0 && found
+  })
+  assert.equal(state.tickets[0].short_description, 'Disk full')
+  assert.match(state.chat[0], /^CRITICAL: new incident/)
+  const { body, headers } = state.webhooks[0]
+  const signature = createHmac('sha256', Buffer.from(env.AMS_WEBHOOK_SECRET.slice('whsec_'.length), 'base64'))
+    .update(`${headers['webhook-id']}.${headers['webhook-timestamp']}.${body}`).digest('base64')
+  assert.equal(headers['webhook-signature'], `v1,${signature}`)
+
+  await fetch(`${other}/resolve?id=${state.tickets[0].sys_id}`)
+  await eventually('AMS has read the change',
+    async () => amsSql("SELECT i.status FROM incidents i JOIN services s ON s.id = i.service_id WHERE s.name = 'warehouse'") === 'RESOLVED', 90)
+})
+
 test('the AMS pages open and pass API calls on', async () => {
   const web = `http://localhost:${env.AMS_WEB_PORT}`
   const page = await fetch(`${web}/incidents`)
@@ -224,7 +254,7 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
       const found = Object.values(await amsIncidents())
       return found.length === 2 && found.every((incident) => incident.analyses === 1)
     }, 120)
-    assert.equal(amsSql("SELECT count(*) FROM proposed_actions WHERE status = 'PENDING'").trim(), '2')
+    assert.equal(amsSql("SELECT count(*) FROM proposed_actions a JOIN incidents i ON i.id = a.incident_id WHERE a.status = 'PENDING' AND i.status IN ('OPEN', 'INVESTIGATING')").trim(), '2')
     // The evidence contains real values from Prometheus and Loki.
     const evidence = amsSql('SELECT string_agg(evidence::text, chr(10)) FROM analyses')
     assert.match(evidence, /metrics: .*shopsphere/)

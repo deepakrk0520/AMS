@@ -25,7 +25,7 @@ export default function AuditLog() {
       <h1>Audit log</h1>
       <Alert>{error}</Alert>
       <form className="search" onSubmit={search}>
-        <FormField label="Who (email, alertmanager, ai or system)" name="actor" defaultValue={actor} />
+        <FormField label="Who (email, alertmanager, monitoring, servicenow, ai or system)" name="actor" defaultValue={actor} />
         <button className="btn">Search</button>
       </form>
       <section className="panel">
