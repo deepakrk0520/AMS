@@ -167,6 +167,13 @@ pipeline {
             }
         }
 
+        stage('Terraform') {
+            steps {
+                // Building the image checks the code with a simulated AWS (P14-T08). Nothing is deployed.
+                sh 'docker build infrastructure/terraform'
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 // Shop backend only. Docker Compose builds the other images.

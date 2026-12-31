@@ -77,7 +77,7 @@ shopsphere/                    (this repository)
 │   ├── jenkins/                # Local CI server
 │   ├── docker/                 # Reserved
 │   ├── kubernetes/             # K8s manifests (planned)
-│   └── terraform/              # IaC for AWS (planned)
+│   └── terraform/              # IaC for AWS (not deployed)
 │
 ├── n8n/
 │   └── workflows/               # Workflow automation (planned)
@@ -98,8 +98,7 @@ shopsphere/                    (this repository)
 
 ## 6. Planned Technology Stack
 
-**Note: the backend, the frontend and Docker are in use. Python and FastAPI are in use for AMS.
-LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
+**Note: everything is in use except Kubernetes, which is planned. The Terraform code for AWS exists, but was never deployed.**
 
 **Backend**
 - Java 21
@@ -154,7 +153,7 @@ LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 | P11 | External integrations | implemented |
 | P12 | Guardrails and human approval | implemented |
 | P13 | Root cause analysis and automated remediation | implemented, off by default |
-| P14 | AWS deployment and Terraform | next, code and documents only |
+| P14 | AWS deployment and Terraform | code and documents, not deployed |
 | P15 | Production hardening and security | planned |
 | P16 | Final demo, testing and documentation | planned |
 | P17 | AI evaluation and continuous quality engineering | planned |

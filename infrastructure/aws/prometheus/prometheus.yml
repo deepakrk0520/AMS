@@ -1,0 +1,43 @@
+# Prometheus on AWS (P14-T10). The alert rules are the same as on a laptop. Database, Redis and RabbitMQ are
+# watched by CloudWatch there, so their exporters are missing here.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager.shopsphere.internal:9093"]
+
+# DNS knows the address of every container, so each one is asked, also if there are several.
+scrape_configs:
+  - job_name: shopsphere-api
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password_file: /tmp/actuator-password
+    dns_sd_configs:
+      - names: ["api.shopsphere.internal"]
+        type: A
+        port: 8080
+
+  - job_name: ams-api
+    dns_sd_configs:
+      - names: ["ams-api.shopsphere.internal"]
+        type: A
+        port: 8000
+
+  - job_name: ams-ai
+    dns_sd_configs:
+      - names: ["ams-ai.shopsphere.internal"]
+        type: A
+        port: 8001
+
+  - job_name: ams-mcp
+    dns_sd_configs:
+      - names: ["ams-mcp.shopsphere.internal"]
+        type: A
+        port: 8002

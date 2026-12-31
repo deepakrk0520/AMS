@@ -39,4 +39,4 @@ cd ai/ams-agents && uv run pytest tests/test_guardrails.py
 ## Known limits
 
 - Emojis that are joined by zero-width characters fall apart into single ones.
-- The size of a whole request is not limited in the API itself. That belongs to the gateway in Phase 14.
+- The size of a whole request is not limited in the API itself. That belongs to a web firewall such as AWS WAF, which is not part of Phase 14.

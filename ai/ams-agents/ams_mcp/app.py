@@ -4,6 +4,7 @@ import secrets
 from collections.abc import AsyncIterator, Iterable
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 
+import boto3
 import httpx2
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
@@ -15,6 +16,7 @@ from starlette.routing import Mount, Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ams_common.logs import configure_logging
+from ams_mcp.adapters.cloudwatch import CloudWatchLogs
 from ams_mcp.adapters.loki import Loki
 from ams_mcp.adapters.prometheus import Prometheus
 from ams_mcp.adapters.shop_database import PostgresShopDatabase, create_pool
@@ -74,7 +76,9 @@ def production_app() -> Starlette:
     settings = Settings()
     http = httpx2.AsyncClient(timeout=10)
     pool = create_pool(settings.database_url.get_secret_value())
-    server = create_server(
-        Prometheus(http, settings.prometheus_url), Loki(http, settings.loki_url), PostgresShopDatabase(pool)
-    )
+    if settings.cloudwatch_log_group:
+        logs = CloudWatchLogs(boto3.client("logs"), settings.cloudwatch_log_group)
+    else:
+        logs = Loki(http, settings.loki_url)
+    server = create_server(Prometheus(http, settings.prometheus_url), logs, PostgresShopDatabase(pool))
     return create_app(settings, server, [http, pool])

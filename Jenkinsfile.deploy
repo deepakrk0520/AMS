@@ -1,0 +1,157 @@
+// Brings a version to AWS (P14-T09). This job has no trigger on purpose: a push never deploys anything.
+// A person starts it, reads the plan, and confirms it.
+//
+// Needs: the stack infrastructure/terraform/bootstrap, and in Jenkins
+//   aws-deployer     (AWS access key) may only take over the role "shopsphere-deploy"
+//   shopsphere-tfvars (secret file)   infrastructure/terraform/app/production.tfvars
+
+pipeline {
+    agent any
+
+    parameters {
+        choice(name: 'ACTION', choices: ['plan', 'prepare', 'deploy', 'stop'],
+               description: '''plan: only show what a deployment would change.
+prepare: before the first deployment, and after a change of secrets_version. Creates everything without containers, then the databases and their users.
+deploy: bring this version to AWS.
+stop: end all containers, to save money.''')
+        string(name: 'AWS_ACCOUNT', description: 'The number of the AWS account')
+        string(name: 'OLD_VERSION', defaultValue: '',
+               description: 'To go back: the commit hash of an earlier deployment. Empty: this commit.')
+        booleanParam(name: 'AI', defaultValue: false, description: 'Start the agents. They cost money at OpenAI.')
+    }
+
+    options {
+        timestamps()
+        timeout(time: 2, unit: 'HOURS')
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        AWS_REGION = 'ap-south-1'
+        TF         = "terraform-${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Check') {
+            steps {
+                script {
+                    if (!(params.AWS_ACCOUNT ==~ /\d{12}/)) { error 'AWS_ACCOUNT must have 12 digits' }
+                    if (!(params.OLD_VERSION ==~ /([0-9a-f]{7,40})?/)) { error 'OLD_VERSION must be a commit hash' }
+                    env.VERSION  = params.OLD_VERSION ?: sh(returnStdout: true, script: 'git rev-parse --short=7 HEAD').trim()
+                    env.REGISTRY = "${params.AWS_ACCOUNT}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
+                }
+                // Building this image also tests the Terraform code.
+                sh 'docker build -t shopsphere-terraform infrastructure/terraform'
+            }
+        }
+
+        stage('Sign in') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'aws-deployer',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+                    // From here on, only keys that end after two hours are used.
+                    sh '''
+                        umask 077
+                        docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_REGION amazon/aws-cli:2.31.0 \
+                            sts assume-role --role-arn "arn:aws:iam::$AWS_ACCOUNT:role/shopsphere-deploy" \
+                            --role-session-name "jenkins-$BUILD_NUMBER" --duration-seconds 7200 --output json > login.json
+                        node -e 'const c = require("./login.json").Credentials
+                            console.log(`AWS_ACCESS_KEY_ID=${c.AccessKeyId}`)
+                            console.log(`AWS_SECRET_ACCESS_KEY=${c.SecretAccessKey}`)
+                            console.log(`AWS_SESSION_TOKEN=${c.SessionToken}`)' > aws.env
+                        echo "AWS_REGION=$AWS_REGION" >> aws.env
+                    '''
+                }
+            }
+        }
+
+        stage('Images') {
+            when { expression { params.ACTION == 'deploy' && !params.OLD_VERSION } }
+            steps {
+                sh '''
+                    set +x
+                    docker run --rm --env-file aws.env amazon/aws-cli:2.31.0 ecr get-login-password \
+                        | docker login --username AWS --password-stdin "$REGISTRY"
+                    set -x
+                    push() {
+                        name=$1; shift
+                        # A tag cannot be overwritten. If it exists, an earlier run has already pushed it.
+                        docker manifest inspect "$REGISTRY/shopsphere/$name:$VERSION" >/dev/null 2>&1 && return
+                        docker buildx build --platform linux/arm64 --push -t "$REGISTRY/shopsphere/$name:$VERSION" "$@"
+                    }
+                    push shopsphere-api backend/shopsphere-api
+                    push shopsphere-web frontend/shopsphere-web
+                    push ams-api        ai/ams-api
+                    push ams-web        frontend/ams-web
+                    push ams-ai         ai/ams-agents
+                    push prometheus     -f infrastructure/aws/prometheus/Dockerfile infrastructure
+                    push alertmanager   -f infrastructure/aws/alertmanager/Dockerfile infrastructure
+                '''
+            }
+        }
+
+        stage('Plan') {
+            steps {
+                withCredentials([file(credentialsId: 'shopsphere-tfvars', variable: 'TFVARS')]) {
+                    sh '''
+                        docker run -d --name "$TF" --env-file aws.env --entrypoint sleep -w /terraform/app shopsphere-terraform 7200
+                        docker cp "$TFVARS" "$TF:/terraform/app/production.tfvars"
+                        docker exec "$TF" terraform init -input=false -reconfigure -backend-config="bucket=shopsphere-terraform-$AWS_ACCOUNT"
+                        case "$ACTION" in plan|deploy) running=true ;; *) running=false ;; esac
+                        docker exec "$TF" terraform plan -input=false -no-color -out=plan -var-file=production.tfvars \
+                            -var "image_tag=$VERSION" -var "running=$running" -var "ai_enabled=$AI"
+                    '''
+                }
+            }
+        }
+
+        stage('Confirm') {
+            when { expression { params.ACTION != 'plan' } }
+            steps {
+                input message: "Read the plan above. ${params.ACTION} version ${env.VERSION} on account ${params.AWS_ACCOUNT}?", ok: 'Yes, change AWS'
+            }
+        }
+
+        stage('Apply') {
+            when { expression { params.ACTION != 'plan' } }
+            steps {
+                sh 'docker exec "$TF" terraform apply -input=false -no-color plan'
+            }
+        }
+
+        stage('Databases') {
+            when { expression { params.ACTION == 'prepare' } }
+            steps {
+                sh '''
+                    aws() { docker run --rm --env-file aws.env amazon/aws-cli:2.31.0 "$@"; }
+                    docker exec "$TF" terraform output -json database_setup > setup.json
+                    task=$(aws ecs run-task --cluster shopsphere --launch-type FARGATE \
+                        --task-definition "$(node -p "require('./setup.json').task_definition")" \
+                        --network-configuration "$(node -p "require('./setup.json').network")" \
+                        --query 'tasks[0].taskArn' --output text)
+                    aws ecs wait tasks-stopped --cluster shopsphere --tasks "$task"
+                    code=$(aws ecs describe-tasks --cluster shopsphere --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
+                    [ "$code" = 0 ] || { echo "The setup has failed. See the log group /shopsphere/database-setup"; exit 1; }
+                '''
+            }
+        }
+
+        stage('Wait') {
+            when { expression { params.ACTION == 'deploy' } }
+            steps {
+                sh '''
+                    for service in api web ams-api ams-worker ams-web prometheus alertmanager; do
+                        docker run --rm --env-file aws.env amazon/aws-cli:2.31.0 ecs wait services-stable --cluster shopsphere --services "$service"
+                    done
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker rm -f "$TF" >/dev/null 2>&1; docker logout "$REGISTRY" >/dev/null 2>&1; rm -f aws.env login.json setup.json; true'
+            cleanWs(deleteDirs: true, notFailBuild: true)
+        }
+    }
+}

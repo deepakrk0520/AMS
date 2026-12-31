@@ -14,4 +14,6 @@ class Settings(BaseSettings):
 
     prometheus_url: str = "http://localhost:9090"
     loki_url: str = "http://localhost:3100"
+    # On AWS: the beginning of the names of the log groups. If it is set, logs come from CloudWatch and not from Loki.
+    cloudwatch_log_group: str = ""
     database_url: SecretStr = SecretStr("postgresql://ams_mcp:change-me@localhost:5432/shopsphere")

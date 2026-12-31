@@ -87,6 +87,10 @@ Carries out approved actions through a small separate program, checks whether
 they have helped, and takes them back if not. Switched off by default. See the
 [workflow](../tickets/P13-T04-workflow.md).
 
+### Deployment on AWS (Code only, Phase P14)
+Terraform code for ECS, RDS, ElastiCache and Amazon MQ. Not deployed. See the
+[architecture](../tickets/P14-T01-aws-architecture.md).
+
 ## Boundaries
 
 ShopSphere and AI AMS are designed as two independently deployable systems

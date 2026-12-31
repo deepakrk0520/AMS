@@ -213,6 +213,23 @@ Phase 12 implemented. The attacks on the real model have not run yet. The reason
 
 Phase 13 implemented, and switched off by default. The reasons are in [ADR-013](../adr/ADR-013-remediation.md).
 
+## Phase 14 - AWS Deployment and Terraform
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P14-T01 | AWS Architecture Setup | `HASH14` | [P14-T01](P14-T01-aws-architecture.md) |
+| P14-T02 | VPC and Networking | `HASH14` | [P14-T02](P14-T02-networking.md) |
+| P14-T03 | ECR Container Registry | `HASH14` | [P14-T03](P14-T03-container-registry.md) |
+| P14-T04 | ECS Deployment | `HASH14` | [P14-T04](P14-T04-ecs.md) |
+| P14-T05 | RDS PostgreSQL | `HASH14` | [P14-T05](P14-T05-rds.md) |
+| P14-T06 | Redis Deployment | `HASH14` | [P14-T06](P14-T06-redis.md) |
+| P14-T07 | Secrets Manager and IAM | `HASH14` | [P14-T07](P14-T07-secrets-iam.md) |
+| P14-T08 | Terraform Infrastructure Automation | `HASH14` | [P14-T08](P14-T08-terraform.md) |
+| P14-T09 | CI/CD Deployment Pipeline | `HASH14` | [P14-T09](P14-T09-deployment-pipeline.md) |
+| P14-T10 | AWS Monitoring and Alerts | `HASH14` | [P14-T10](P14-T10-monitoring.md) |
+
+Phase 14 exists as code and documents. Nothing was created on AWS. The reasons are in [ADR-014](../adr/ADR-014-aws.md).
+
 ## Rework of Phases 1 to 6
 
 After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current

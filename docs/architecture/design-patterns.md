@@ -348,13 +348,13 @@ easier to follow.
 | Microservices for the shop | One team and one database. The modules have clear borders and could be split later. The checkout already uses a saga and events |
 | CQRS, Event Sourcing | Reading and writing need no different models here. The audit log answers "who did what" |
 | Abstract Factory, Singleton, Builder | Spring, Python modules and records already do this |
-| API Gateway | nginx passes requests on. A real gateway belongs to Phase 14 |
+| API Gateway | nginx passes requests on. On AWS, the load balancer does it |
 
 ## What is still missing for production
 
 | Gap | Planned |
 |---|---|
-| Secrets in a vault instead of `.env`; TLS; several instances | Phase 14 |
+| Secrets in a vault, TLS and several instances exist as Terraform code, but were never deployed ([P14-T01](../tickets/P14-T01-aws-architecture.md)) | when you deploy |
 | Refresh tokens and logout on the server; limits per IP address | Phase 15 |
 | Load tests, penetration tests, tuned database | Phase 15 |
 | A real payment provider with webhooks | not planned |
