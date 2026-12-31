@@ -37,6 +37,8 @@ export const env = {
   LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
 }
 
+const AMS_API = `http://localhost:${env.AMS_API_PORT}/api/v1`
+
 // The simulator reads these when it is loaded.
 process.env.API_URL = `http://localhost:${env.SERVER_PORT}`
 process.env.POSTGRES_CONTAINER = `${PROJECT}-postgres`
@@ -83,6 +85,28 @@ export async function amsIncidents() {
       'analyses', (SELECT count(*) FROM analyses a WHERE a.incident_id = i.id))), '{}')
     FROM incidents i JOIN services s ON s.id = i.service_id WHERE i.status IN ('OPEN', 'INVESTIGATING')`))
 }
+
+/** Creates an admin of AMS and returns the token. There is no API for the first admin, so that happens in the container. */
+export async function amsAdmin(email, password) {
+  compose('exec', '-T', '-e', `ADMIN_PASSWORD=${password}`, 'ams-api', 'python', '-c', `
+import os
+from ams.database import SessionLocal
+from ams.users.schemas import UserCreate
+from ams.users.service import create_user
+with SessionLocal.begin() as session:
+    create_user(session, "test", UserCreate(email="${email}", name="Admin", password=os.environ["ADMIN_PASSWORD"], role="ADMIN"))`)
+  const { access_token: token } = await getJson(`${AMS_API}/auth/login`, {
+    method: 'POST', body: new URLSearchParams({ username: email, password }),
+  })
+  return token
+}
+
+/** What a click on "Approve" does. */
+export const approve = (token, action) => getJson(`${AMS_API}/actions/${action}/decision`, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ status: 'APPROVED', comment: 'Test' }),
+})
 
 /** Starts the named services and what they need, or everything. Returns an admin of the shop, products with stock, and a customer. */
 export async function start(...services) {

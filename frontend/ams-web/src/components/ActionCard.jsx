@@ -38,7 +38,7 @@ export default function ActionCard({ action, onDecided }) {
 
       {action.status === 'BLOCKED' && <p>The rules of AMS forbid this action. Nobody can approve it here.</p>}
 
-      {action.command && <p><strong>After an approval, AMS does this itself:</strong> {action.command}</p>}
+      {action.command && action.status !== 'BLOCKED' && <p><strong>After an approval, AMS does this itself:</strong> {action.command}</p>}
       {action.remediation && (
         <p>
           Result: <Badge value={action.remediation.status} /> {action.remediation.detail}

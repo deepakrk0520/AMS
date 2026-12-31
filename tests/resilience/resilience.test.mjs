@@ -109,6 +109,14 @@ test('when the payment provider is slow and fails, nobody pays twice', { timeout
   await nothingIsLost(420)
 })
 
+test('a backup of the shop can be restored', () => {
+  const inPostgres = (command) => compose('exec', '-T', 'postgres', 'sh', '-c', command)
+  inPostgres('createdb -U shopsphere restored')
+  inPostgres('pg_dump -U shopsphere --format=custom shopsphere | pg_restore -U shopsphere --exit-on-error -d restored')
+  const count = 'SELECT (SELECT count(*) FROM orders), (SELECT count(*) FROM payments), (SELECT sum(quantity) FROM inventory)'
+  assert.equal(inPostgres(`psql -U shopsphere -Atc "${count}" restored`), inPostgres(`psql -U shopsphere -Atc "${count}" shopsphere`))
+})
+
 test('AMS catches up after its worker and its Redis were away', { timeout: 300_000 }, async () => {
   compose('kill', 'ams-worker')
   const event = (status) => fetch(`http://localhost:${env.AMS_API_PORT}/api/v1/monitoring/events`, {

@@ -1,7 +1,7 @@
 # P1-T06 - Security
 
 **Commit:** `b0ada66` - `feat: establish spring security and jwt authentication`
-(registration, user names and `/admin/test` were added in `146e578`; see the
+(registration and user names were added in `146e578`; see the
 README for the follow-up commit)
 
 ## Delivered
@@ -21,7 +21,6 @@ README for the follow-up commit)
   | POST | `/auth/register` | public, returns 201, always creates a CUSTOMER |
   | POST | `/auth/login` | public, returns token + user |
   | GET | `/auth/me` | authenticated |
-  | GET | `/admin/test` | ADMIN |
 
 - Errors use the common `ApiError` body: 400 invalid input (field names
   only, never rejected values), 401 bad credentials / missing, invalid or
@@ -51,7 +50,7 @@ curl -X POST $B/auth/register -H 'Content-Type: application/json' \
 curl -X POST $B/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"ada@example.com","password":"s3cret-pass"}'
 curl $B/auth/me -H "Authorization: Bearer <accessToken>"
-curl $B/admin/test -H "Authorization: Bearer <accessToken>"   # 403 for a customer
+curl $B/admin/customers -H "Authorization: Bearer <accessToken>"   # 403 for a customer
 ```
 
 Result when delivered: 24 tests passed; live run confirmed 201 / 409 / 401 /

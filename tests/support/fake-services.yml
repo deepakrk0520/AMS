@@ -1,5 +1,5 @@
-# Only for the infrastructure test: these containers play OpenAI, ServiceNow, a chat and the receiver of a
-# webhook. So the test needs no accounts, costs nothing, and sends nothing to anybody.
+# Only for tests and the demo (scripts/demo.mjs): these containers play OpenAI, ServiceNow, a chat and the receiver of a
+# webhook. So nothing here needs an account, costs money, or sends anything to anybody.
 services:
   fake-openai:
     image: node:24.24.0-slim
@@ -31,4 +31,4 @@ services:
 
   ams-ai:
     environment:
-      OPENAI_BASE_URL: http://fake-openai:8080/v1
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-http://fake-openai:8080/v1}

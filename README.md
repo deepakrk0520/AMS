@@ -1,163 +1,83 @@
 # ShopSphere + AI AMS
 
-## 1. Project Overview
+A web shop, and an AI system that finds out why it breaks and repairs it **after a person has agreed**.
 
-This repository is the enterprise monorepo for two related but independently
-bounded systems:
+1. The API of the shop freezes.
+2. Prometheus notices it. AMS opens an incident.
+3. Three AI agents collect evidence, name the cause and propose a repair.
+4. A person approves it.
+5. AMS restarts the API, checks the result and closes the incident.
 
-- **ShopSphere** — a production-style e-commerce application (backend + frontend).
-- **AI AMS (Application Management System)** — an AI-driven platform that will
-  observe, analyze, and (in later phases) assist in managing ShopSphere.
+See it on your own computer, with Docker and Node.js 24. It costs nothing, because the language model is a simulated one:
 
-**Status:** Phases 1 to 7 (foundation, ShopSphere backend, ShopSphere frontend,
-infrastructure and observability, the AMS backend and frontend, and the foundation of the AI backend) are implemented. See the [ticket index](docs/tickets/README.md) and the
-[API reference](docs/api/shopsphere-api.md). The AMS backend manages alerts and incidents
-([README](ai/ams-api/README.md), [API](docs/api/ams-api.md)); the
-[AI backend](ai/ams-agents/README.md) analyses the incidents with an OpenAI model.
-
-## 2. ShopSphere
-
-ShopSphere is the e-commerce application, split into a Java/Spring Boot backend
-and a React/JavaScript frontend. The backend covers the product catalogue,
-customers, inventory, cart, checkout, orders and simulated payments. The
-frontend covers the shop, cart, checkout, orders, account and administration.
-
-## 3. AI AMS
-
-AI AMS is the planned AI platform that will sit alongside ShopSphere. It is
-intended to provide multi-agent analysis, retrieval-augmented generation
-(RAG), guardrails, human-in-the-loop approval, and automated remediation
-capabilities. So far its backend exists: it turns alerts into incidents, watches
-services, and offers an API for the AI. Three AI agents
-collect evidence, look for the cause of each incident and propose actions. A person
-approves them, and AMS can then restart a container itself. This is
-[switched off by default](docs/tickets/P13-T05-remediation-tools.md).
-
-The design patterns of both systems, with reasons, alternatives and trade-offs,
-are explained in [`docs/architecture/design-patterns.md`](docs/architecture/design-patterns.md).
-
-## 4. High-Level Architecture (Planned)
-
-```
-ShopSphere Frontend (React)
-        |
-        v
-Spring Boot Backend --- REST APIs
-        |               Domain Events
-        |               Observability
-        v
-   AI AMS Platform (FastAPI, Multi-Agent, RAG, Guardrails,
-                     Human Approval, Automated Remediation)
+```bash
+node scripts/demo.mjs
 ```
 
-See [`docs/architecture/system-overview.md`](docs/architecture/system-overview.md)
-for more detail and explicit implemented-vs-planned labeling.
+## The two systems
 
-## 5. Repository Structure
+| | ShopSphere | AI AMS |
+|---|---|---|
+| Job | Sells things | Watches ShopSphere, explains failures, repairs some of them |
+| Backend | Java 21, Spring Boot 3.5 | Python, FastAPI, Celery |
+| AI | none | LangGraph, LangChain, MCP, RAG with pgvector |
+| Pages | React, JavaScript, Vite | React, JavaScript, Vite |
+| Data | PostgreSQL, Redis, RabbitMQ | PostgreSQL, Redis |
+
+ShopSphere does not know AMS and works without it. Between them are Prometheus, Loki, Tempo and Grafana.
+
+## What is worth a look
+
+| Topic | Where |
+|---|---|
+| A checkout that never charges twice | [ADR-005](docs/adr/ADR-005-checkout-saga.md), [ADR-006](docs/adr/ADR-006-transactional-outbox.md) |
+| Agents in a fixed order, instead of agents that choose freely | [ADR-008](docs/adr/ADR-008-langgraph-workflow.md) |
+| Why an attacker gains little by tricking the model | [Guardrails](docs/tickets/P12-T01-guardrails-architecture.md) |
+| How the AI may repair something without having any rights | [ADR-013](docs/adr/ADR-013-remediation.md) |
+| Tests that break the system on purpose | [Resilience](docs/tickets/P15-T04-resilience-testing.md), [load](docs/tickets/P15-T03-load-testing.md) |
+| What is missing for real customers | [Readiness review](docs/tickets/P15-T10-production-readiness.md) |
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [Running it](docs/running.md) | First start, daily work, problems and their solutions |
+| [System architecture](docs/architecture/system-architecture.md) | Diagrams, ways of data, decisions |
+| [AI AMS architecture](docs/architecture/ai-ams-architecture.md) | The agents and what surrounds them |
+| [Design patterns](docs/architecture/design-patterns.md) | Which, where, why, and what they cost |
+| [API of the shop](docs/api/shopsphere-api.md), [API of AMS](docs/api/ams-api.md) | All endpoints |
+| [Tickets](docs/tickets/README.md) | One document for each of the tickets |
+
+## The repository
 
 ```
-shopsphere/                    (this repository)
-├── backend/
-│   ├── shopsphere-api/        # Spring Boot API service
-│   ├── shopsphere-common/     # Shared backend libraries (planned)
-│   └── shopsphere-security/   # Auth/security module (planned)
-│
-├── frontend/
-│   ├── shopsphere-web/        # React/Vite web shop
-│   └── ams-web/               # React/Vite pages of AMS
-│
-├── ai/
-│   ├── ams-api/                # FastAPI service: alerts, incidents, services
-│   ├── ams-agents/             # AI backend: analyses incidents (agents planned)
-│   └── ams-common/             # Shared AI/AMS libraries (planned)
-│
-├── infrastructure/
-│   ├── prometheus/, grafana/   # Metrics, alerts and dashboards
-│   ├── loki/, alloy/, tempo/   # Logs and traces
-│   ├── jenkins/                # Local CI server
-│   ├── docker/                 # Reserved
-│   ├── kubernetes/             # K8s manifests (planned)
-│   └── terraform/              # IaC for AWS (not deployed)
-│
-├── n8n/
-│   └── workflows/               # Workflow automation (planned)
-│
-├── docs/
-│   ├── architecture/            # Architecture documentation
-│   ├── adr/                     # Architecture Decision Records
-│   └── api/                     # API reference
-│
-├── scripts/                     # simulate.mjs: shoppers and failures on demand
-├── tests/
-│   ├── infrastructure/          # Checks that all containers work together
-│   ├── load/                    # Many shoppers at once (k6)
-│   ├── resilience/              # Breaks parts while people are shopping
-│   └── support/                 # Shared helpers and simulated services
-├── docker-compose.yml           # The complete local environment
-│
-├── .gitignore
-├── .editorconfig
-└── README.md
+backend/shopsphere-api    the shop
+frontend/shopsphere-web   its pages
+frontend/ams-web          the pages of AMS
+ai/ams-api                incidents, approvals, repairs
+ai/ams-agents             the agents, and the MCP server with their tools
+infrastructure            Prometheus, Grafana, Loki, Tempo, Jenkins, Terraform
+tests                     tests of the whole system: integration, load, resilience
+scripts                   demo.mjs, and simulate.mjs for shoppers and failures
+docs                      everything written
+docker-compose.yml        the complete local system
 ```
 
-## 6. Planned Technology Stack
+Some folders of the first plan are empty: `n8n`, `infrastructure/docker`, `infrastructure/kubernetes`, `ai/ams-common`, `backend/shopsphere-common` and `backend/shopsphere-security`.
 
-**Note: everything is in use except Kubernetes, which is planned. The Terraform code for AWS exists, but was never deployed.**
+## Status
 
-**Backend**
-- Java 21
-- Spring Boot
-- Maven
+| Phase | Content | Status |
+|---|---|---|
+| 1 to 3 | Shop: foundation, backend, pages | done |
+| 4 | Infrastructure and observability | done |
+| 5, 6 | AMS: backend and pages | done |
+| 7 to 10 | AI: backend, agents, knowledge base, MCP | done, tested with a simulated model |
+| 11 | ServiceNow, chat, webhooks | done, tested with simulated partners |
+| 12, 13 | Guardrails, approval, automated repair | done, repair is off by default |
+| 14 | AWS with Terraform | code only, **never deployed** |
+| 15 | Security, load, resilience | done |
+| 16 | Demo and documentation | done |
+| 17 | AI evaluation | planned |
 
-**Frontend**
-- React
-- JavaScript
-- Vite
-
-**AI**
-- Python
-- FastAPI
-- LangGraph
-- LangChain
-
-**Infrastructure**
-- Docker
-- Kubernetes
-- Terraform
-- AWS
-
-## 7. Development Principles
-
-- **Strong module boundaries.** ShopSphere (business application) and AI AMS
-  (AI platform) are developed as clearly separated codebases within a shared
-  repository, not intermingled.
-- **Incremental, ticket-scoped delivery.** Each phase/ticket implements a
-  well-defined, reviewable slice of functionality.
-- **No speculative implementation.** Code is not written ahead of the ticket
-  that requires it — this avoids drift between documented and actual state.
-- **Documentation-first for architecture decisions.** Significant decisions
-  are captured as ADRs (see `docs/adr/`).
-- **Secrets never committed.** Environment-specific secrets are excluded via
-  `.gitignore`; only `.env.example` templates are tracked.
-
-## 8. Planned Implementation Phases
-
-| Phase | Scope | Status |
-|-------|-------|--------|
-| P1 | ShopSphere foundation | done |
-| P2 | ShopSphere Java backend business logic | implemented |
-| P3 | ShopSphere React frontend | implemented |
-| P4 | Infrastructure and observability | implemented |
-| P5 | AMS Python / FastAPI backend | implemented |
-| P6 | AMS React frontend | implemented |
-| P7 | Python AI backend foundation | implemented |
-| P8 | LangChain and LangGraph agentic AI | implemented |
-| P9 | RAG and knowledge base | implemented |
-| P10 | MCP integration | implemented |
-| P11 | External integrations | implemented |
-| P12 | Guardrails and human approval | implemented |
-| P13 | Root cause analysis and automated remediation | implemented, off by default |
-| P14 | AWS deployment and Terraform | code and documents, not deployed |
-| P15 | Production hardening and security | implemented |
-| P16 | Final demo, testing and documentation | planned |
-| P17 | AI evaluation and continuous quality engineering | planned |
+**Not proven:** no real language model has been asked so far, so nothing is known about the quality of real diagnoses.

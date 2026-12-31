@@ -1,6 +1,5 @@
 package com.shopsphere.api.auth;
 
-import java.util.Map;
 
 import jakarta.validation.Valid;
 
@@ -44,11 +43,5 @@ public class AuthController {
     @GetMapping("/auth/me")
     public UserResponse me(Authentication authentication) {
         return authService.currentUser(authentication.getName());
-    }
-
-    /** Admin-only endpoint, enforced in SecurityConfig. */
-    @GetMapping("/admin/test")
-    public Map<String, String> adminTest() {
-        return Map.of("status", "ok");
     }
 }

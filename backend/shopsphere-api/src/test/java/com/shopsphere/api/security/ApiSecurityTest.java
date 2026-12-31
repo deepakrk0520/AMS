@@ -2,6 +2,9 @@ package com.shopsphere.api.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -63,6 +66,20 @@ class ApiSecurityTest extends ApiIntegrationTest {
         return endpoints().stream().filter(endpoint -> endpoint.path().contains("/admin/"))
                 .map(endpoint -> DynamicTest.dynamicTest(endpoint.toString(),
                         () -> assertThat(endpoint.callWith(this, customer.token())).hasStatus(403)));
+    }
+
+    @Test
+    void theDocumentationNamesEveryEndpoint() throws IOException {
+        String document = withoutNames(Files.readString(Path.of("../../docs/api/shopsphere-api.md")));
+
+        assertThat(endpoints()).extracting(endpoint -> withoutNames(endpoint.path().replace("/api/v1", "")))
+                .filteredOn(path -> !document.contains("`" + path + "`") && !document.contains("`" + path + "?"))
+                .isEmpty();
+    }
+
+    /** {id} and {productId} are the same for a reader. */
+    private static String withoutNames(String text) {
+        return text.replaceAll("\\{\\w+}", "{}");
     }
 
     /** 404 and not 403: strangers do not even learn that the order exists. */

@@ -32,7 +32,7 @@ The websites got a newer nginx image for the same reason.
 
 The new stage *Image Scan* in Jenkins looks for critical holes in each build. An exception needs a reason in `.trivyignore`.
 
-**This is a repair, not a solution.** The next hole in Spring itself will not be fixed for free. The solution is Spring Boot 4.
+**This is a repair, not a solution.** The next hole in Spring itself will not be fixed for free. The project stays on Spring Boot 3.5 on purpose. That is fine for a system on one computer, but not for a shop on the internet.
 
 ## How logging out works
 

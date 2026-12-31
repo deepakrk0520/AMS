@@ -134,7 +134,7 @@ class SecurityIntegrationTest {
 
     @Test
     void customerCannotReachAdminEndpoint() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/test").header("Authorization", bearer(Role.CUSTOMER)))
+        mockMvc.perform(get("/api/v1/admin/customers").header("Authorization", bearer(Role.CUSTOMER)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.message").value("Access is denied"));
@@ -142,13 +142,13 @@ class SecurityIntegrationTest {
 
     @Test
     void adminCanReachAdminEndpoint() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/test").header("Authorization", bearer(Role.ADMIN)))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/admin/customers").header("Authorization", bearer(Role.ADMIN)))
+                .andExpect(status().isNotFound()); // allowed, but this small test loads no admin controller
     }
 
     @Test
     void adminEndpointWithoutTokenIs401() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/test")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/admin/customers")).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -141,12 +141,13 @@ test('only an admin can approve a high risk', async () => {
   expect(screen.getByRole('button', { name: 'Reject' })).toBeVisible()
 })
 
-test('a blocked action has no buttons', async () => {
-  const blocked = { ...action, status: 'BLOCKED', risk_reasons: ['Forbidden: it deletes a database or its data'] }
+test('a blocked action has no buttons, and promises nothing', async () => {
+  const blocked = { ...action, status: 'BLOCKED', command: 'Restarts the API', risk_reasons: ['Forbidden: it deletes a database or its data'] }
   server.use(http.get(url('/actions'), () => HttpResponse.json(pageOf(blocked))))
   openAppAs(admin, '/approvals?status=BLOCKED')
   expect(await screen.findByText(/Nobody can approve it here/)).toBeVisible()
   expect(screen.getByText(/it deletes a database/)).toBeInTheDocument()
+  expect(screen.queryByText(/After an approval/)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
 })
 

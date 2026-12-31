@@ -1,236 +1,66 @@
 # AI AMS Architecture
 
-**Status: architectural contract.** This document defines AI AMS as a
-separate operational intelligence platform and establishes the standards
-future AI AMS implementation tickets must follow. **No agents, RAG
-pipeline, guardrails, or FastAPI endpoints are implemented by this
-ticket** — everything below describes target architecture unless noted
-otherwise. Since Phase 5 the FastAPI backend exists: see the
-[AMS API](../api/ams-api.md). Since Phase 7 an AI backend analyses incidents:
-see its [README](../../ai/ams-agents/README.md). It is one request to a language
-model, not yet the agents described here.
+How the AI part works, on one page. The big picture is in [System architecture](system-architecture.md).
 
-## Guiding principle
+## The three agents
 
-> **ShopSphere runs the business. AI AMS operates around ShopSphere** by
-> observing, analyzing, and assisting — and, only where explicitly
-> authorized, executing operational actions.
-
-AI AMS must never become part of ShopSphere's core business logic. It does
-not process orders, manage inventory, or make business decisions. It
-manages the operational health of the systems that do. See
-[ADR-003](../adr/ADR-003-ai-ams-separation.md) for the separation decision.
-
-## Conceptual structure
-
-```
-AI AMS
- |
- +-- FastAPI API
- |
- +-- Agent Orchestrator
- |
- +-- Incident Detection Agent
- |
- +-- RCA Agent
- |
- +-- Knowledge/RAG Agent
- |
- +-- Remediation Agent
- |
- +-- Guardrails
- |
- +-- Human Approval
- |
- +-- Audit
- |
- +-- External Systems
+```mermaid
+flowchart LR
+  load --> recall --> evidence[collect evidence<br/>agent with tools] --> diagnose[diagnose<br/>agent]
+  diagnose -- not sure, once --> evidence
+  diagnose --> solutions[recall solutions] --> plan[plan<br/>agent] --> report
 ```
 
-### Component responsibilities
+| Agent | Sees | May |
+|---|---|---|
+| Evidence | The incident, the tools | Ask the tools. All of them only read |
+| Diagnosis | The incident, the numbered findings, runbooks | Name causes with a confidence |
+| Planning | The diagnosis, runbooks, the catalog of repairs | Propose. Nothing else |
 
-- **FastAPI API** — the platform's external interface: receives
-  operational events/requests, exposes status and results, and is the only
-  entry point into AI AMS from the outside.
-- **Agent Orchestrator** — coordinates the lifecycle of a diagnostic or
-  operational workflow across the specialized agents below (e.g., using
-  LangGraph); owns workflow state, not business logic.
-- **Incident Detection Agent** — identifies operational anomalies/incidents
-  from observability and event signals.
-- **RCA Agent** — investigates a detected incident and produces structured
-  root-cause reasoning.
-- **Knowledge/RAG Agent** — retrieves relevant operational knowledge to
-  ground other agents' reasoning.
-- **Remediation Agent** — proposes, and where authorized, executes
-  operational actions.
-- **Guardrails** — validates any agent-proposed action against risk policy
-  before it can proceed toward execution.
-- **Human Approval** — gate for actions guardrails classify as requiring a
-  human decision.
-- **Audit** — immutable record of what was observed, recommended,
-  approved/rejected, and executed, for accountability and rollback.
-- **External Systems** — ShopSphere (via events/APIs), observability
-  stacks, n8n, and any ticketing/notification systems AI AMS integrates
-  with.
+The order is written in Python (LangGraph). No model decides who comes next. So each investigation ends, costs a limited amount, and can be tested.
 
-## Multi-agent architecture
+**Why three and not one?** The agent that reads the texts of strangers cannot propose anything. The one that proposes never sees the raw logs.
 
-### Incident Detection Agent
+## Around the agents
 
-Responsible for identifying operational anomalies and incidents.
+| Part | Job | Ticket |
+|---|---|---|
+| Knowledge base (RAG) | Runbooks and finished incidents, found by words and by meaning | [P9-T07](../tickets/P9-T07-rag-pipeline.md) |
+| MCP server | 12 tools for metrics, logs and the state of the database | [P10-T01](../tickets/P10-T01-mcp-architecture.md) |
+| Guardrails | Cleaning the input, checking the output | [P12-T01](../tickets/P12-T01-guardrails-architecture.md) |
+| Checkpoints | A restart goes on where it stopped, and does not pay twice | [P8-T08](../tickets/P8-T08-state-and-memory.md) |
+| Budget and ledger | A limit per day, costs per incident | [P15-T09](../tickets/P15-T09-cost-monitoring.md) |
+| Evaluation | Incidents with known causes, and examiners | [P15-T06](../tickets/P15-T06-ai-response-quality.md) |
 
-Potential inputs:
-- metrics
-- logs
-- traces
-- application events
-- alerts
+## From a proposal to a repair
 
-Output: a detected incident, handed to the RCA Agent for investigation.
-
-### RCA Agent
-
-Responsible for investigating incidents.
-
-Potential evidence:
-- logs
-- metrics
-- traces
-- deployments
-- application events
-- runbooks
-- historical incidents
-- knowledge base
-
-The RCA agent should produce structured reasoning/output such as:
-
-```
-incident:                <what was detected>
-evidence:                <signals examined>
-possible causes:         <ranked hypotheses>
-confidence:              <per-hypothesis confidence>
-recommended next steps:  <diagnostic or remediation suggestions>
+```mermaid
+flowchart LR
+  proposal[Proposal of the AI] --> rules{Rules of AMS}
+  rules -- forbidden --> blocked[Blocked]
+  rules --> risk[Risk by AMS,<br/>not by the AI] --> person{Person}
+  person -- rejects --> end1[Nothing happens.<br/>The agents see the reason next time]
+  person -- approves --> known{In the catalog?}
+  known -- no --> manual[A person does it]
+  known -- yes --> run[Executor repairs] --> check{Alerts ended?}
+  check -- yes --> done[Incident closed]
+  check -- no --> back[Taken back]
 ```
 
-This structure — not a specific schema/format — is the standard; exact
-representation is defined in the implementation ticket.
+Nothing runs without a person, not even at a low risk. That was planned differently at first (low risk runs by itself). As long as nobody has measured how often a real model is right, there is no good reason to trust it.
 
-### Knowledge/RAG Agent
-
-Responsible for retrieving relevant operational knowledge to support RCA
-and remediation decisions.
-
-Potential knowledge sources:
-- runbooks
-- SOPs
-- architecture documentation
-- historical incidents
-- troubleshooting guides
-
-### Remediation Agent
-
-Responsible for proposing, and — subject to guardrails and authorization —
-executing operational actions.
-
-Examples (illustrative only, not an exhaustive or committed list):
-- restart service
-- scale service
-- clear cache
-- rollback deployment
-
-No remediation action is executed by this agent without passing through
-the guardrail and approval flow defined below.
-
-## AI safety / guardrail architecture
-
-**Principle: AI must not directly execute unrestricted operational
-actions.**
-
-Preferred flow:
+## Layers in the code of `ams-ai`
 
 ```
-AI recommendation
-      |
-      v
-Risk classification
-      |
-      v
-Guardrail validation
-      |
-      +----------------------+
-      |                      |
-   Low risk               High risk
-      |                      |
-      v                      v
-Automated action       Human approval
-      |                      |
-      +----------+-----------+
-                  |
-                  v
-              Execution
+ams_ai/domain.py          words and ports. Knows no library
+ams_ai/workflow.py        the graph. Knows only the ports
+ams_ai/agents, guardrails the agents and their rules
+ams_ai/adapters           OpenAI, AMS, MCP, PostgreSQL
+ams_ai/app.py             connects everything (Composition Root)
 ```
 
-Standards this flow must eventually satisfy:
+So the whole workflow runs in a test within milliseconds, with a simulated model and without a network. The reasons are in [ADR-007](../adr/ADR-007-ports-and-adapters-ai.md).
 
-- **Least privilege** — each agent and the remediation execution path holds
-  only the permissions required for its narrow purpose, never broad
-  ShopSphere operator/admin access.
-- **Action allowlists** — only explicitly allowlisted action types may be
-  executed automatically; anything outside the allowlist requires human
-  approval regardless of risk classification.
-- **Validation** — every proposed action is validated against current
-  system state before execution (e.g., don't roll back a deployment that
-  already rolled back).
-- **Human approval** — required for any action classified as high risk, or
-  outside the automated allowlist.
-- **Audit trail** — every recommendation, classification, approval/
-  rejection, and execution outcome is recorded immutably.
-- **Rollback capability** — actions that can be automated should have a
-  known, tested rollback/undo path.
-- **Action timeout** — actions awaiting approval or execution have a bounded
-  time window; stale actions are not executed against outdated state.
-- **Failure handling** — a failed action is surfaced (not silently
-  retried indefinitely) and recorded in the audit trail.
+## What is not proven yet
 
-None of these mechanisms are implemented by this ticket; they are
-standards for the AI safety implementation tickets.
-
-## AI AMS / ShopSphere communication
-
-AI AMS does not integrate by direct invocation. This is explicitly
-**not** the model:
-
-```
-OrderService -> directly invokes AI Agent      (NOT preferred)
-```
-
-The preferred model is event-driven:
-
-```
-ShopSphere
-    |
-    v
-Domain/Operational Event
-    |
-    v
-RabbitMQ
-    |
-    v
-AI AMS
-```
-
-Controlled, versioned REST API access is used only where an event/telemetry
-model is insufficient (e.g., an agent needs to look up current state for an
-investigation), and always through explicitly approved, narrow-scope
-endpoints — never ad hoc calls into internal ShopSphere services.
-
-**Why loose coupling matters:** ShopSphere must be able to operate,
-release, and evolve independently of AI AMS. If AI AMS is unavailable,
-degraded, or being redeployed, ShopSphere's business operations must be
-unaffected. Direct/synchronous coupling would make ShopSphere's request
-path dependent on AI AMS availability and would tie the two systems'
-release cadences together — both of which contradict the separation
-principle in [ADR-003](../adr/ADR-003-ai-ams-separation.md). Event-driven
-integration keeps AI AMS a consumer/observer of ShopSphere activity rather
-than a dependency of it (see also
-[ADR-002](../adr/ADR-002-event-driven-architecture.md)).
+**No real language model has been used.** All tests and the demo use a simulated one with prepared answers. They prove that the system around the model works. How good the diagnoses of a real model are is not known.

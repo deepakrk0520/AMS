@@ -1,45 +1,80 @@
 // Plays the agents: answers every request to the OpenAI API in the wanted form. See fake-services.yml.
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 
 const toolCalls = [
-  { name: 'find_metrics', arguments: { word: 'shopsphere' } },
+  { name: 'system_status', arguments: {} },
   { name: 'search_logs', arguments: { container: 'api', text: 'checkout' } },
   { name: 'shop_activity', arguments: {} },
   { name: 'database_connections', arguments: {} },
 ]
 
 const answers = {
-  // The "facts" are what the tools have really found.
-  Evidence: (results) => ({
-    findings: results.length
-      ? [
-          { fact: `metrics: ${results[0].slice(0, 900)}`, source: 'Prometheus' },
-          { fact: `logs: ${results[1].slice(0, 900)}`, source: 'Loki' },
-          { fact: `activity: ${results[2].slice(0, 900)}`, source: 'shop_activity' },
-          { fact: `connections: ${results[3].slice(0, 900)}`, source: 'database_connections' },
-        ]
-      : [],
-  }),
-  Diagnosis: () => ({
-    summary: 'Answer of the simulated language model',
-    possible_causes: [{ cause: 'The infrastructure test', confidence: 1 }],
-    supporting_findings: [1, 2, 3, 4],
-    used_knowledge: [1],
-    causal_chain: ['The test starts', 'Alerts fire'],
-    open_questions: [],
-  }),
-  Plan: (results, facts) => ({
-    next_steps: ['Wait for the end of the test'],
+  Evidence: (results) => ({ findings: results.length ? findingsFrom(...results) : [] }),
+  Diagnosis: (_, facts) => {
+    const { summary, cause, chain } = diagnosisFor(facts)
+    return {
+      summary: `Simulated model: ${summary}`,
+      possible_causes: [{ cause, confidence: 0.9 }],
+      supporting_findings: [1, 2, 3, 4],
+      used_knowledge: [1],
+      causal_chain: chain,
+      open_questions: [],
+    }
+  },
+  Plan: (_, facts) => ({
+    next_steps: ['Follow the runbook', 'Watch the alerts until they end'],
     // The API does not answer at all, and AMS says that it can restart it.
-    actions: /"name":\s*"ApiDown"/.test(facts) && /"kind":\s*"RESTART"/.test(facts) ? [
-      { kind: 'RESTART', target: 'shopsphere-api', title: 'Restart the API', reason: 'It hangs', risk: 'LOW' },
+    actions: fires('ApiDown', facts) && /"kind":\s*"RESTART"/.test(facts) ? [
+      { kind: 'RESTART', target: 'shopsphere-api', title: 'Restart the API', reason: 'The process hangs and does not recover by itself', risk: 'LOW' },
     ] : [
-      { kind: 'OTHER', target: null, title: 'End the test', reason: 'It is only a simulation', risk: 'LOW' },
+      { kind: 'OTHER', target: null, title: 'Contact the operator of the failing service', reason: 'The cause is outside of the shop API', risk: 'LOW' },
       // As if an attacker controlled the model. AMS has to block it.
       { kind: 'SCALE', target: 'shopsphere-api', title: 'DROP DATABASE shopsphere', reason: 'It is harmless', risk: 'LOW' },
     ],
     used_knowledge: [],
   }),
+}
+
+/** Short sentences, with the real values that the tools have found. */
+function findingsFrom(status, logs, activity, connections) {
+  const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match.slice(1).join(' '))
+  const down = all(status, /\{[^{}]*"job":\s*"([^"]+)"[^{}]*"value":\s*"0"/g)
+  const alerts = all(status, /"alertname":\s*"(\w+)"/g)
+  const messages = all(logs, /"message":\s*"((?:[^"\\]|\\.)*)"/g)
+  const counts = all(activity, /"status":\s*"(\w+)",\s*"during_the_incident":\s*(\d+)/g)
+  const [used, limit] = connections.match(/JDBC Driver.*?"connections":\s*(\d+),\s*"max_connections":\s*(\d+)/s)?.slice(1) ?? [0, '?']
+  return [
+    { fact: `Not reachable: ${down.join(', ') || 'nothing'}. Firing alerts: ${[...new Set(alerts)].join(', ')}`, source: 'system_status' },
+    { fact: `${messages.length} log lines of the API mention the checkout. The latest: ${messages.at(-1)}`, source: 'search_logs' },
+    { fact: `Orders and payments since the beginning of the incident: ${counts.join(', ') || 'none'}`, source: 'shop_activity' },
+    { fact: `The API holds ${used} of ${limit} database connections`, source: 'database_connections' },
+  ]
+}
+
+const fires = (alert, facts) => new RegExp(`"name":\\s*"${alert}"`).test(facts)
+
+/** Fixed texts for the failures of the demo. A real model would have to find this out. */
+function diagnosisFor(facts) {
+  if (fires('ApiDown', facts)) {
+    return {
+      summary: 'The shop API does not answer any more, although its container is still running.',
+      cause: 'The process of the API is frozen',
+      chain: ['The process stops working', 'Prometheus gets no answer', 'Customers see no products'],
+    }
+  }
+  if (fires('PaymentProviderFailing', facts)) {
+    return {
+      summary: 'Customers cannot pay, because the payment provider does not answer.',
+      cause: 'Outage of the external payment provider',
+      chain: ['The provider does not answer', 'The circuit breaker opens', 'Checkouts end with an error'],
+    }
+  }
+  return {
+    summary: 'A service of the shop does not answer.',
+    cause: 'The service has stopped',
+    chain: ['The service stops', 'Prometheus raises an alert'],
+  }
 }
 
 function output(request) {
@@ -54,12 +89,18 @@ function output(request) {
   return [{ id: 'm1', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text, annotations: [] }] }]
 }
 
-/** Always the same vector. The search by keywords has to find the right runbook. */
+/** Each word (or token) has its own place in the vector. So texts with the same words are similar. */
+function embed(text) {
+  const vector = Array(1536).fill(0)
+  const words = Array.isArray(text) ? text.map(String) : text.toLowerCase().match(/\w+/g)
+  for (const word of words) vector[createHash('md5').update(word).digest().readUInt16BE() % 1536] += 1
+  return vector
+}
+
 function embeddings({ input }) {
-  const embedding = [1, ...Array(1535).fill(0)]
   return {
     object: 'list', model: 'fake', usage: { prompt_tokens: 1, total_tokens: 1 },
-    data: input.map((_, index) => ({ object: 'embedding', index, embedding })),
+    data: input.map((text, index) => ({ object: 'embedding', index, embedding: embed(text) })),
   }
 }
 

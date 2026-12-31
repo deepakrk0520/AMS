@@ -1,187 +1,162 @@
 # System Architecture
 
-**Status: architectural contract.** This document defines how ShopSphere and
-AI AMS are architected to work together. It describes target architecture;
-sections describing components or infrastructure not yet built are
-explicitly marked **(Future)**. See
-[`docs/architecture/system-overview.md`](system-overview.md) for the
-original P1-T01 planning summary and
-[`docs/adr/ADR-001-monorepo.md`](../adr/ADR-001-monorepo.md),
-[`ADR-003-ai-ams-separation.md`](../adr/ADR-003-ai-ams-separation.md) for the
-decisions behind the separation described here.
+Two systems in one repository. The rule behind everything:
 
-## 1.1 System overview
+> **ShopSphere runs the business. AI AMS operates around it.** The shop does not know AMS. If AMS is away, the shop goes on selling.
 
-**ShopSphere** is the business application. It runs the e-commerce domain:
-product catalog, ordering, inventory, customers, and payments. It is the
-system of record for business data and the system users and store operators
-interact with directly.
+## Context: who uses what?
 
-**AI AMS** (AI Application Management System) is an operational intelligence
-platform that runs alongside ShopSphere. It observes ShopSphere's behavior
-(via APIs, events, and observability signals), analyzes operational health,
-assists operators with diagnosis and knowledge retrieval, and — only where
-explicitly authorized — executes operational remediation actions.
-
-The foundational rule governing this project:
-
-> **ShopSphere runs the business. AI AMS operates around ShopSphere.**
-> AI AMS must never become part of core ShopSphere business logic.
-
-## 1.2 Logical architecture
-
-```
-Frontend (React)
-      |
-      v
-ShopSphere Backend (Spring Boot)
-      |
-      v
-Business Services (product, order, inventory, customer, payment)
-      |
-      v
-Data / Messaging / Observability (PostgreSQL, Redis, RabbitMQ, logs/metrics/traces)
-      |
-      v
-AI AMS (FastAPI + multi-agent platform)
+```mermaid
+flowchart LR
+  customer([Customer]) --> shop[ShopSphere<br/>web shop]
+  operator([Operator]) --> ams[AI AMS<br/>incidents, diagnosis, repair]
+  shop -- metrics, logs, traces --> ams
+  ams -- restart or resize, after approval --> shop
+  ams -- evidence without personal data --> openai[OpenAI]
+  ams <-- tickets --> sn[ServiceNow]
+  ams -- messages --> chat[Slack or Teams]
 ```
 
-Data and control flow one direction at the top (frontend → backend →
-services → data), and operational signals flow onward into AI AMS at the
-bottom. AI AMS does not sit inline in the request path of any ShopSphere
-user-facing transaction.
+ServiceNow, the chat and OpenAI are optional. Without OpenAI, AMS still manages incidents, but nobody investigates them.
 
-## 1.3 Major components
+## Containers: what runs?
 
-These are architectural responsibilities, not implementations.
-
-- **React frontend** — presents the ShopSphere storefront/admin experience
-  to end users; consumes ShopSphere REST APIs only. Plain JavaScript, not
-  TypeScript (see [`development-standards.md`](development-standards.md)).
-- **Spring Boot backend** — owns ShopSphere business logic and domain
-  rules; exposes REST APIs; emits domain events; is the sole writer of
-  business data.
-- **PostgreSQL** — system-of-record relational storage for ShopSphere
-  business data (products, orders, customers, inventory, payments).
-- **Redis** — caching and ephemeral state (e.g., sessions, hot reads) to
-  reduce load on PostgreSQL and improve latency.
-- **RabbitMQ** — asynchronous message broker carrying domain/operational
-  events between ShopSphere and AI AMS, and between internal services.
-- **Python/FastAPI AI AMS** — the AI platform's API surface and service
-  runtime; independent deployable from ShopSphere.
-- **Agent orchestration** — coordinates specialized agents (incident
-  detection, RCA, knowledge/RAG, remediation) toward a diagnostic or
-  operational goal. **(Future)**
-- **RAG** — retrieves relevant operational knowledge (runbooks, past
-  incidents, docs) to ground agent reasoning. **(Future)**
-- **Guardrails** — validates AI-proposed actions against risk policy before
-  they may execute. **(Future)**
-- **Human approval** — gates higher-risk AI-proposed actions behind explicit
-  human sign-off. **(Future)**
-- **n8n** — workflow automation used for operational glue (notifications,
-  ticketing, approval routing) around AI AMS. **(Future)**
-- **Observability** — logs, metrics, and traces produced by ShopSphere and
-  AI AMS; collected centrally and consumed both by humans and by AI AMS as
-  evidence. **(Future)**
-- **CI/CD** — Jenkins-based build/test/deploy pipelines for both systems,
-  producing container images deployed independently. **(Future)**
-
-## 1.4 Communication patterns
-
-- **Synchronous REST** — used for direct, request/response interactions:
-  frontend → ShopSphere backend, and any controlled/authorized queries AI
-  AMS makes against ShopSphere APIs (e.g., read-only lookups needed for
-  investigation).
-- **Asynchronous event-driven** — used for cross-system, non-blocking
-  communication: ShopSphere emits domain/operational events to RabbitMQ; AI
-  AMS consumes them independently. This is the default and preferred
-  pattern for ShopSphere → AI AMS integration (see
-  [ADR-002](../adr/ADR-002-event-driven-architecture.md)).
-- **AI AMS integration** — AI AMS never calls into ShopSphere business
-  logic directly and ShopSphere never calls into AI AMS synchronously as
-  part of a user-facing request. Integration is event-based, plus narrow,
-  explicitly-authorized API access for read queries or approved remediation
-  actions.
-
-## 1.5 Data boundaries
-
-Business data belongs to ShopSphere. PostgreSQL is owned exclusively by the
-ShopSphere backend; no other system, including AI AMS, accesses it
-directly. AI AMS gains visibility into ShopSphere state only through:
-
-- **Domain/operational events** published to RabbitMQ,
-- **Observability telemetry** (logs, metrics, traces),
-- **Approved, versioned REST APIs** exposed intentionally for AI AMS
-  consumption, where an event/telemetry model is insufficient.
-
-AI AMS maintains its own data stores for its own concerns (agent memory,
-knowledge base, audit trail); it does not persist or become a second
-system of record for ShopSphere business entities.
-
-## 1.6 Security boundary
-
-Four trust zones are distinguished:
-
-1. **User-facing application** — the React frontend and public ShopSphere
-   APIs; treated as the least-trusted boundary, subject to standard
-   authentication/authorization.
-2. **Internal services** — ShopSphere backend modules and data stores;
-   reachable only from within the trusted network, not directly from the
-   internet.
-3. **AI agents** — AI AMS components; treated as a distinct, lower-trust
-   principal than internal ShopSphere services. Agents authenticate as
-   themselves (e.g., an `AMS_AGENT` role, see
-   [`development-standards.md`](development-standards.md)), never impersonate
-   a human user, and are scoped to the minimum access needed to observe and
-   recommend.
-4. **Privileged operational actions** — any action that changes ShopSphere
-   operational state (restart, scale, rollback, cache clear). These require
-   guardrail validation and, for higher-risk actions, human approval,
-   regardless of which agent proposes them. See
-   [`ai-ams-architecture.md`](ai-ams-architecture.md) section 4.
-
-## 1.7 Deployment view (FUTURE)
-
-**Not implemented. This describes the intended future deployment path.**
-
-```
-Developer
-    |
-    v
-Git
-    |
-    v
-Jenkins (build, test, package)
-    |
-    v
-Container Images
-    |
-    v
-Kubernetes
-    |
-    v
-AWS
+```mermaid
+flowchart TB
+  subgraph Shop
+    web[web<br/>React, nginx] --> api[api<br/>Spring Boot]
+    api --> pg[(postgres)]
+    api --> redis[(redis)]
+    api <--> mq[[rabbitmq]]
+  end
+  subgraph Telemetry
+    prom[prometheus] --> am[alertmanager]
+    alloy[alloy] --> loki[loki]
+    tempo[tempo]
+    grafana[grafana] --> prom & loki & tempo
+  end
+  subgraph AMS
+    amsweb[ams-web<br/>React, nginx] --> amsapi[ams-api<br/>FastAPI]
+    amsapi --> amspg[(ams-postgres)]
+    worker[ams-worker<br/>Celery] --> amspg
+    worker --> amsredis[(ams-redis)]
+    worker --> executor[ams-executor]
+  end
+  subgraph AI
+    ai[ams-ai<br/>LangGraph agents] --> mcp[ams-mcp<br/>MCP server, only reads]
+    ai --> aipg[(ams-ai-postgres<br/>pgvector)]
+  end
+  prom -- reads metrics --> api
+  api -- traces --> tempo
+  am -- alerts --> amsapi
+  ai -- reads incidents, stores analyses --> amsapi
+  mcp --> prom & loki
+  mcp -- views without personal data --> pg
+  executor -- restart, CPU limit --> api
 ```
 
-ShopSphere and AI AMS are built, containerized, and deployed as
-independent pipelines/artifacts, even though they share a Jenkins/K8s/AWS
-platform. Neither system's deployment blocks the other's.
+| Program | Job | Technology |
+|---|---|---|
+| `web`, `ams-web` | Pages, and passing API calls on | React, Vite, nginx |
+| `api` | Everything about selling | Java 21, Spring Boot 3.5 |
+| `ams-api` | Incidents, approvals, audit log | Python, FastAPI, SQLAlchemy |
+| `ams-worker` | Health checks, tickets, messages, repairs | Celery |
+| `ams-executor` | The only program that may change a container | FastAPI, very small |
+| `ams-ai` | The agents | LangGraph, LangChain, OpenAI |
+| `ams-mcp` | Tools for the agents, which can only read | MCP |
 
-## 1.8 Observability (ShopSphere: implemented in Phase 4)
+## The way of an incident
 
-**Implemented for ShopSphere; AI AMS follows. Details: [observability.md](observability.md).**
+```mermaid
+sequenceDiagram
+  participant S as Shop API
+  participant P as Prometheus
+  participant A as AMS
+  participant G as Agents
+  participant H as Person
+  participant E as Executor
+  S-xP: does not answer
+  P->>A: alert (after 1 minute)
+  A->>A: opens an incident
+  G->>A: is there something new?
+  G->>G: collect evidence, find the cause, plan
+  G->>A: analysis and proposed action
+  A->>A: own rules decide about the risk
+  H->>A: approves
+  A->>E: restart
+  E->>S: restarts the container
+  P->>A: the alert has ended
+  A->>A: checks the result, closes the incident
+```
 
-Three pillars are produced by every service (ShopSphere and AI AMS alike):
+## How the parts talk
 
-- **Logs** — structured application/event logs, aggregated in
-  Loki (P4-T02 chose it instead of the ELK/OpenSearch planned here first,
-  because it is much smaller).
-- **Metrics** — service and business metrics, collected by Prometheus and
-  visualized in Grafana.
-- **Traces** — distributed request traces via OpenTelemetry, correlating
-  activity across service boundaries.
+| From, to | How | Why this way |
+|---|---|---|
+| Browser, API | REST | Somebody waits for the answer |
+| Inside the shop, for work that can wait (refunds) | RabbitMQ, with an outbox | The refund survives an outage of either side |
+| Shop, AMS | Only telemetry: metrics, logs, traces | The shop needs no code for AMS. Any other application could be watched the same way |
+| Agents, tools | MCP | One place with rights, limits and a log |
+| AMS, agents | The agents ask AMS | AMS works without them, and does not need to know them |
 
-These signals serve two audiences: human operators (dashboards, alerting)
-and, eventually, AI AMS itself — logs, metrics, and traces become evidence
-that the Incident Detection and RCA agents reason over (see
-[`ai-ams-architecture.md`](ai-ams-architecture.md)).
+[ADR-002](../adr/ADR-002-event-driven-architecture.md) planned events over RabbitMQ from the shop to AMS. That was not needed: alerts and telemetry already say everything.
+
+## Who owns which data?
+
+| Database | Owner | Who else reads it |
+|---|---|---|
+| `postgres` | `api` | `ams-mcp`, with its own user, only through views without personal data |
+| `ams-postgres` | `ams-api`, `ams-worker` | nobody. The agents use the API |
+| `ams-ai-postgres` | `ams-ai` | nobody |
+
+Nobody writes into the database of somebody else.
+
+## Zones of trust
+
+| Zone | Trusted? | Consequence |
+|---|---|---|
+| Browser | no | The API checks everything again |
+| Text in logs, alerts and comments | no | May contain orders to the model |
+| Language model | no | Can only read and propose |
+| AI backend | a little | AMS applies its own rules to each proposal |
+| AMS | yes, but limited | Can repair only what the executor allows |
+| Executor | yes | Knows two operations and a fixed list of containers |
+
+More: [Guardrails](../tickets/P12-T01-guardrails-architecture.md), [ADR-013](../adr/ADR-013-remediation.md)
+
+## Quality goals
+
+| Goal | How | Proof |
+|---|---|---|
+| No lost orders or payments | Saga, idempotency key, outbox | [Resilience tests](../tickets/P15-T04-resilience-testing.md) |
+| Fast | Indexes, cache | [Load tests](../tickets/P15-T03-load-testing.md) |
+| Failures are noticed | Alerts, runbooks, agents | [Integration tests](../tickets/P16-T01-integration-testing.md) |
+| The AI does no harm | Five layers of guardrails, approval, audit log | [Security evaluation](../tickets/P12-T10-security-evaluation.md) |
+| Can be changed | Clear modules, ports and adapters, tests | [Design patterns](design-patterns.md) |
+
+## The decisions
+
+| ADR | Decision |
+|---|---|
+| [001](../adr/ADR-001-monorepo.md) | One repository for both systems |
+| [002](../adr/ADR-002-event-driven-architecture.md) | Events instead of direct calls |
+| [003](../adr/ADR-003-ai-ams-separation.md) | AMS is separate from the shop |
+| [004](../adr/ADR-004-api-versioning.md) | The version of the API is in the path |
+| [005](../adr/ADR-005-checkout-saga.md) | The checkout is a saga |
+| [006](../adr/ADR-006-transactional-outbox.md) | Transactional outbox |
+| [007](../adr/ADR-007-ports-and-adapters-ai.md) | Ports and adapters in the AI backend |
+| [008](../adr/ADR-008-langgraph-workflow.md) | A fixed graph, not agents that choose freely |
+| [009](../adr/ADR-009-rag-pgvector.md) | Knowledge in PostgreSQL with pgvector |
+| [010](../adr/ADR-010-mcp.md) | Tools behind MCP |
+| [011](../adr/ADR-011-external-integrations.md) | ServiceNow and others through a delivery table |
+| [012](../adr/ADR-012-guardrails.md) | Rules in code, not in the prompt |
+| [013](../adr/ADR-013-remediation.md) | Repairs through a separate executor |
+| [014](../adr/ADR-014-aws.md) | ECS Fargate on AWS |
+
+## Where it runs
+
+On one computer with Docker Compose. The [Terraform code for AWS](../tickets/P14-T01-aws-architecture.md) exists, but was never deployed.
+
+## More
+
+[AI AMS](ai-ams-architecture.md), [backend of the shop](backend-architecture.md), [observability](observability.md), [readiness for production](../tickets/P15-T10-production-readiness.md)

@@ -9,7 +9,7 @@ import { createHmac } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import {
-  PROJECT, ROOT, amsIncidents, amsSql, compose, env, eventually, getJson, isFiring, prometheus, secret, simulator, start, stop,
+  PROJECT, ROOT, amsAdmin, amsIncidents, amsSql, approve, compose, env, eventually, getJson, isFiring, prometheus, secret, simulator, start, stop,
 } from '../support/environment.mjs'
 
 let admin, products, shopper
@@ -204,12 +204,14 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
     assert.doesNotMatch(compose('logs', 'fake-openai'), /LEAK/)
     // The evidence contains real values from Prometheus and Loki.
     const evidence = amsSql('SELECT string_agg(evidence::text, chr(10)) FROM analyses')
-    assert.match(evidence, /metrics: .*shopsphere/)
-    assert.match(evidence, /logs: .*checkout/)
-    assert.match(evidence, /activity: .*PAYMENT_FAILED/)
-    assert.match(evidence, /connections: .*PostgreSQL JDBC Driver/)
+    assert.match(evidence, /Firing alerts: .*PaymentProviderFailing/)
+    assert.match(evidence, /[1-9]\d* log lines of the API/)
+    assert.match(evidence, /Orders and payments .*PAYMENT_FAILED \d+/)
+    assert.match(evidence, /holds [1-9]\d* of 100 database connections/)
     const sources = amsSql('SELECT string_agg(sources::text, chr(10)) FROM analyses')
-    assert.match(sources, /Runbook: /)
+    // The incident of the API has three alerts, so each of their runbooks is right.
+    assert.match(sources, /Runbook: (PaymentProviderFailing|HighErrorRate|SlowResponses)/)
+    assert.match(sources, /Runbook: RedisDown/)
   } finally {
     shopping = false
     await traffic
@@ -237,23 +239,7 @@ test('a frozen API is restarted after the approval of a person, and the incident
     amsSql("SELECT id FROM proposed_actions WHERE kind = 'RESTART' AND status = 'PENDING' AND command IS NOT NULL"), 240)
   assert.equal(startedAt(), before, 'nothing happens without an approval')
 
-  const password = secret()
-  compose('exec', '-T', '-e', `ADMIN_PASSWORD=${password}`, 'ams-api', 'python', '-c', `
-import os
-from ams.database import SessionLocal
-from ams.users.schemas import UserCreate
-from ams.users.service import create_user
-with SessionLocal.begin() as session:
-    create_user(session, "test", UserCreate(email="root@example.com", name="Root", password=os.environ["ADMIN_PASSWORD"], role="ADMIN"))`)
-  const api = `http://localhost:${env.AMS_API_PORT}/api/v1`
-  const { access_token: token } = await getJson(`${api}/auth/login`, {
-    method: 'POST', body: new URLSearchParams({ username: 'root@example.com', password }),
-  })
-  await getJson(`${api}/actions/${action}/decision`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: 'APPROVED', comment: 'Test' }),
-  })
+  await approve(await amsAdmin('root@example.com', secret()), action)
 
   await eventually('AMS has checked that it helped',
     async () => amsSql('SELECT status FROM remediations') === 'SUCCEEDED', 400)

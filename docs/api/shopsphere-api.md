@@ -18,6 +18,7 @@ documents linked below.
 
 | Method | Path | Access |
 |---|---|---|
+| GET | `/health` | public |
 | POST | `/auth/register` | public |
 | POST | `/auth/login` | public |
 | POST | `/auth/logout` | signed in; ends all sessions of the user |

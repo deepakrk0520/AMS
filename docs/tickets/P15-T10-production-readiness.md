@@ -21,7 +21,7 @@ The question of this review: **could real customers use this tomorrow?** The hon
 
 ## The three things I would do first
 
-1. **Update to Spring Boot 4.** A system on the internet without security updates is the largest risk in this list.
+1. **Get security updates for Spring again.** This project stays on Spring Boot 3.5 on purpose, which is fine on one computer. A shop on the internet would need paid support for 3.5, or version 4.
 2. **Restore a backup.** A backup that nobody has restored is only a hope.
 3. **Run the AI evaluation with a real model**, before somebody trusts an analysis.
 
