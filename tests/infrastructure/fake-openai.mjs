@@ -20,11 +20,13 @@ const answers = {
     summary: 'Answer of the simulated language model',
     possible_causes: [{ cause: 'The infrastructure test', confidence: 1 }],
     supporting_findings: [1, 2],
+    used_knowledge: [1],
     open_questions: [],
   }),
   Plan: () => ({
     next_steps: ['Wait for the end of the test'],
     actions: [{ title: 'End the test', reason: 'It is only a simulation', risk: 'LOW' }],
+    used_knowledge: [],
   }),
 }
 
@@ -40,11 +42,21 @@ function output(request) {
   return [{ id: 'm1', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text, annotations: [] }] }]
 }
 
+/** Always the same vector. The search by keywords has to find the right runbook. */
+function embeddings({ input }) {
+  const embedding = [1, ...Array(1535).fill(0)]
+  return {
+    object: 'list', model: 'fake', usage: { prompt_tokens: 1, total_tokens: 1 },
+    data: input.map((_, index) => ({ object: 'embedding', index, embedding })),
+  }
+}
+
 createServer(async (request, answer) => {
   let body = ''
   for await (const part of request) body += part
   answer.setHeader('Content-Type', 'application/json')
   if (request.method === 'GET') return answer.end('{}') // the health check
+  if (request.url.endsWith('/embeddings')) return answer.end(JSON.stringify(embeddings(JSON.parse(body))))
   answer.end(JSON.stringify({
     id: 'r1', object: 'response', created_at: 0, model: 'fake', status: 'completed',
     parallel_tool_calls: true, tool_choice: 'auto', tools: [],

@@ -38,3 +38,7 @@ Result when delivered: 44 tests pass, and 62 in `ai/ams-api`.
 ## Known limits
 
 - These tests say nothing about the quality of the answers. See [P8-T09](P8-T09-agent-evaluation.md).
+
+## Later changes
+
+Since Phase 9 there are 61 tests. Those of the knowledge base start a PostgreSQL with pgvector, so Docker has to run.

@@ -25,7 +25,7 @@ export const incident = {
 
 export const analysis = {
   id: 'an1', model: 'test-model', created_at: '2026-12-31T10:05:00Z', summary: 'The payment provider is down',
-  evidence: ['All payments fail since 09:58'], next_steps: ['Call the provider'],
+  evidence: ['All payments fail since 09:58'], next_steps: ['Call the provider'], sources: ['Runbook: Payments fail'],
   possible_causes: [{ cause: 'Wrong password', confidence: 0.1 }, { cause: 'Provider outage', confidence: 0.85 }],
 }
 

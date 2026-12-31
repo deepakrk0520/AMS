@@ -25,7 +25,7 @@ def test_the_request_contains_model_prompt_data_and_schema(client, openai):
     assert request["reasoning"] == {"effort": "medium"}
     assert request["max_output_tokens"] == 16_000
     assert request["store"] is False
-    assert json.dumps(prompts.load("collect_evidence_v1"))[1:-1] in json.dumps(request)
+    assert json.dumps(prompts.load("collect_evidence_v2"))[1:-1] in json.dumps(request)
     assert "PaymentProviderFailing" in json.dumps(request["input"])
     assert "Did not help" in json.dumps(request["input"])
 
@@ -53,7 +53,7 @@ def test_personal_data_is_not_sent(client, openai):
 def test_only_the_evidence_agent_has_tools(client, openai):
     client.post(URL)
     tools = [[tool["name"] for tool in request.get("tools", [])] for request in openai.requests]
-    assert tools[0] == ["find_metrics", "query_metric", "list_containers", "search_logs"]
+    assert tools[0] == ["find_metrics", "query_metric", "list_containers", "search_logs", "search_knowledge"]
     assert tools[2:] == [[], []]
 
 
@@ -66,6 +66,12 @@ def test_the_tools_ask_prometheus_and_loki(client, openai, telemetry):
     assert "0.5" in values
     assert "redis" in containers
     assert "Provider did not answer" in lines
+
+
+def test_the_evidence_agent_can_search_the_knowledge_base(client, openai):
+    openai.answers["Evidence"] = [[("search_knowledge", {"question": "Who charges cards?"})], EVIDENCE]
+    client.post(URL)
+    assert "Runbook: Payments" in tool_results(openai)[0]
 
 
 def test_a_quotation_mark_cannot_change_the_query(client, openai, telemetry):
@@ -118,7 +124,7 @@ def test_unusable_answers_are_not_stored_but_counted(client, openai, ams, proble
 
 
 def cost_of_diagnosis(client) -> float:
-    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v1"'
+    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v2"'
     lines = client.get("/metrics").text.splitlines()
     return sum(float(line.split()[-1]) for line in lines if line.startswith(prefix))
 

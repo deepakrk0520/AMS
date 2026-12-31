@@ -34,6 +34,13 @@ class IncidentContext(BaseModel):
     earlier_decisions: list[ActionOut]
 
 
+class FinishedIncident(IncidentDetails):
+    """An incident of the past, with what people did and wrote."""
+
+    notes: list[str]
+    decisions: list[ActionOut]
+
+
 class InvestigationIn(BaseModel):
     """The result of an investigation (Phase 8)."""
 
@@ -45,6 +52,22 @@ class InvestigationIn(BaseModel):
 def list_waiting(session: SessionDep):
     """Active incidents without an analysis, oldest first."""
     return service.waiting_for_analysis(session)
+
+
+@router.get("/finished", response_model=list[FinishedIncident])
+def list_finished(session: SessionDep):
+    """Experience for the knowledge base (Phase 9). Newest first, 200 at most."""
+    incidents = service.finished_incidents(session)
+    ids = [incident.id for incident in incidents]
+    notes, decisions = service.notes(session, ids), actions.decisions(session, ids, limit=1000)
+    return [
+        {
+            **IncidentDetails.model_validate(incident).model_dump(),
+            "notes": notes[incident.id],
+            "decisions": [action for action in decisions if action.incident_id == incident.id],
+        }
+        for incident in incidents
+    ]
 
 
 @router.get("/{id}/context", response_model=IncidentContext)

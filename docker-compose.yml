@@ -382,10 +382,10 @@ services:
       timeout: 5s
       retries: 5
 
-  # The memory of the agents (P8-T08). The AI backend has no access to the database of AMS.
+  # The memory of the agents (P8-T08) and the knowledge base (P9-T05). The AI backend has no access to the database of AMS.
   ams-ai-postgres:
     profiles: ["ai"]
-    image: postgres:16-alpine
+    image: pgvector/pgvector:1.0.0-pg16
     container_name: ${COMPOSE_PROJECT_NAME}-ams-ai-postgres
     restart: unless-stopped
     environment:
@@ -395,7 +395,7 @@ services:
     ports:
       - "127.0.0.1:${AMS_AI_POSTGRES_PORT:-5434}:5432"
     volumes:
-      - ams-ai-postgres-data:/var/lib/postgresql/data
+      - ams-ai-pgvector-data:/var/lib/postgresql/data
     networks:
       - shopsphere-network
     healthcheck:
@@ -517,8 +517,8 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME}-tempo-data
   ams-postgres-data:
     name: ${COMPOSE_PROJECT_NAME}-ams-postgres-data
-  ams-ai-postgres-data:
-    name: ${COMPOSE_PROJECT_NAME}-ams-ai-postgres-data
+  ams-ai-pgvector-data:
+    name: ${COMPOSE_PROJECT_NAME}-ams-ai-pgvector-data
   alertmanager-data:
     name: ${COMPOSE_PROJECT_NAME}-alertmanager-data
   api-logs:

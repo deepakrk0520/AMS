@@ -10,10 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 
-from ams_ai.adapters.memory import serializer
+from ams_ai.adapters.database import serializer
 from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.app import create_app
 from ams_ai.config import Settings
+from ams_ai.domain import Passage
 
 AI_KEY = "test-ai-api-key-0123456789-0123456789"
 INCIDENT_ID = "01a2cb32-8722-71d9-b2ee-9dae4ea676d7"
@@ -24,11 +25,13 @@ DIAGNOSIS = {
     "summary": "Payments fail because the provider does not answer",
     "possible_causes": [{"cause": "Outage at the provider", "confidence": 0.8}],
     "supporting_findings": [1],
+    "used_knowledge": [1],
     "open_questions": [],
 }
 PLAN = {
     "next_steps": ["Check the status page of the provider"],
     "actions": [{"title": "Switch to the second provider", "reason": "It still works", "risk": "MEDIUM"}],
+    "used_knowledge": [1, 2],
 }
 
 CONTEXT = {
@@ -175,6 +178,8 @@ class FakeAms:
         if path == "":
             waiting = [] if self.results else [{"id": INCIDENT_ID, "created_at": "2026-12-01T10:00:00Z"}]
             return httpx2.Response(200, json=waiting)
+        if path == "/finished":
+            return httpx2.Response(200, json=[])
         if path == f"/{INCIDENT_ID}/context":
             return httpx2.Response(200, json=CONTEXT)
         if path == f"/{INCIDENT_ID}/investigation":
@@ -209,6 +214,40 @@ class FakeTelemetry:
         return httpx2.Response(200, json={"data": data})
 
 
+def passage(title: str, text: str = "Text") -> Passage:
+    return Passage(document_id=title, title=title, section="Solutions", text=text)
+
+
+class FakeKnowledge:
+    """Implements the port KnowledgeBase. The first search is about the symptoms, the second about the cause."""
+
+    def __init__(self) -> None:
+        self.answers = [[passage("Runbook: Payments")], [passage("Runbook: Payments"), passage("Incident: Outage")]]
+        self.questions = []
+        self.fingerprint_of = {}
+        self.saved = []
+
+    async def search(self, text, limit=5):
+        self.questions.append(text)
+        return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+
+    async def fingerprints(self, kind):
+        return {id: value for id, value in self.fingerprint_of.items() if id.startswith(kind)}
+
+    async def save(self, document, fingerprint, passages):
+        self.fingerprint_of[document.id] = fingerprint
+        self.saved.append(document.id)
+
+    async def remove(self, document_ids):
+        for id in list(document_ids):
+            del self.fingerprint_of[id]
+
+
+@pytest.fixture
+def knowledge():
+    return FakeKnowledge()
+
+
 @pytest.fixture
 def openai():
     return FakeOpenAI()
@@ -230,7 +269,7 @@ def memory():
 
 
 @pytest.fixture
-def start_app(openai, ams, telemetry, memory):
+def start_app(openai, ams, telemetry, memory, knowledge):
     """Builds the real application with simulated connections. Each call is like a restart of the service."""
 
     def start(**settings) -> TestClient:
@@ -243,7 +282,7 @@ def start_app(openai, ams, telemetry, memory):
             max_retries=0,
             http_async_client=network(openai),
         )
-        app = create_app(settings, chat_model, network(ams), network(telemetry), open_memory(memory))
+        app = create_app(settings, chat_model, network(ams), network(telemetry), database(memory, knowledge))
         return TestClient(app, headers={"X-API-Key": AI_KEY})
 
     return start
@@ -254,8 +293,8 @@ def network(fake) -> httpx2.AsyncClient:
 
 
 @asynccontextmanager
-async def open_memory(memory):
-    yield memory
+async def database(memory, knowledge):
+    yield memory, knowledge
 
 
 @pytest.fixture

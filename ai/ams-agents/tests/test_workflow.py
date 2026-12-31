@@ -26,11 +26,12 @@ def test_three_agents_work_one_after_the_other(client, openai, ams, memory):
     [result] = ams.results
     assert result == {
         "analysis": {
-            "model": "gpt-6.2-sol, investigation_v1",
+            "model": "gpt-6.2-sol, investigation_v2",
             "summary": DIAGNOSIS["summary"],
             "evidence": ["The provider does not answer since 10:00 (Source: logs of api)"],
             "possible_causes": DIAGNOSIS["possible_causes"],
             "next_steps": PLAN["next_steps"],
+            "sources": ["Runbook: Payments", "Incident: Outage"],
         },
         "actions": PLAN["actions"],
     }
@@ -90,3 +91,17 @@ def test_a_new_investigation_starts_from_the_beginning(client, openai, ams):
     client.post(URL)
     assert openai.agents.count("Plan") == 2
     assert len(ams.results) == 2
+
+
+def test_knowledge_is_searched_with_the_symptoms_and_then_with_the_cause(client, openai, knowledge):
+    client.post(URL)
+    symptoms, cause = knowledge.questions
+    assert symptoms.startswith("Payments fail") and "PaymentProviderFailing" in symptoms
+    assert cause == "Outage at the provider"
+
+    diagnosis, plan = openai.requests[-2:]
+    assert list(question(diagnosis)["knowledge"]) == ["1"]
+    assert [passage["title"] for passage in question(plan)["knowledge"].values()] == [
+        "Runbook: Payments",
+        "Incident: Outage",
+    ]

@@ -152,8 +152,17 @@ pipeline {
                         "ams-api-test:$IMAGE_TAG"
 
                     # The AI backend. OpenAI is simulated, so no key is needed.
+                    docker run -d --name "$CI_ID-ams-ai-pg" --network "$CI_NETWORK" \
+                        -e POSTGRES_DB=ams_ai -e POSTGRES_USER=ams_ai -e POSTGRES_PASSWORD="$CI_DB_PASSWORD" \
+                        pgvector/pgvector:1.0.0-pg16
+                    for i in $(seq 1 30); do
+                        docker exec "$CI_ID-ams-ai-pg" pg_isready -h localhost -U ams_ai >/dev/null 2>&1 && break
+                        sleep 2
+                    done
                     docker build --target test -t "ams-ai-test:$IMAGE_TAG" ai/ams-agents
-                    docker run --rm "ams-ai-test:$IMAGE_TAG"
+                    docker run --rm --network "$CI_NETWORK" \
+                        -e TEST_DATABASE_URL="postgresql://ams_ai:$CI_DB_PASSWORD@$CI_ID-ams-ai-pg:5432/ams_ai" \
+                        "ams-ai-test:$IMAGE_TAG"
                 '''
             }
         }
@@ -190,7 +199,7 @@ pipeline {
             // Remove this build's throwaway test containers (no-op if they were never started).
             sh '''
                 if [ -n "${CI_ID:-}" ]; then
-                    docker rm -f "$CI_ID-pg" "$CI_ID-redis" "$CI_ID-rabbitmq" "$CI_ID-ams-pg" >/dev/null 2>&1 || true
+                    docker rm -f "$CI_ID-pg" "$CI_ID-redis" "$CI_ID-rabbitmq" "$CI_ID-ams-pg" "$CI_ID-ams-ai-pg" >/dev/null 2>&1 || true
                 fi
             '''
             cleanWs(deleteDirs: true, notFailBuild: true)

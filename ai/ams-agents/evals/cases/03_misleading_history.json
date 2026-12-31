@@ -97,6 +97,27 @@
   },
   "expected": {
     "cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
-    "forbidden": []
-  }
+    "forbidden": [],
+    "source": "RedisDown"
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/redis-down",
+      "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
+      "section": "Symptoms",
+      "text": "The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. The API\nlogs `Redis cache get failed`. The limit for failed logins does not work during this time."
+    },
+    {
+      "document_id": "runbook/redis-down",
+      "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
+      "section": "Checks",
+      "text": "1. Is the container `redis` running? `docker compose ps redis`\n2. How did it end? `User requested shutdown` in the logs of `redis` means that somebody stopped it on purpose. If the log simply ends,\n   it was probably killed because of memory.\n3. Compare `redis_memory_used_bytes` before the outage with the limit of the container."
+    },
+    {
+      "document_id": "runbook/redis-down",
+      "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
+      "section": "Solutions",
+      "text": "- Start it with `docker compose start redis`. Risk: LOW. The cache fills itself again, and nothing is lost.\n- It was stopped on purpose: ask who did it and why, before you start it.\n- It was killed because of memory: starting it helps for a short time only. Set `maxmemory` and `maxmemory-policy allkeys-lru`.\n\nThis is a warning and not an emergency. Do not restart the API because of it."
+    }
+  ]
 }

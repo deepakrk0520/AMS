@@ -55,3 +55,8 @@ before its decision.
 - Five cases show big problems, not small differences. Every real incident with a known cause should become a new case.
 - The judge is a model as well, and can be wrong. Read its reasons.
 - Evaluation as part of the pipeline is Phase 17.
+
+## Later changes
+
+Phase 9 added knowledge to three cases, a grader for it, and an evaluation of the search alone
+([P9-T09](P9-T09-rag-evaluation.md)).

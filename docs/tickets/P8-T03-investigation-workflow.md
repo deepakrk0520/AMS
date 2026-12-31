@@ -50,3 +50,7 @@ sum. When it is spent, investigations pause and go on the next day.
 cd ai/ams-agents
 uv run pytest tests/test_workflow.py
 ```
+
+## Later changes
+
+Phase 9 added two steps that search the knowledge base ([P9-T07](P9-T07-rag-pipeline.md)).

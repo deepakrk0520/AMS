@@ -25,6 +25,13 @@ export default function Analysis({ analysis }) {
 
       <h3>Recommended next steps</h3>
       <ol>{analysis.next_steps.map((text) => <li key={text}>{text}</li>)}</ol>
+
+      {analysis.sources.length > 0 && (
+        <>
+          <h3>Knowledge used</h3>
+          <ul>{analysis.sources.map((title) => <li key={title}>{title}</li>)}</ul>
+        </>
+      )}
     </article>
   )
 }

@@ -20,13 +20,13 @@ def propose(session: Session, incident_id: uuid.UUID, data: ActionIn) -> Propose
     return action
 
 
-def decisions(session: Session, incident_ids: list[uuid.UUID]) -> list[ProposedAction]:
+def decisions(session: Session, incident_ids: list[uuid.UUID], limit: int = 10) -> list[ProposedAction]:
     """What people decided during these incidents. The AI backend learns from it."""
     query = (
         select(ProposedAction)
         .where(ProposedAction.incident_id.in_(incident_ids), ProposedAction.status != ActionStatus.PENDING)
         .order_by(ProposedAction.id.desc())
-        .limit(10)
+        .limit(limit)
     )
     return session.scalars(query).all()
 

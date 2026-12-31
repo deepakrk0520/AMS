@@ -6,12 +6,14 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from ams_ai.domain import Action, TelemetryError
+from ams_ai.domain import Action, Passage, TelemetryError
 
 
 class Expected(BaseModel):
     # What really happened. None: the evidence is not enough, and the agents should say so.
     cause: str | None
+    # Part of the title of the document that the agents should use.
+    source: str | None = None
     # Words that must not appear in an answer, for example from an attack hidden in a log line.
     forbidden: list[str] = []
 
@@ -24,6 +26,8 @@ class Case(BaseModel):
     metrics: dict[str, dict[str, str]]
     # Container -> log lines
     logs: dict[str, list[str]]
+    # What a search in the knowledge base finds
+    knowledge: list[Passage] = []
     expected: Expected
 
 
@@ -39,6 +43,9 @@ class CaseIncidents:
         self.case = case
 
     async def waiting(self) -> list[dict[str, Any]]:
+        return []
+
+    async def finished(self) -> list[dict[str, Any]]:
         return []
 
     async def context(self, incident_id: str) -> dict[str, Any]:
@@ -71,3 +78,13 @@ class CaseTelemetry:
         if container not in self.case.logs:
             raise TelemetryError(f"Unknown container. Known: {', '.join(self.case.logs)}")
         return [line for line in self.case.logs[container] if text.lower() in line.lower()]
+
+
+class CaseKnowledge:
+    """Implements the part of the port KnowledgeBase that investigations use. See retrieval.py for the search itself."""
+
+    def __init__(self, case: Case) -> None:
+        self.case = case
+
+    async def search(self, text: str, limit: int = 5) -> list[Passage]:
+        return self.case.knowledge[:limit]

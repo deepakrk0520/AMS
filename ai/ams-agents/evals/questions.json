@@ -1,0 +1,20 @@
+[
+  {"question": "ApiDown: The API does not answer.", "expected": "runbook/api-down"},
+  {"question": "DatabaseDown: PostgreSQL cannot be reached.", "expected": "runbook/database-down"},
+  {"question": "RedisDown: Redis cannot be reached.", "expected": "runbook/redis-down"},
+  {"question": "RabbitMqDown: RabbitMQ does not answer.", "expected": "runbook/rabbitmq-down"},
+  {"question": "HighErrorRate: More than 5% of all requests fail.", "expected": "runbook/high-error-rate"},
+  {"question": "SlowResponses: 5% of all requests take longer than one second.", "expected": "runbook/slow-responses"},
+  {"question": "DatabasePoolExhausted: Requests are waiting for a database connection.", "expected": "runbook/database-pool-exhausted"},
+  {"question": "PaymentProviderFailing: Payments fail for technical reasons.", "expected": "runbook/payment-provider-failing"},
+  {"question": "EventsNotDelivered: Events such as refunds are waiting and do not reach RabbitMQ.", "expected": "runbook/events-not-delivered"},
+  {"question": "A nightly report holds a lock and blocks every other session", "expected": "runbook/database-pool-exhausted"},
+  {"question": "The disk of the database server has no space left", "expected": "runbook/database-down"},
+  {"question": "Customers cannot pay with their credit card because the bank interface times out", "expected": "runbook/payment-provider-failing"},
+  {"question": "The cache was killed because it needed too much memory", "expected": "runbook/redis-down"},
+  {"question": "The new release does not boot because a schema change went wrong", "expected": "runbook/api-down"},
+  {"question": "A buyer is still waiting for his money after cancelling", "expected": "runbook/events-not-delivered"},
+  {"question": "The message broker refuses to accept anything, it complains about resources", "expected": "runbook/rabbitmq-down"},
+  {"question": "Pages load like treacle since this morning", "expected": "runbook/slow-responses"},
+  {"question": "Many visitors get an internal server error", "expected": "runbook/high-error-rate"}
+]

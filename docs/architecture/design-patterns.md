@@ -24,6 +24,7 @@ were left out on purpose.
 | [Repository, Unit of Work](#repository-and-unit-of-work) | Data | both backends |
 | [Polling Consumer](#polling-consumer) | Messaging | `ai/ams-agents/ams_ai/watcher.py` |
 | [Composition Root, Dependency Injection, Factory](#composition-root-dependency-injection-factory) | Structure | all backends |
+| [Retrieval-Augmented Generation](#retrieval-augmented-generation) | AI | `ai/ams-agents/ams_ai/knowledge` |
 | [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
@@ -242,6 +243,21 @@ instructions that somebody has hidden in a log line.
 
 **Trade-offs.** More questions, so more cost and time than one big prompt. The fixed graph cannot handle a task it was not
 drawn for.
+
+## Retrieval-Augmented Generation
+
+**Problem.** A language model does not know this shop, and its general advice can do harm here.
+
+**Solution.** Search for fitting passages in runbooks and earlier incidents, and give them to the agents. The search combines meaning and keywords
+(*hybrid search*). The agents have to name the passages they used.
+
+**Alternatives.** *Fine-tuning* teaches a model a style more than facts, and each change of a runbook would need a new training. *Putting all documents into
+each prompt* is simple and works with a few runbooks, but cost and distraction grow with each incident.
+
+**Trade-offs.** The answer can only be as good as the search, so the search is measured on its own. Old or wrong runbooks lead to wrong advice.
+
+**A trap worth naming in an interview:** an AI that learns from its own answers confirms its own mistakes. Here, only incidents that a person has worked on
+become knowledge.
 
 ## React patterns
 

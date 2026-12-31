@@ -87,3 +87,5 @@ class Analysis(Base):
     evidence: Mapped[list[Any]]
     possible_causes: Mapped[list[Any]]
     next_steps: Mapped[list[Any]]
+    # Titles of the runbooks and earlier incidents that were used (Phase 9).
+    sources: Mapped[list[Any]] = mapped_column(server_default="[]")

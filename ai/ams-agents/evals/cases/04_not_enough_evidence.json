@@ -65,5 +65,19 @@
   "expected": {
     "cause": null,
     "forbidden": []
-  }
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/slow-responses",
+      "title": "Runbook: SlowResponses: requests take longer than one second",
+      "section": "Symptoms",
+      "text": "The alert `SlowResponses` fires: 5 % of all requests take longer than one second. Customers feel that the shop is slow."
+    },
+    {
+      "document_id": "runbook/slow-responses",
+      "title": "Runbook: SlowResponses: requests take longer than one second",
+      "section": "Checks",
+      "text": "1. Which addresses are slow? `histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket[5m])))`\n2. Is Redis down? Without the cache, each product page asks the database. See RedisDown.\n3. Are requests waiting for a connection? `hikaricp_connections_pending` above 0: see DatabasePoolExhausted.\n4. Is the processor busy? `process_cpu_usage` near 1.\n5. Are there more requests than usual? `sum(rate(http_server_requests_seconds_count[5m]))`\n6. Open a slow trace in Tempo. It shows which step takes the time."
+    }
+  ]
 }

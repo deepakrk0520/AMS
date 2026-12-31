@@ -213,6 +213,8 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
     const evidence = amsSql('SELECT string_agg(evidence::text, chr(10)) FROM analyses')
     assert.match(evidence, /metrics: .*shopsphere/)
     assert.match(evidence, /logs: .*checkout/)
+    const sources = amsSql('SELECT string_agg(sources::text, chr(10)) FROM analyses')
+    assert.match(sources, /Runbook: /)
   } finally {
     shopping = false
     await traffic

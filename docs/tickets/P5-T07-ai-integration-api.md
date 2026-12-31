@@ -60,3 +60,6 @@ The analysis itself (Phase 7 and 8), and the rules for risky actions (Phase 12).
 
 Phase 8 added `POST /ai/incidents/{id}/investigation`, which stores an analysis together with its actions, and
 `earlier_decisions` in the context ([P8-T03](P8-T03-investigation-workflow.md)).
+
+Phase 9 added `GET /ai/incidents/finished` and the field `sources` of an analysis
+([P9-T08](P9-T08-context-aware-diagnosis.md)).

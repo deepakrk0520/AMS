@@ -4,6 +4,7 @@ Incidents and Telemetry are "ports"; the classes in adapters/ implement them. Th
 model is LangChain's own BaseChatModel.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -38,11 +39,13 @@ class PossibleCause(AgentAnswer):
 
 
 class Diagnosis(AgentAnswer):
-    """The answer of the diagnosis agent. It points to findings by number, so it cannot invent new facts."""
+    """The answer of the diagnosis agent. It points to findings and passages by number, so it
+    cannot invent new ones."""
 
     summary: Text
     possible_causes: list[PossibleCause] = Field(min_length=1, max_length=5)
     supporting_findings: list[int] = Field(max_length=15)
+    used_knowledge: list[int] = Field(max_length=10)
     open_questions: list[Text] = Field(max_length=5)
 
     @property
@@ -69,6 +72,25 @@ class Plan(AgentAnswer):
 
     next_steps: list[Text] = Field(min_length=1, max_length=10)
     actions: list[Action] = Field(max_length=3)
+    used_knowledge: list[int] = Field(max_length=10)
+
+
+class Document(BaseModel):
+    """Something worth knowing, for example a runbook. The text is Markdown."""
+
+    id: str
+    kind: str
+    title: str
+    text: str
+
+
+class Passage(BaseModel):
+    """A part of a document, small enough to be found and read on its own."""
+
+    document_id: str
+    title: str
+    section: str
+    text: str
 
 
 class Incidents(Protocol):
@@ -77,6 +99,8 @@ class Incidents(Protocol):
     async def waiting(self) -> list[dict[str, Any]]: ...
 
     async def context(self, incident_id: str) -> dict[str, Any]: ...
+
+    async def finished(self) -> list[dict[str, Any]]: ...
 
     async def add_result(self, incident_id: str, analysis: dict[str, Any], actions: list[Action]) -> dict[str, Any]: ...
 
@@ -91,6 +115,24 @@ class Telemetry(Protocol):
     async def containers(self) -> list[str]: ...
 
     async def logs(self, container: str, text: str, start: datetime, end: datetime) -> list[str]: ...
+
+
+class Embeddings(Protocol):
+    """Port: turns texts into vectors. Texts with a similar meaning get similar vectors."""
+
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class KnowledgeBase(Protocol):
+    """Port: finds passages, and is kept up to date by knowledge/ingestion.py."""
+
+    async def search(self, text: str, limit: int = 5) -> list[Passage]: ...
+
+    async def fingerprints(self, kind: str) -> dict[str, str]: ...
+
+    async def save(self, document: Document, fingerprint: str, passages: list[Passage]) -> None: ...
+
+    async def remove(self, document_ids: Collection[str]) -> None: ...
 
 
 class TelemetryError(Exception):

@@ -52,3 +52,8 @@ uv run pytest tests/test_workflow.py
 - The daily budget and the number of attempts are not saved. A restart sets them back to zero.
 - If a person closes an incident while its investigation is paused, the saved state stays in the database.
 - After a long pause, the investigation goes on with the older evidence.
+
+## Later changes
+
+Searching earlier incidents by meaning came with Phase 9 ([P9-T01](P9-T01-knowledge-base.md)). The database uses an image with
+pgvector and a new volume.

@@ -1,9 +1,10 @@
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ams_ai.adapters.openai_prices import ModelName
+from ams_ai.adapters.openai_prices import EmbeddingModel, ModelName
 
 
 class Settings(BaseSettings):
@@ -29,7 +30,9 @@ class Settings(BaseSettings):
     # Where the agents look for evidence.
     prometheus_url: str = "http://localhost:9090"
     loki_url: str = "http://localhost:3100"
-    # The memory of running investigations. It contains a password.
+    embedding_model: EmbeddingModel = EmbeddingModel.SMALL
+    runbooks_path: Path = Path("runbooks")
+    # The memory of running investigations and the knowledge base. It contains a password.
     database_url: SecretStr = SecretStr("postgresql://ams_ai:change-me@localhost:5434/ams_ai")
 
     # A new incident is left alone for a moment, because more alerts often follow the first.

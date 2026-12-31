@@ -132,6 +132,22 @@ Phase 7 implemented. To start the AI backend, see its [README](../../ai/ams-agen
 
 Phase 8 implemented. The reasons are in [ADR-008](../adr/ADR-008-langgraph-workflow.md).
 
+## Phase 9 - RAG and Knowledge Base
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P9-T01 | Knowledge Base Foundation | `HASH9` | [P9-T01](P9-T01-knowledge-base.md) |
+| P9-T02 | Document Ingestion | `HASH9` | [P9-T02](P9-T02-document-ingestion.md) |
+| P9-T03 | Document Chunking and Metadata | `HASH9` | [P9-T03](P9-T03-chunking-metadata.md) |
+| P9-T04 | Embedding Generation | `HASH9` | [P9-T04](P9-T04-embeddings.md) |
+| P9-T05 | pgvector Integration | `HASH9` | [P9-T05](P9-T05-pgvector.md) |
+| P9-T06 | Semantic Search and Retrieval | `HASH9` | [P9-T06](P9-T06-semantic-search.md) |
+| P9-T07 | RAG Pipeline | `HASH9` | [P9-T07](P9-T07-rag-pipeline.md) |
+| P9-T08 | Context-Aware Incident Diagnosis | `HASH9` | [P9-T08](P9-T08-context-aware-diagnosis.md) |
+| P9-T09 | RAG Evaluation | `HASH9` | [P9-T09](P9-T09-rag-evaluation.md) |
+
+Phase 9 implemented. The reasons are in [ADR-009](../adr/ADR-009-rag-pgvector.md).
+
 ## Rework of Phases 1 to 6
 
 After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current

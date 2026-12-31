@@ -49,3 +49,7 @@ npx vitest run src/test/incidents.test.jsx -t diagnosis
 ## Out of scope
 
 The analysis itself (Phases 7 and 8), and rating an analysis.
+
+## Later changes
+
+Since Phase 9, the list "Knowledge used" shows which runbooks and earlier incidents the AI has used.

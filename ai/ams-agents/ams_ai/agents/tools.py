@@ -7,7 +7,7 @@ from typing import Any
 from langchain.tools import ToolRuntime, tool
 from langchain_core.tools import BaseTool
 
-from ams_ai.domain import Telemetry
+from ams_ai.domain import KnowledgeBase, Telemetry
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class Period:
     end: datetime
 
 
-def create_tools(telemetry: Telemetry) -> list[BaseTool]:
+def create_tools(telemetry: Telemetry, knowledge: KnowledgeBase) -> list[BaseTool]:
     # The model sees the names, the arguments and the docstrings. It does not see `runtime`.
 
     @tool
@@ -49,4 +49,9 @@ def create_tools(telemetry: Telemetry) -> list[BaseTool]:
         period = runtime.context
         return await telemetry.logs(container, text, period.start - timedelta(minutes=10), period.end)
 
-    return [find_metrics, query_metric, list_containers, search_logs]
+    @tool
+    async def search_knowledge(question: str) -> list[dict[str, str]]:
+        """Search runbooks and earlier incidents, for example "Who holds the database connections?"."""
+        return [passage.model_dump() for passage in await knowledge.search(question, limit=3)]
+
+    return [find_metrics, query_metric, list_containers, search_logs, search_knowledge]

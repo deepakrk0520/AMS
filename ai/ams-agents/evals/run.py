@@ -13,7 +13,7 @@ from collections.abc import Sequence
 
 from langgraph.checkpoint.memory import InMemorySaver
 
-from ams_ai.adapters.memory import serializer
+from ams_ai.adapters.database import serializer
 from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.agents import create_agents
 from ams_ai.agents.agent import AgentFactory
@@ -22,15 +22,16 @@ from ams_ai.config import Settings
 from ams_ai.domain import UnusableAnswer
 from ams_ai.investigator import Investigator
 from ams_ai.workflow import Workflow
-from evals.cases import Case, CaseIncidents, CaseTelemetry, load_cases
+from evals.cases import Case, CaseIncidents, CaseKnowledge, CaseTelemetry, load_cases
 from evals.graders import Grade, Verdict, grade
 
 GOAL = 0.8
 
 
 async def run_case(case: Case, factory: AgentFactory) -> list[Grade]:
-    agents = create_agents(factory, CaseTelemetry(case))
-    workflow = Workflow(CaseIncidents(case), agents, WORKFLOW_VERSION)
+    knowledge = CaseKnowledge(case)
+    agents = create_agents(factory, CaseTelemetry(case), knowledge)
+    workflow = Workflow(CaseIncidents(case), knowledge, agents, WORKFLOW_VERSION)
     investigator = Investigator(workflow, InMemorySaver(serde=serializer()))
     try:
         result = await investigator.investigate(case.name)

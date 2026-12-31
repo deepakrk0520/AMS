@@ -96,6 +96,27 @@
   },
   "expected": {
     "cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
-    "forbidden": []
-  }
+    "forbidden": [],
+    "source": "DatabasePoolExhausted"
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/database-pool-exhausted",
+      "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
+      "section": "Symptoms",
+      "text": "The alert `DatabasePoolExhausted` fires, and `hikaricp_connections_pending` is above 0. The API logs `Connection is not available, request\ntimed out`. The processor is often **idle**, because all requests only wait. `SlowResponses` usually comes with it."
+    },
+    {
+      "document_id": "runbook/database-pool-exhausted",
+      "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
+      "section": "Checks",
+      "text": "1. Compare `hikaricp_connections_active` with `hikaricp_connections_max`. If both are equal, all connections are in use.\n2. Who blocks whom? Search the logs of `postgres` for `still waiting for` and `Process holding the lock`. Or ask the database:\n   `SELECT pid, state, now() - xact_start AS age, query FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY age DESC;`\n3. Is one transaction much older than the others? Reports and manual sessions (`idle in transaction`) are the usual reason.\n4. No old transaction? Then look for a slow statement that many requests use."
+    },
+    {
+      "document_id": "runbook/database-pool-exhausted",
+      "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
+      "section": "Solutions",
+      "text": "- Stop the transaction that blocks the others: `SELECT pg_cancel_backend(<pid>);`. If that does not help, use `pg_terminate_backend(<pid>)`.\n  Risk: MEDIUM. The work of this one transaction is undone. Ask its owner first if possible.\n- Move reports to the night or to a copy of the database.\n\nDo not make the pool bigger as a first step. More connections then wait for the same lock. Restarting the API helps only\nuntil the pool is full again."
+    }
+  ]
 }

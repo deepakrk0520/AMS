@@ -84,6 +84,7 @@ class AnalysisIn(BaseModel):
     evidence: list[Text] = Field(max_length=50)
     possible_causes: list[PossibleCause] = Field(max_length=20)
     next_steps: list[Text] = Field(max_length=20)
+    sources: list[Title] = Field([], max_length=20)
 
 
 class AnalysisOut(AnalysisIn):

@@ -1,13 +1,14 @@
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ams.audit.models import AuditLog
 from ams.errors import Conflict, get_or_fail
-from ams.events import AI, Event, publish
+from ams.events import AI, ALERTMANAGER, SYSTEM, Event, publish
 from ams.incidents.models import ACTIVE, ALLOWED_CHANGES, Analysis, Incident, IncidentStatus
 from ams.incidents.schemas import AnalysisIn, IncidentCreate, IncidentUpdate
 from ams.services.models import Service
@@ -89,6 +90,33 @@ def earlier_incidents(session: Session, incident: Incident) -> list[Incident]:
         .limit(5)
     )
     return session.scalars(query).all()
+
+
+def finished_incidents(session: Session) -> list[Incident]:
+    """The latest finished incidents of all services."""
+    query = (
+        select(Incident)
+        .where(Incident.status.not_in(ACTIVE))
+        .options(selectinload(Incident.alerts), selectinload(Incident.analyses))
+        .order_by(Incident.id.desc())
+        .limit(200)
+    )
+    return session.scalars(query).all()
+
+
+def notes(session: Session, incident_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+    """What people wrote during these incidents, oldest first."""
+    query = select(AuditLog).where(
+        AuditLog.entity_id.in_(incident_ids),
+        AuditLog.action.in_(["incident.commented", "incident.status_changed"]),
+        AuditLog.actor.not_in([SYSTEM, ALERTMANAGER, AI]),
+    )
+    found = defaultdict(list)
+    for entry in session.scalars(query.order_by(AuditLog.id)):
+        text = entry.details.get("text") or entry.details.get("comment")
+        if text:
+            found[entry.entity_id].append(text)
+    return found
 
 
 def add_analysis(session: Session, id: uuid.UUID, data: AnalysisIn) -> Analysis:

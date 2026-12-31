@@ -2,12 +2,13 @@
 
 The AI backend of AMS: Python 3.15, FastAPI, LangChain, LangGraph and the OpenAI API. Three agents investigate each new
 incident: one collects evidence in Prometheus and Loki, one looks for the cause, and one plans what to do. The result
-goes to AMS, where a person approves or rejects the proposed actions.
+goes to AMS, where a person approves or rejects the proposed actions. A knowledge base with runbooks and earlier
+incidents helps them (RAG).
 
 ```
-load -> collect_evidence -> diagnose -> plan -> report
-              ^                |
-              +--- not sure ---+
+load -> recall -> collect_evidence -> diagnose -> recall_solutions -> plan -> report
+                        ^                |
+                        +--- not sure ---+
 ```
 
 ## Run
@@ -34,7 +35,7 @@ uv run --env-file ../../.env uvicorn --factory ams_ai.app:production_app --port 
 ## Test
 
 ```bash
-uv run pytest          # needs no key and costs nothing
+uv run pytest          # needs Docker, but no key, and costs nothing
 uv run ruff check .
 ```
 
@@ -48,7 +49,8 @@ uv run ruff check .
 Measures the quality of the answers with incidents whose cause is known. **This asks the real model and costs money:**
 
 ```bash
-uv run --env-file ../../.env python -m evals.run
+uv run --env-file ../../.env python -m evals.run           # the agents
+uv run --env-file ../../.env python -m evals.retrieval     # only the search, less than one cent
 ```
 
 ## Structure
@@ -62,13 +64,16 @@ ams_ai/
   agents/
     agent.py        how an agent is built
     tools.py        what the evidence agent can do
-    middleware.py   circuit breaker, daily budget, metrics
+    middleware.py   circuit breaker and daily budget
+  knowledge/        sources, cutting and updating of the knowledge base
+  metrics.py        log line and metrics for each question to OpenAI
   adapters/         the connections to OpenAI, AMS, Prometheus, Loki and PostgreSQL
   prompts/          instructions for the agents, as text
   api.py            the HTTP side
   app.py            creates and connects the parts
   config.py         settings from environment variables
   logs.py           one JSON object per log line
+runbooks/           what to do about each alert
 evals/              cases with known causes, and graders
 tests/
 ```

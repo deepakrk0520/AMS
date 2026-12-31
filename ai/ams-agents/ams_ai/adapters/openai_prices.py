@@ -22,3 +22,17 @@ def cost(model: ModelName, input_tokens: int, output_tokens: int) -> float:
     """At most this much: OpenAI charges less for input it has seen shortly before."""
     input_price, output_price = PRICES[model]
     return (input_tokens * input_price + output_tokens * output_price) / 1_000_000
+
+
+class EmbeddingModel(StrEnum):
+    """Turns text into a vector. Another model may need another number of dimensions in schema.sql."""
+
+    SMALL = "text-embedding-3-small"  # 1536 dimensions
+
+
+# US dollars per million tokens, same page and day as above.
+EMBEDDING_PRICES = {EmbeddingModel.SMALL: 0.02}
+
+
+def embedding_cost(model: EmbeddingModel, tokens: int) -> float:
+    return tokens * EMBEDDING_PRICES[model] / 1_000_000

@@ -8,9 +8,11 @@ import httpx2
 from fastapi import FastAPI
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from openai import AsyncOpenAI
 
 from ams_ai.adapters.ams_client import AmsClient
-from ams_ai.adapters.memory import postgres_memory
+from ams_ai.adapters.database import open_database
+from ams_ai.adapters.openai_embeddings import OpenAiEmbeddings
 from ams_ai.adapters.openai_model import OpenAiErrors, create_chat_model
 from ams_ai.adapters.telemetry import PrometheusAndLoki
 from ams_ai.agents import create_agents
@@ -18,13 +20,15 @@ from ams_ai.agents.agent import AgentFactory
 from ams_ai.agents.middleware import CircuitBreaker, DailyBudget
 from ams_ai.api import add_error_handlers, router
 from ams_ai.config import Settings
-from ams_ai.domain import Incidents
+from ams_ai.domain import Incidents, KnowledgeBase
 from ams_ai.investigator import Investigator
+from ams_ai.knowledge.ingestion import Ingestion
+from ams_ai.knowledge.sources import FinishedIncidents, Runbooks
 from ams_ai.logs import configure_logging
 from ams_ai.watcher import Watcher
 from ams_ai.workflow import Workflow
 
-WORKFLOW_VERSION = "investigation_v1"
+WORKFLOW_VERSION = "investigation_v2"
 
 
 def create_agent_factory(settings: Settings, chat_model: ChatOpenAI) -> AgentFactory:
@@ -45,23 +49,28 @@ def create_app(
     chat_model: ChatOpenAI,
     ams_http: httpx2.AsyncClient,
     telemetry_http: httpx2.AsyncClient,
-    open_memory: AbstractAsyncContextManager[BaseCheckpointSaver],
+    database: AbstractAsyncContextManager[tuple[BaseCheckpointSaver, KnowledgeBase]],
 ) -> FastAPI:
     """The tests call this with simulated connections."""
     incidents = create_incidents(settings, ams_http)
     telemetry = PrometheusAndLoki(telemetry_http, settings.prometheus_url, settings.loki_url)
-    agents = create_agents(create_agent_factory(settings, chat_model), telemetry)
-    workflow = Workflow(incidents, agents, author=f"{settings.model}, {WORKFLOW_VERSION}")
+    sources = [Runbooks(settings.runbooks_path), FinishedIncidents(incidents)]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with ams_http, telemetry_http, open_memory as memory:
+        async with ams_http, telemetry_http, database as (memory, knowledge):
+            agents = create_agents(create_agent_factory(settings, chat_model), telemetry, knowledge)
+            workflow = Workflow(incidents, knowledge, agents, author=f"{settings.model}, {WORKFLOW_VERSION}")
             app.state.investigator = Investigator(workflow, memory)
             watcher = Watcher(incidents, app.state.investigator, settings.wait_seconds)
+            ingestion = Ingestion(sources, knowledge, settings.embedding_model)
+
             app.state.watcher_task = asyncio.create_task(watcher.run())
+            tasks = [app.state.watcher_task, asyncio.create_task(ingestion.run_forever())]
             yield
-            app.state.watcher_task.cancel()
-            await asyncio.wait([app.state.watcher_task])
+            for task in tasks:
+                task.cancel()
+            await asyncio.wait(tasks)
 
     app = FastAPI(
         title="AI AMS - AI backend",
@@ -79,16 +88,13 @@ def production_app() -> FastAPI:
     """Uvicorn starts this one."""
     configure_logging()
     settings = Settings()
-    chat_model = create_chat_model(
-        settings.openai_api_key.get_secret_value(),
-        settings.model,
-        settings.reasoning_effort,
-        settings.max_output_tokens,
-    )
+    openai_key = settings.openai_api_key.get_secret_value()
+    chat_model = create_chat_model(openai_key, settings.model, settings.reasoning_effort, settings.max_output_tokens)
+    embeddings = OpenAiEmbeddings(AsyncOpenAI(api_key=openai_key, timeout=30), settings.embedding_model)
     return create_app(
         settings,
         chat_model,
         ams_http=httpx2.AsyncClient(timeout=10),
         telemetry_http=httpx2.AsyncClient(timeout=10),
-        open_memory=postgres_memory(settings.database_url.get_secret_value()),
+        database=open_database(settings.database_url.get_secret_value(), embeddings),
     )
