@@ -41,7 +41,8 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
  * Stateless, bearer-token security for the API.
  *
  * <p>Public: {@code GET /api/v1/health}, {@code /actuator/health/**}, {@code /actuator/info},
- * {@code POST /api/v1/auth/login}, {@code POST /api/v1/auth/register}. {@code /api/v1/admin/**} requires
+ * {@code POST /api/v1/auth/login}, {@code POST /api/v1/auth/register}, and reading the catalogue
+ * ({@code GET /api/v1/products/**}, {@code GET /api/v1/categories}). {@code /api/v1/admin/**} requires
  * {@code ROLE_ADMIN}. Everything else requires a valid JWT.
  *
  * <p>CSRF is disabled because no cookies/sessions are used: credentials are
@@ -66,6 +67,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/products/**", "/api/v1/categories").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole(Role.ADMIN.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
@@ -122,7 +124,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins.stream().filter(o -> !o.isBlank()).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

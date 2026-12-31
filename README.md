@@ -9,16 +9,16 @@ bounded systems:
 - **AI AMS (Application Management System)** — an AI-driven platform that will
   observe, analyze, and (in later phases) assist in managing ShopSphere.
 
-This ticket (P1-T01) establishes only the **repository skeleton**: directory
-structure, root documentation, and baseline tooling configuration. **No
-application code, services, or infrastructure have been implemented yet.**
+**Status:** Phase 1 (foundation) and Phase 2 (ShopSphere backend business logic)
+are implemented. See the [ticket index](docs/tickets/README.md) and the
+[API reference](docs/api/shopsphere-api.md). AI AMS has not been started.
 
 ## 2. ShopSphere
 
-ShopSphere is the planned e-commerce application, split into a Java/Spring
-Boot backend and a React/JavaScript frontend. Planned domains include
-product catalog, ordering, customer management, and inventory — none of
-which are implemented in this ticket.
+ShopSphere is the e-commerce application, split into a Java/Spring Boot backend
+and a React/JavaScript frontend. The backend covers the product catalogue,
+customers, inventory, cart, checkout, orders and simulated payments. The
+frontend has its foundation and sign-in; the shop screens follow in Phase 3.
 
 ## 3. AI AMS
 
@@ -50,12 +50,12 @@ for more detail and explicit implemented-vs-planned labeling.
 ```
 shopsphere/                    (this repository)
 ├── backend/
-│   ├── shopsphere-api/        # Spring Boot API service (planned)
+│   ├── shopsphere-api/        # Spring Boot API service
 │   ├── shopsphere-common/     # Shared backend libraries (planned)
 │   └── shopsphere-security/   # Auth/security module (planned)
 │
 ├── frontend/
-│   └── shopsphere-web/        # React/Vite web app (planned)
+│   └── shopsphere-web/        # React/Vite web app
 │
 ├── ai/
 │   ├── ams-api/                # FastAPI service (planned)
@@ -73,7 +73,7 @@ shopsphere/                    (this repository)
 ├── docs/
 │   ├── architecture/            # Architecture documentation
 │   ├── adr/                     # Architecture Decision Records
-│   └── api/                     # API documentation (planned)
+│   └── api/                     # API reference
 │
 ├── scripts/                     # Developer/ops scripts (planned)
 │
@@ -84,8 +84,8 @@ shopsphere/                    (this repository)
 
 ## 6. Planned Technology Stack
 
-**Note: technologies below are planned targets only. Nothing listed here has
-been installed or configured as part of this ticket.**
+**Note: the backend, the frontend and Docker are in use. The AI stack, Kubernetes,
+Terraform and AWS are planned.**
 
 **Backend**
 - Java 21
@@ -125,16 +125,22 @@ been installed or configured as part of this ticket.**
 
 ## 8. Planned Implementation Phases
 
-| Phase | Scope (high level) |
-|-------|---------------------|
-| P1 | Repository skeleton, project scaffolding, foundational docs (this ticket: P1-T01) |
-| P2 | ShopSphere backend core services (API, security, domain services) |
-| P3 | ShopSphere frontend application |
-| P4 | AI AMS platform core (FastAPI service, agent framework) |
-| P5 | RAG, guardrails, human approval, automated remediation |
-| P6 | Infrastructure & deployment (Docker, Kubernetes, Terraform, AWS) |
-| P7 | Workflow automation (n8n) and observability |
-
-Phase boundaries and scope are subject to refinement in later planning
-tickets. **As of this ticket, only the repository skeleton and documentation
-described above exist.**
+| Phase | Scope | Status |
+|-------|-------|--------|
+| P1 | ShopSphere foundation | done |
+| P2 | ShopSphere Java backend business logic | implemented |
+| P3 | ShopSphere React frontend | next |
+| P4 | Infrastructure and observability | planned |
+| P5 | AMS Python / FastAPI backend | planned |
+| P6 | AMS React frontend | planned |
+| P7 | Python AI backend foundation | planned |
+| P8 | LangChain and LangGraph agentic AI | planned |
+| P9 | RAG and knowledge base | planned |
+| P10 | MCP integration | planned |
+| P11 | External integrations | planned |
+| P12 | Guardrails and human approval | planned |
+| P13 | Root cause analysis and automated remediation | planned |
+| P14 | AWS deployment and Terraform | planned |
+| P15 | Production hardening and security | planned |
+| P16 | Final demo, testing and documentation | planned |
+| P17 | AI evaluation and continuous quality engineering | planned |

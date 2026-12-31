@@ -31,6 +31,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    private String phone;
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -55,6 +57,16 @@ public class User {
         this.role = role;
     }
 
+    public void updateProfile(String firstName, String lastName, String phone) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phone = phone;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -69,6 +81,10 @@ public class User {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public String getPasswordHash() {

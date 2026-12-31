@@ -3,8 +3,8 @@
 **Status: architectural standard.** This document defines the target
 architecture and rules for the ShopSphere Java/Spring Boot backend
 (`backend/`). It establishes standards for future implementation tickets.
-**No Java code, Spring Boot project, or dependencies are created by this
-ticket.**
+The section
+"Implemented modules" describes what exists since Phase 2.
 
 ## Technology baseline
 
@@ -57,6 +57,33 @@ Persistence
 `shopsphere-common` holds cross-domain shared code (e.g., common DTOs,
 utilities, error model). `shopsphere-security` holds authentication/
 authorization concerns used across domains.
+
+## Implemented modules (Phase 2)
+
+All modules are packages under `com.shopsphere.api`. A module uses another one
+only through its service, or by listening to its event:
+
+```
+checkout ---> cart, customer, order, inventory, payment
+order ------> customer, inventory, payment
+cart -------> customer, product
+inventory --> product   (listens to ProductCreated)
+customer ---> user
+```
+
+There are no cycles. Each module holds its controller, service, repository,
+entities and request/response records in one package. Entities of `product` and
+`cart` are visible to the modules above them; API responses are always records.
+
+| Module | Tables | Ticket |
+|---|---|---|
+| `product` | `categories`, `products` | [P2-T01](../tickets/P2-T01-product-category.md) |
+| `customer` | `users` (from P1-T06), `addresses` | [P2-T02](../tickets/P2-T02-customer-management.md) |
+| `inventory` | `inventory` | [P2-T03](../tickets/P2-T03-inventory-management.md) |
+| `cart` | `cart_items` | [P2-T04](../tickets/P2-T04-shopping-cart.md) |
+| `order` | `orders`, `order_items` | [P2-T05](../tickets/P2-T05-order-management.md) |
+| `checkout` | none | [P2-T06](../tickets/P2-T06-checkout-workflow.md) |
+| `payment` | `payments` | [P2-T07](../tickets/P2-T07-payment-simulation.md) |
 
 ## Engineering rules
 

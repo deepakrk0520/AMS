@@ -40,13 +40,13 @@ tickets.
                                                 [planned]
 ```
 
-## Component Descriptions (All Planned / Future Phases)
+## Component Descriptions
 
-### ShopSphere Backend — Spring Boot (Planned, Phase P2)
-Will expose REST APIs for the e-commerce domain (products, orders,
-customers, inventory) and emit domain events that the AI AMS platform can
-consume. Observability (metrics, tracing, logging) will be added as part of
-backend implementation, not this ticket.
+### ShopSphere Backend — Spring Boot (Implemented, Phases P1 and P2)
+Exposes REST APIs for the e-commerce domain (products, customers, inventory,
+cart, checkout, orders, simulated payments), with metrics and logging. See the
+[API reference](../api/shopsphere-api.md). Domain events for AI AMS over
+RabbitMQ are still planned.
 
 ### ShopSphere Frontend — React (Planned, Phase P3)
 Will be a React/Vite single-page application consuming the ShopSphere
