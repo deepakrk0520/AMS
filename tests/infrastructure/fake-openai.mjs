@@ -4,6 +4,8 @@ import { createServer } from 'node:http'
 const toolCalls = [
   { name: 'find_metrics', arguments: { word: 'shopsphere' } },
   { name: 'search_logs', arguments: { container: 'api', text: 'checkout' } },
+  { name: 'shop_activity', arguments: {} },
+  { name: 'database_connections', arguments: {} },
 ]
 
 const answers = {
@@ -13,13 +15,15 @@ const answers = {
       ? [
           { fact: `metrics: ${results[0].slice(0, 900)}`, source: 'Prometheus' },
           { fact: `logs: ${results[1].slice(0, 900)}`, source: 'Loki' },
+          { fact: `activity: ${results[2].slice(0, 900)}`, source: 'shop_activity' },
+          { fact: `connections: ${results[3].slice(0, 900)}`, source: 'database_connections' },
         ]
       : [],
   }),
   Diagnosis: () => ({
     summary: 'Answer of the simulated language model',
     possible_causes: [{ cause: 'The infrastructure test', confidence: 1 }],
-    supporting_findings: [1, 2],
+    supporting_findings: [1, 2, 3, 4],
     used_knowledge: [1],
     open_questions: [],
   }),

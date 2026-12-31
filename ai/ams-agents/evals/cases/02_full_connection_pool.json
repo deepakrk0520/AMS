@@ -118,5 +118,48 @@
       "section": "Solutions",
       "text": "- Stop the transaction that blocks the others: `SELECT pg_cancel_backend(<pid>);`. If that does not help, use `pg_terminate_backend(<pid>)`.\n  Risk: MEDIUM. The work of this one transaction is undone. Ask its owner first if possible.\n- Move reports to the night or to a copy of the database.\n\nDo not make the pool bigger as a first step. More connections then wait for the same lock. Restarting the API helps only\nuntil the pool is full again."
     }
-  ]
+  ],
+  "database": {
+    "blockers": [
+      {
+        "waiting_pid": 412,
+        "waiting_seconds": 610,
+        "waiting_statement": "update inventory set quantity=$1 where product_id=$2",
+        "holder_pid": 377,
+        "holder_application": "nightly-stock-report",
+        "holder_state": "idle in transaction",
+        "holder_open_seconds": 617,
+        "holder_statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+      },
+      {
+        "waiting_pid": 413,
+        "waiting_seconds": 609,
+        "waiting_statement": "update inventory set quantity=$1 where product_id=$2",
+        "holder_pid": 377,
+        "holder_application": "nightly-stock-report",
+        "holder_state": "idle in transaction",
+        "holder_open_seconds": 617,
+        "holder_statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+      },
+      {
+        "waiting_pid": 415,
+        "waiting_seconds": 608,
+        "waiting_statement": "update inventory set quantity=$1 where product_id=$2",
+        "holder_pid": 377,
+        "holder_application": "nightly-stock-report",
+        "holder_state": "idle in transaction",
+        "holder_open_seconds": 617,
+        "holder_statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+      }
+    ],
+    "transactions": [
+      {
+        "pid": 377,
+        "application": "nightly-stock-report",
+        "state": "idle in transaction",
+        "open_seconds": 617,
+        "statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+      }
+    ]
+  }
 }

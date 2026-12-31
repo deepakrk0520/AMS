@@ -1,12 +1,16 @@
 """The exam questions: incidents whose cause we know. Each JSON file in cases/ is one case."""
 
+import re
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
-from ams_ai.domain import Action, Passage, TelemetryError
+from ams_ai.domain import Action, Passage
+from ams_mcp.ports import Rows
 
 
 class Expected(BaseModel):
@@ -26,6 +30,8 @@ class Case(BaseModel):
     metrics: dict[str, dict[str, str]]
     # Container -> log lines
     logs: dict[str, list[str]]
+    # Question to the database, for example "blockers" -> rows
+    database: dict[str, Rows] = {}
     # What a search in the knowledge base finds
     knowledge: list[Passage] = []
     expected: Expected
@@ -55,29 +61,73 @@ class CaseIncidents:
         return {"analysis": analysis, "actions": [action.model_dump(mode="json") for action in actions]}
 
 
-class CaseTelemetry:
-    """Implements the port Telemetry with the recorded data of the case."""
+class CaseMetrics:
+    """Implements the port Metrics of the MCP server with the recorded data of the case."""
 
     def __init__(self, case: Case) -> None:
         self.case = case
 
-    async def metric_names(self, word: str) -> list[str]:
+    async def names(self, word: str) -> list[str]:
         return [name for name in self.case.metrics if word.lower() in name.lower()]
 
-    async def metric(self, promql: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
+    async def over_time(self, promql: str, start: datetime, end: datetime) -> Rows:
         return [
             {"labels": {"__name__": name}, "values": values}
             for name, values in self.case.metrics.items()
             if name in promql
         ]
 
+    async def now(self, promql: str) -> Rows:
+        latest = {name: list(values.values())[-1] for name, values in self.case.metrics.items()}
+        asked = set(re.findall(r"\w+", promql))
+        return [{"__name__": name, "value": value} for name, value in latest.items() if name in asked]
+
+
+class CaseLogs:
+    """Implements the port Logs of the MCP server."""
+
+    def __init__(self, case: Case) -> None:
+        self.case = case
+
     async def containers(self) -> list[str]:
         return list(self.case.logs)
 
-    async def logs(self, container: str, text: str, start: datetime, end: datetime) -> list[str]:
+    async def search(self, container: str, text: str, start: datetime, end: datetime) -> list[str]:
         if container not in self.case.logs:
-            raise TelemetryError(f"Unknown container. Known: {', '.join(self.case.logs)}")
+            raise ToolError(f"Unknown container. Known: {', '.join(self.case.logs)}")
         return [line for line in self.case.logs[container] if text.lower() in line.lower()]
+
+    async def count(self, container: str, text: str, start: datetime, end: datetime) -> dict[str, str]:
+        minutes = Counter(line[:5] for line in await self.search(container, text, start, end))
+        return {minute: str(count) for minute, count in minutes.items()}
+
+
+class CaseDatabase:
+    """Implements the port ShopDatabase of the MCP server. What a case has not recorded is empty."""
+
+    def __init__(self, case: Case) -> None:
+        self.recorded = defaultdict(list, case.database)
+
+    async def orders(self, start: datetime, end: datetime) -> Rows:
+        return self.recorded["orders"]
+
+    async def payments(self, start: datetime, end: datetime) -> Rows:
+        return self.recorded["payments"]
+
+    async def waiting_events(self) -> Rows:
+        return self.recorded["waiting_events"]
+
+    async def connections(self) -> Rows:
+        return self.recorded["connections"]
+
+    async def transactions(self) -> Rows:
+        return self.recorded["transactions"]
+
+    async def blockers(self) -> Rows:
+        return self.recorded["blockers"]
+
+    async def tables(self) -> Rows:
+        return self.recorded["tables"]
 
 
 class CaseKnowledge:

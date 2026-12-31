@@ -16,6 +16,7 @@ from ams_ai.domain import (
     IncidentNotFound,
     MemoryUnavailable,
     ModelUnavailable,
+    ToolsUnavailable,
     UnusableAnswer,
 )
 from ams_ai.investigator import Investigator
@@ -56,6 +57,7 @@ ERRORS = {
     UnusableAnswer: (status.HTTP_502_BAD_GATEWAY, "The language model gave no usable answer"),
     ModelUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The language model is not available, try again later"),
     MemoryUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The database is not available, try again later"),
+    ToolsUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The MCP server is not available, try again later"),
     AmsUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The AMS API is not available, try again later"),
 }
 

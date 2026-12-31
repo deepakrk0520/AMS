@@ -49,3 +49,7 @@ uv run pytest tests/test_agents.py
 ## Known limits
 
 - Traces in Tempo are not read.
+
+## Later changes
+
+Since Phase 10, the tools of the evidence agent come from an MCP server ([P10-T01](P10-T01-mcp-architecture.md)).

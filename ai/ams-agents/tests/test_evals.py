@@ -16,7 +16,7 @@ CASES = {case.name: case for case in load_cases()}
 
 @pytest.fixture
 def score(openai):
-    settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY="x" * 32)
+    settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY="x" * 32, AMS_MCP_API_KEY="x" * 32)
     model = create_chat_model("test", settings.model, "low", 1000, http_async_client=network(openai), max_retries=0)
     openai.answers["Evidence"] = [EVIDENCE]
     return lambda name: asyncio.run(evaluate([CASES[name]], create_agent_factory(settings, model)))
@@ -63,3 +63,12 @@ def test_the_recorded_telemetry_answers_like_the_real_one(score, openai):
     assert "0.4" in outputs[1]
     assert "did not answer" in outputs[2]
     assert "Known: api, postgres" in outputs[3]
+
+
+def test_the_recorded_database_answers_like_the_real_one(score, openai):
+    openai.answers |= {"Evidence": [[("database_blockers", {}), ("system_status", {})], EVIDENCE]}
+    openai.answers |= {"Verdict": [{"reason": "Same", "same_cause": True}]}
+    score("full-connection-pool")
+    outputs = [str(i["output"]) for i in openai.requests[1]["input"] if i.get("type") == "function_call_output"]
+    assert "nightly-stock-report" in outputs[0]
+    assert "pg_up" in outputs[1] and "process_cpu_usage" not in outputs[1]

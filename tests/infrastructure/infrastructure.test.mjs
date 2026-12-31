@@ -24,12 +24,14 @@ const env = {
   AMS_JWT_SECRET: secret(),
   AMS_ALERT_WEBHOOK_TOKEN: secret(),
   AMS_AI_API_KEY: secret(),
+  AMS_MCP_API_KEY: secret(),
+  AMS_MCP_DB_PASSWORD: secret(),
   OPENAI_API_KEY: 'not-needed-see-fake-openai.yml',
   SPRING_PROFILES_ACTIVE: 'fault-simulation',
   TRACING_SAMPLING: '1.0',
   POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
   SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
-  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', AMS_AI_POSTGRES_PORT: '25434', ALERTMANAGER_PORT: '29093',
+  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', AMS_MCP_PORT: '28002', AMS_AI_POSTGRES_PORT: '25434', ALERTMANAGER_PORT: '29093',
   LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
 }
 
@@ -117,9 +119,23 @@ after(() => {
 })
 
 test('Prometheus reaches every target', async () => {
-  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up', 'up{job="ams-api"}', 'up{job="ams-ai"}']) {
+  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up', 'up{job="ams-api"}', 'up{job="ams-ai"}', 'up{job="ams-mcp"}']) {
     await eventually(`${query} is 1`, async () => (await prometheus(query))[0]?.value[1] === '1')
   }
+})
+
+test('the database user of the MCP server can read views and statistics, and nothing else', () => {
+  const asMcp = (sql) => compose('exec', '-T', '-e', `PGPASSWORD=${env.AMS_MCP_DB_PASSWORD}`, 'postgres',
+    'psql', '-h', 'localhost', '-U', 'ams_mcp', '-d', 'shopsphere', '-Atc', sql)
+  asMcp('SELECT count(*) FROM diagnostic_orders')
+  assert.throws(() => asMcp('SELECT * FROM users'))
+  assert.throws(() => asMcp('SELECT * FROM orders'))
+  assert.throws(() => asMcp('SET default_transaction_read_only = off; DELETE FROM diagnostic_events'))
+})
+
+test('the MCP server refuses requests without its key', async () => {
+  const response = await fetch(`http://localhost:${env.AMS_MCP_PORT}/mcp`, { method: 'POST' })
+  assert.equal(response.status, 401)
 })
 
 test('the AMS worker checks the health of a service', async () => {
@@ -213,6 +229,8 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
     const evidence = amsSql('SELECT string_agg(evidence::text, chr(10)) FROM analyses')
     assert.match(evidence, /metrics: .*shopsphere/)
     assert.match(evidence, /logs: .*checkout/)
+    assert.match(evidence, /activity: .*PAYMENT_FAILED/)
+    assert.match(evidence, /connections: .*PostgreSQL JDBC Driver/)
     const sources = amsSql('SELECT string_agg(sources::text, chr(10)) FROM analyses')
     assert.match(sources, /Runbook: /)
   } finally {

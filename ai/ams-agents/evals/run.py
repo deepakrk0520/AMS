@@ -12,17 +12,21 @@ import sys
 from collections.abc import Sequence
 
 from langgraph.checkpoint.memory import InMemorySaver
+from mcp import Client
 
 from ams_ai.adapters.database import serializer
+from ams_ai.adapters.mcp_tools import McpTools
 from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.agents import create_agents
 from ams_ai.agents.agent import AgentFactory
+from ams_ai.agents.tools import MCP_TOOLS
 from ams_ai.app import WORKFLOW_VERSION, create_agent_factory
 from ams_ai.config import Settings
 from ams_ai.domain import UnusableAnswer
 from ams_ai.investigator import Investigator
 from ams_ai.workflow import Workflow
-from evals.cases import Case, CaseIncidents, CaseKnowledge, CaseTelemetry, load_cases
+from ams_mcp.server import create_server
+from evals.cases import Case, CaseDatabase, CaseIncidents, CaseKnowledge, CaseLogs, CaseMetrics, load_cases
 from evals.graders import Grade, Verdict, grade
 
 GOAL = 0.8
@@ -30,7 +34,9 @@ GOAL = 0.8
 
 async def run_case(case: Case, factory: AgentFactory) -> list[Grade]:
     knowledge = CaseKnowledge(case)
-    agents = create_agents(factory, CaseTelemetry(case), knowledge)
+    # The real MCP server, so the model sees the real names and descriptions of the tools.
+    server = create_server(CaseMetrics(case), CaseLogs(case), CaseDatabase(case))
+    agents = create_agents(factory, McpTools(lambda: Client(server), MCP_TOOLS), knowledge)
     workflow = Workflow(CaseIncidents(case), knowledge, agents, WORKFLOW_VERSION)
     investigator = Investigator(workflow, InMemorySaver(serde=serializer()))
     try:

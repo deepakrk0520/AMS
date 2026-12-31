@@ -10,7 +10,7 @@ from ams_ai.adapters.openai_prices import EmbeddingModel, ModelName
 class Settings(BaseSettings):
     """Read from environment variables with the prefix AI_, for example AI_MODEL.
 
-    The two keys of OpenAI and AMS have no default on purpose: without them the service does not start.
+    The keys of OpenAI, AMS and the MCP server have no default on purpose: without them the service does not start.
     """
 
     model_config = SettingsConfigDict(env_prefix="AI_", hide_input_in_errors=True)
@@ -27,9 +27,10 @@ class Settings(BaseSettings):
     # The same key as in AMS, so it has no prefix of its own.
     ams_api_key: SecretStr = Field(min_length=32, validation_alias="AMS_AI_API_KEY")
 
-    # Where the agents look for evidence.
-    prometheus_url: str = "http://localhost:9090"
-    loki_url: str = "http://localhost:3100"
+    # The MCP server, where the agents find their tools. It has the same key, so there is no prefix.
+    mcp_url: str = "http://localhost:8002/mcp"
+    mcp_api_key: SecretStr = Field(min_length=32, validation_alias="AMS_MCP_API_KEY")
+
     embedding_model: EmbeddingModel = EmbeddingModel.SMALL
     runbooks_path: Path = Path("runbooks")
     # The memory of running investigations and the knowledge base. It contains a password.

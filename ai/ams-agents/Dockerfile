@@ -1,4 +1,4 @@
-# AI backend of AMS and its tests (P7-T02).
+# AI backend of AMS, the MCP server (docker-compose.yml starts it with another command), and their tests.
 FROM python:3.15-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 WORKDIR /app
@@ -15,6 +15,8 @@ CMD ["pytest", "-p", "no:cacheprovider"]
 FROM base
 RUN useradd --system --uid 10001 ams
 COPY ams_ai ./ams_ai
+COPY ams_mcp ./ams_mcp
+COPY ams_common ./ams_common
 COPY runbooks ./runbooks
 USER ams
 EXPOSE 8001

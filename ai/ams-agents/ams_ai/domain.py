@@ -6,7 +6,6 @@ model is LangChain's own BaseChatModel.
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, Protocol
 
@@ -105,18 +104,6 @@ class Incidents(Protocol):
     async def add_result(self, incident_id: str, analysis: dict[str, Any], actions: list[Action]) -> dict[str, Any]: ...
 
 
-class Telemetry(Protocol):
-    """Port: measurements and logs of the running systems. Reading only."""
-
-    async def metric_names(self, word: str) -> list[str]: ...
-
-    async def metric(self, promql: str, start: datetime, end: datetime) -> list[dict[str, Any]]: ...
-
-    async def containers(self) -> list[str]: ...
-
-    async def logs(self, container: str, text: str, start: datetime, end: datetime) -> list[str]: ...
-
-
 class Embeddings(Protocol):
     """Port: turns texts into vectors. Texts with a similar meaning get similar vectors."""
 
@@ -135,7 +122,7 @@ class KnowledgeBase(Protocol):
     async def remove(self, document_ids: Collection[str]) -> None: ...
 
 
-class TelemetryError(Exception):
+class ToolProblem(Exception):
     """The agent gets to read this message, so it can correct its question or go on without an answer."""
 
 
@@ -163,6 +150,10 @@ class Usage:
 
 
 NOTHING_USED = Usage(0, 0, 0)
+
+
+class ToolsUnavailable(Unavailable):
+    """The MCP server does not answer."""
 
 
 class UnusableAnswer(Exception):

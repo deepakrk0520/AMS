@@ -404,6 +404,55 @@ services:
       timeout: 5s
       retries: 5
 
+  # Creates the read-only database user of the MCP server and ends.
+  mcp-database-user:
+    profiles: ["ai"]
+    image: postgres:16-alpine
+    container_name: ${COMPOSE_PROJECT_NAME}-mcp-database-user
+    restart: on-failure
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-shopsphere}
+      PGUSER: ${POSTGRES_USER:-shopsphere}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      MCP_DB_PASSWORD: ${AMS_MCP_DB_PASSWORD:-change-me}
+    entrypoint: /create-mcp-user.sh
+    volumes:
+      - ./infrastructure/docker/create-mcp-user.sh:/create-mcp-user.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shopsphere-network
+
+  # The tools of the agents: logs, metrics and diagnosis of the shop's database, only for reading (P10).
+  ams-mcp:
+    profiles: ["ai"]
+    build:
+      context: ./ai/ams-agents
+    image: ams-ai:local
+    command: uvicorn --factory ams_mcp.app:production_app --host 0.0.0.0 --port 8002
+    container_name: ${COMPOSE_PROJECT_NAME}-ams-mcp
+    restart: unless-stopped
+    environment:
+      AMS_MCP_API_KEY: ${AMS_MCP_API_KEY:-}
+      MCP_PROMETHEUS_URL: http://prometheus:9090
+      MCP_LOKI_URL: http://loki:3100
+      MCP_DATABASE_URL: postgresql://ams_mcp:${AMS_MCP_DB_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-shopsphere}
+    depends_on:
+      mcp-database-user:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${AMS_MCP_PORT:-8002}:8002"
+    networks:
+      - shopsphere-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
   # Agents investigate the incidents of AMS with OpenAI. Every investigation costs money, so this has a
   # profile of its own.
   ams-ai:
@@ -420,8 +469,8 @@ services:
       AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
       AI_AMS_URL: http://ams-api:8000
       AMS_AI_API_KEY: ${AMS_AI_API_KEY:-}
-      AI_PROMETHEUS_URL: http://prometheus:9090
-      AI_LOKI_URL: http://loki:3100
+      AI_MCP_URL: http://ams-mcp:8002/mcp
+      AMS_MCP_API_KEY: ${AMS_MCP_API_KEY:-}
       AI_DATABASE_URL: postgresql://ams_ai:${AMS_AI_DB_PASSWORD:-change-me}@ams-ai-postgres:5432/ams_ai
     depends_on:
       ams-ai-postgres:

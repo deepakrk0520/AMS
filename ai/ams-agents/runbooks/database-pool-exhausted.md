@@ -8,7 +8,8 @@ timed out`. The processor is often **idle**, because all requests only wait. `Sl
 ## Checks
 
 1. Compare `hikaricp_connections_active` with `hikaricp_connections_max`. If both are equal, all connections are in use.
-2. Who blocks whom? Search the logs of `postgres` for `still waiting for` and `Process holding the lock`. Or ask the database:
+2. Who blocks whom? Search the logs of `postgres` for `still waiting for` and `Process holding the lock`. Agents have the tools
+   `database_blockers` and `database_transactions`. People can ask the database:
    `SELECT pid, state, now() - xact_start AS age, query FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY age DESC;`
 3. Is one transaction much older than the others? Reports and manual sessions (`idle in transaction`) are the usual reason.
 4. No old transaction? Then look for a slow statement that many requests use.

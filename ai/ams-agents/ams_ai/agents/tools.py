@@ -1,57 +1,52 @@
-"""What the evidence agent can do. All tools only read. MCP servers will offer more of them in Phase 10."""
+"""What the evidence agent can do. All tools only read."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import datetime
+from typing import Protocol
 
-from langchain.tools import ToolRuntime, tool
+from langchain.tools import tool
 from langchain_core.tools import BaseTool
 
-from ams_ai.domain import KnowledgeBase, Telemetry
+from ams_ai.domain import KnowledgeBase
+
+# Tools of the MCP server that the agent may use (Allowlist).
+MCP_TOOLS = frozenset(
+    {
+        "shop_activity",
+        "waiting_events",
+        "database_connections",
+        "database_transactions",
+        "database_blockers",
+        "database_tables",
+        "list_containers",
+        "search_logs",
+        "count_logs",
+        "system_status",
+        "find_metrics",
+        "query_metric",
+    }
+)
 
 
 @dataclass(frozen=True)
 class Period:
-    """What the tools need to know, but the model does not decide: the time span of the incident."""
+    """The time span of the incident."""
 
     start: datetime
     end: datetime
 
 
-def create_tools(telemetry: Telemetry, knowledge: KnowledgeBase) -> list[BaseTool]:
-    # The model sees the names, the arguments and the docstrings. It does not see `runtime`.
+class Toolbox(Protocol):
+    """Port: tools for looking at the shop during a period."""
 
-    @tool
-    async def find_metrics(word: str) -> list[str]:
-        """Find names of Prometheus metrics that contain a word, for example "payment", "redis" or "http"."""
-        return await telemetry.metric_names(word)
+    async def tools(self, period: Period) -> list[BaseTool]: ...
 
-    @tool
-    async def query_metric(promql: str, runtime: ToolRuntime[Period]) -> list[dict[str, Any]]:
-        """Run a PromQL query and get its values over time, from 30 minutes before the incident until now.
 
-        Look up the metric names with find_metrics first. Use rate(...[5m]) for counters.
-        """
-        period = runtime.context
-        return await telemetry.metric(promql, period.start - timedelta(minutes=30), period.end)
-
-    @tool
-    async def list_containers() -> list[str]:
-        """List the containers whose logs can be searched."""
-        return await telemetry.containers()
-
-    @tool
-    async def search_logs(container: str, text: str, runtime: ToolRuntime[Period]) -> list[str]:
-        """Get the latest log lines of a container that contain a text, from 10 minutes before the incident until now.
-
-        Upper and lower case do not matter. An empty text finds every line.
-        """
-        period = runtime.context
-        return await telemetry.logs(container, text, period.start - timedelta(minutes=10), period.end)
-
+def create_knowledge_tool(knowledge: KnowledgeBase) -> BaseTool:
+    # The model sees the name, the argument and the docstring.
     @tool
     async def search_knowledge(question: str) -> list[dict[str, str]]:
         """Search runbooks and earlier incidents, for example "Who holds the database connections?"."""
         return [passage.model_dump() for passage in await knowledge.search(question, limit=3)]
 
-    return [find_metrics, query_metric, list_containers, search_logs, search_knowledge]
+    return search_knowledge

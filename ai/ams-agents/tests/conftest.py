@@ -1,5 +1,5 @@
 """OpenAI, AMS, Prometheus and Loki are replaced at the network level, so the tests need no key and cost
-nothing. Everything above the network is real, also LangChain and LangGraph.
+nothing. Everything above the network is real, also LangChain, LangGraph and the MCP server.
 """
 
 import json
@@ -9,13 +9,18 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
+from mcp import Client
 
 from ams_ai.adapters.database import serializer
 from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.app import create_app
 from ams_ai.config import Settings
 from ams_ai.domain import Passage
+from ams_mcp.adapters.loki import Loki
+from ams_mcp.adapters.prometheus import Prometheus
+from ams_mcp.server import create_server
 
+MCP_KEY = "test-mcp-api-key-0123456789-0123456789"
 AI_KEY = "test-ai-api-key-0123456789-0123456789"
 INCIDENT_ID = "01a2cb32-8722-71d9-b2ee-9dae4ea676d7"
 URL = f"/api/v1/incidents/{INCIDENT_ID}/analyses"
@@ -206,9 +211,14 @@ class FakeTelemetry:
                 data = ["http_requests", "shopsphere_payment_charge_seconds", "redis_up"]
             case "/api/v1/query_range":
                 data = {"result": [{"metric": {"job": "api"}, "values": [[1798711200, "0.5"]]}]}
+            case "/api/v1/query":
+                data = {"result": [{"metric": {"job": "redis"}, "value": [1798711200, "0"]}]}
             case "/loki/api/v1/label/service/values":
                 data = ["api", "redis"]
             case "/loki/api/v1/query_range":
+                if request.url.params["query"].startswith("sum("):
+                    data = {"result": [{"metric": {}, "values": [[1798711200, "7"]]}]}
+                    return httpx2.Response(200, json={"data": data})
                 line = "Provider did not answer. Customer: ada@example.com"
                 data = {"result": [{"stream": {}, "values": [["1798711200000000000", line]]}]}
         return httpx2.Response(200, json={"data": data})
@@ -263,17 +273,31 @@ def telemetry():
     return FakeTelemetry()
 
 
+class FakeShopDatabase:
+    """Implements the part of the port ShopDatabase that the tests need. test_shop_database.py tests the real one."""
+
+    async def blockers(self):
+        return [{"waiting_pid": 412, "holder_pid": 377, "holder_application": "nightly-report"}]
+
+
+@pytest.fixture
+def mcp_server(telemetry):
+    """The real MCP server. The client talks to it in the same process."""
+    http = network(telemetry)
+    return create_server(Prometheus(http, "http://prometheus"), Loki(http, "http://loki"), FakeShopDatabase())
+
+
 @pytest.fixture
 def memory():
     return InMemorySaver(serde=serializer())
 
 
 @pytest.fixture
-def start_app(openai, ams, telemetry, memory, knowledge):
+def start_app(openai, ams, mcp_server, memory, knowledge):
     """Builds the real application with simulated connections. Each call is like a restart of the service."""
 
     def start(**settings) -> TestClient:
-        settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY=AI_KEY, **settings)
+        settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY=AI_KEY, AMS_MCP_API_KEY=MCP_KEY, **settings)
         chat_model = create_chat_model(
             "test",
             settings.model,
@@ -282,7 +306,7 @@ def start_app(openai, ams, telemetry, memory, knowledge):
             max_retries=0,
             http_async_client=network(openai),
         )
-        app = create_app(settings, chat_model, network(ams), network(telemetry), database(memory, knowledge))
+        app = create_app(settings, chat_model, network(ams), lambda: Client(mcp_server), database(memory, knowledge))
         return TestClient(app, headers={"X-API-Key": AI_KEY})
 
     return start

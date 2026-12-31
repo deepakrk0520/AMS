@@ -50,6 +50,11 @@ scrape_configs:
     static_configs:
       - targets: ["ams-ai:8001"]
 
+  # The MCP server: calls of tools (P10). Runs only with "--profile ai".
+  - job_name: ams-mcp
+    static_configs:
+      - targets: ["ams-mcp:8002"]
+
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]

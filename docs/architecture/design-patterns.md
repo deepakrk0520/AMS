@@ -25,6 +25,7 @@ were left out on purpose.
 | [Polling Consumer](#polling-consumer) | Messaging | `ai/ams-agents/ams_ai/watcher.py` |
 | [Composition Root, Dependency Injection, Factory](#composition-root-dependency-injection-factory) | Structure | all backends |
 | [Retrieval-Augmented Generation](#retrieval-augmented-generation) | AI | `ai/ams-agents/ams_ai/knowledge` |
+| [Tools behind a protocol](#tools-behind-a-protocol-mcp) | AI | `ai/ams-agents/ams_mcp` |
 | [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
@@ -258,6 +259,21 @@ each prompt* is simple and works with a few runbooks, but cost and distraction g
 
 **A trap worth naming in an interview:** an AI that learns from its own answers confirms its own mistakes. Here, only incidents that a person has worked on
 become knowledge.
+
+## Tools behind a protocol (MCP)
+
+**Problem.** An agent reads texts from outside, such as log lines. If one of them tricks the model, everything the agent may do is at risk.
+
+**Solution.** The tools run in another process with few rights (*Least Privilege*). The agent can only ask fixed questions, and its client only knows tools from a list
+(*Allowlist*). Several layers protect the same thing, so one mistake is not enough (*Defense in Depth*).
+
+**Alternatives.** Tools as functions in the AI backend are simpler and were right for Phases 7 to 9, with two systems. An own REST API would separate the rights as
+well, but no other AI application could use it without extra work.
+
+**Trade-offs.** One more process that can fail, and a few more milliseconds for each call. Free SQL would answer more questions.
+
+**A trap worth naming in an interview:** an MCP server is trusted code. Its descriptions of tools go into the prompt, so a foreign server can influence the model
+even if none of its tools is ever called.
 
 ## React patterns
 

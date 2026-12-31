@@ -1,34 +1,36 @@
 """The only place where the parts are created and connected (Composition Root)."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 import httpx2
 from fastapi import FastAPI
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from mcp import Client
 from openai import AsyncOpenAI
 
 from ams_ai.adapters.ams_client import AmsClient
 from ams_ai.adapters.database import open_database
+from ams_ai.adapters.mcp_tools import McpTools, connect_to
 from ams_ai.adapters.openai_embeddings import OpenAiEmbeddings
 from ams_ai.adapters.openai_model import OpenAiErrors, create_chat_model
-from ams_ai.adapters.telemetry import PrometheusAndLoki
 from ams_ai.agents import create_agents
 from ams_ai.agents.agent import AgentFactory
 from ams_ai.agents.middleware import CircuitBreaker, DailyBudget
+from ams_ai.agents.tools import MCP_TOOLS
 from ams_ai.api import add_error_handlers, router
 from ams_ai.config import Settings
 from ams_ai.domain import Incidents, KnowledgeBase
 from ams_ai.investigator import Investigator
 from ams_ai.knowledge.ingestion import Ingestion
 from ams_ai.knowledge.sources import FinishedIncidents, Runbooks
-from ams_ai.logs import configure_logging
 from ams_ai.watcher import Watcher
 from ams_ai.workflow import Workflow
+from ams_common.logs import configure_logging
 
-WORKFLOW_VERSION = "investigation_v2"
+WORKFLOW_VERSION = "investigation_v3"
 
 
 def create_agent_factory(settings: Settings, chat_model: ChatOpenAI) -> AgentFactory:
@@ -48,18 +50,18 @@ def create_app(
     settings: Settings,
     chat_model: ChatOpenAI,
     ams_http: httpx2.AsyncClient,
-    telemetry_http: httpx2.AsyncClient,
+    connect_mcp: Callable[[], Client],
     database: AbstractAsyncContextManager[tuple[BaseCheckpointSaver, KnowledgeBase]],
 ) -> FastAPI:
     """The tests call this with simulated connections."""
     incidents = create_incidents(settings, ams_http)
-    telemetry = PrometheusAndLoki(telemetry_http, settings.prometheus_url, settings.loki_url)
+    toolbox = McpTools(connect_mcp, MCP_TOOLS)
     sources = [Runbooks(settings.runbooks_path), FinishedIncidents(incidents)]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with ams_http, telemetry_http, database as (memory, knowledge):
-            agents = create_agents(create_agent_factory(settings, chat_model), telemetry, knowledge)
+        async with ams_http, database as (memory, knowledge):
+            agents = create_agents(create_agent_factory(settings, chat_model), toolbox, knowledge)
             workflow = Workflow(incidents, knowledge, agents, author=f"{settings.model}, {WORKFLOW_VERSION}")
             app.state.investigator = Investigator(workflow, memory)
             watcher = Watcher(incidents, app.state.investigator, settings.wait_seconds)
@@ -91,10 +93,12 @@ def production_app() -> FastAPI:
     openai_key = settings.openai_api_key.get_secret_value()
     chat_model = create_chat_model(openai_key, settings.model, settings.reasoning_effort, settings.max_output_tokens)
     embeddings = OpenAiEmbeddings(AsyncOpenAI(api_key=openai_key, timeout=30), settings.embedding_model)
+    mcp_headers = {"Authorization": f"Bearer {settings.mcp_api_key.get_secret_value()}"}
+    mcp_http = httpx2.AsyncClient(headers=mcp_headers, timeout=30)
     return create_app(
         settings,
         chat_model,
         ams_http=httpx2.AsyncClient(timeout=10),
-        telemetry_http=httpx2.AsyncClient(timeout=10),
+        connect_mcp=connect_to(settings.mcp_url, mcp_http),
         database=open_database(settings.database_url.get_secret_value(), embeddings),
     )

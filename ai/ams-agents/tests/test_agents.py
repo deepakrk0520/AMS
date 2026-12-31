@@ -8,6 +8,7 @@ from conftest import DIAGNOSIS, EVIDENCE, URL
 from ams_ai import prompts
 from ams_ai.adapters.openai_prices import PRICES, ModelName, cost
 from ams_ai.agents.agent import MAX_MODEL_CALLS, MAX_TOOL_CALLS
+from ams_ai.agents.tools import MCP_TOOLS
 
 LOGS = ("search_logs", {"container": "api", "text": "provider"})
 
@@ -25,7 +26,7 @@ def test_the_request_contains_model_prompt_data_and_schema(client, openai):
     assert request["reasoning"] == {"effort": "medium"}
     assert request["max_output_tokens"] == 16_000
     assert request["store"] is False
-    assert json.dumps(prompts.load("collect_evidence_v2"))[1:-1] in json.dumps(request)
+    assert json.dumps(prompts.load("collect_evidence_v3"))[1:-1] in json.dumps(request)
     assert "PaymentProviderFailing" in json.dumps(request["input"])
     assert "Did not help" in json.dumps(request["input"])
 
@@ -53,7 +54,7 @@ def test_personal_data_is_not_sent(client, openai):
 def test_only_the_evidence_agent_has_tools(client, openai):
     client.post(URL)
     tools = [[tool["name"] for tool in request.get("tools", [])] for request in openai.requests]
-    assert tools[0] == ["find_metrics", "query_metric", "list_containers", "search_logs", "search_knowledge"]
+    assert set(tools[0]) == MCP_TOOLS | {"search_knowledge"}
     assert tools[2:] == [[], []]
 
 

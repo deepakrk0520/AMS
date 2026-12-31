@@ -42,3 +42,5 @@ Result when delivered: 44 tests pass, and 62 in `ai/ams-api`.
 ## Later changes
 
 Since Phase 9 there are 61 tests. Those of the knowledge base start a PostgreSQL with pgvector, so Docker has to run.
+
+Since Phase 10 there are 81 tests, among them those of the MCP server ([P10-T09](P10-T09-mcp-testing.md)).

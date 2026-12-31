@@ -1,7 +1,7 @@
 # ams-agents
 
 The AI backend of AMS: Python 3.15, FastAPI, LangChain, LangGraph and the OpenAI API. Three agents investigate each new
-incident: one collects evidence in Prometheus and Loki, one looks for the cause, and one plans what to do. The result
+incident: one collects evidence with the tools of an MCP server, one looks for the cause, and one plans what to do. The result
 goes to AMS, where a person approves or rejects the proposed actions. A knowledge base with runbooks and earlier
 incidents helps them (RAG).
 
@@ -15,8 +15,8 @@ load -> recall -> collect_evidence -> diagnose -> recall_solutions -> plan -> re
 
 **Every investigation costs money** at OpenAI, so the service has its own Docker profile. Put an
 `OPENAI_API_KEY` into the root `.env` ([create one](https://platform.openai.com/api-keys)). The AMS
-secrets from [P5-T10](../../docs/tickets/P5-T10-testing-docs-docker.md) must be there, too. Then, from
-the repository root:
+secrets from [P5-T10](../../docs/tickets/P5-T10-testing-docs-docker.md) and `AMS_MCP_API_KEY` must be there, too.
+Then, from the repository root:
 
 ```bash
 docker compose --profile ams --profile ai up -d --build
@@ -26,7 +26,7 @@ docker compose logs -f ams-ai
 For development:
 
 ```bash
-docker compose --profile ai up -d ams-ai-postgres
+docker compose --profile ai up -d ams-ai-postgres ams-mcp
 cd ai/ams-agents
 uv sync
 uv run --env-file ../../.env uvicorn --factory ams_ai.app:production_app --port 8001 --reload
@@ -42,7 +42,7 @@ uv run ruff check .
 ## Metrics
 
 `/metrics` offers `ams_ai_questions_total`, `ams_ai_tokens_total`, `ams_ai_cost_usd_total` and
-`ams_ai_question_seconds`. Prometheus reads them.
+`ams_ai_question_seconds`. The MCP server offers `ams_mcp_tool_calls_total` and `ams_mcp_tool_seconds`.
 
 ## Evaluate
 
@@ -67,12 +67,13 @@ ams_ai/
     middleware.py   circuit breaker and daily budget
   knowledge/        sources, cutting and updating of the knowledge base
   metrics.py        log line and metrics for each question to OpenAI
-  adapters/         the connections to OpenAI, AMS, Prometheus, Loki and PostgreSQL
+  adapters/         the connections to OpenAI, AMS, the MCP server and PostgreSQL
   prompts/          instructions for the agents, as text
   api.py            the HTTP side
   app.py            creates and connects the parts
   config.py         settings from environment variables
-  logs.py           one JSON object per log line
+ams_mcp/            the MCP server: read-only tools for logs, metrics and the shop's database
+ams_common/         the log format, used by both
 runbooks/           what to do about each alert
 evals/              cases with known causes, and graders
 tests/

@@ -18,8 +18,7 @@ from pydantic import BaseModel
 
 from ams_ai import prompts
 from ams_ai.agents.middleware import Metered, UsageOf
-from ams_ai.agents.tools import Period
-from ams_ai.domain import TelemetryError, UnusableAnswer
+from ams_ai.domain import ToolProblem, UnusableAnswer
 
 MAX_TOOL_CALLS = 12
 MAX_MODEL_CALLS = 10
@@ -31,9 +30,9 @@ class Agent[T: BaseModel]:
     def __init__(self, graph: CompiledStateGraph) -> None:
         self.graph = graph
 
-    async def run(self, data: dict[str, Any], period: Period | None = None) -> T:
+    async def run(self, data: dict[str, Any]) -> T:
         message = {"role": "user", "content": json.dumps(data, ensure_ascii=False, default=str)}
-        result = await self.graph.ainvoke({"messages": [message]}, context=period)
+        result = await self.graph.ainvoke({"messages": [message]})
         if result["structured_response"] is None:
             raise UnusableAnswer("The agent used up its questions without an answer")
         return result["structured_response"]
@@ -65,7 +64,6 @@ class AgentFactory:
             tools,
             system_prompt=prompts.load(prompt_name),
             response_format=ProviderStrategy(answer_type, strict=True),
-            context_schema=Period,
             middleware=[
                 PIIMiddleware("email", apply_to_tool_results=True),
                 *(limits if tools else []),
@@ -80,4 +78,4 @@ class AgentFactory:
 
 def explain_error(error: Exception, request: Any) -> str | None:
     """Only our own, harmless messages reach the model. Everything else ends the investigation."""
-    return str(error) if isinstance(error, TelemetryError) else None
+    return str(error) if isinstance(error, ToolProblem) else None

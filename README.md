@@ -149,8 +149,8 @@ LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 | P7 | Python AI backend foundation | implemented |
 | P8 | LangChain and LangGraph agentic AI | implemented |
 | P9 | RAG and knowledge base | implemented |
-| P10 | MCP integration | next |
-| P11 | External integrations | planned |
+| P10 | MCP integration | implemented |
+| P11 | External integrations | next |
 | P12 | Guardrails and human approval | planned |
 | P13 | Root cause analysis and automated remediation | planned |
 | P14 | AWS deployment and Terraform | planned |

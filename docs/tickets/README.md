@@ -148,6 +148,22 @@ Phase 8 implemented. The reasons are in [ADR-008](../adr/ADR-008-langgraph-workf
 
 Phase 9 implemented. The reasons are in [ADR-009](../adr/ADR-009-rag-pgvector.md).
 
+## Phase 10 - MCP Integration
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P10-T01 | MCP Architecture and Foundation | `HASH10` | [P10-T01](P10-T01-mcp-architecture.md) |
+| P10-T02 | Python MCP Client | `HASH10` | [P10-T02](P10-T02-mcp-client.md) |
+| P10-T03 | MCP Server Foundation | `HASH10` | [P10-T03](P10-T03-mcp-server.md) |
+| P10-T04 | ShopSphere MCP Tools | `HASH10` | [P10-T04](P10-T04-shopsphere-tools.md) |
+| P10-T05 | Database Diagnostic Tools | `HASH10` | [P10-T05](P10-T05-database-tools.md) |
+| P10-T06 | Log Analysis Tools | `HASH10` | [P10-T06](P10-T06-log-tools.md) |
+| P10-T07 | Service Health and Monitoring Tools | `HASH10` | [P10-T07](P10-T07-monitoring-tools.md) |
+| P10-T08 | MCP Tool Execution and Error Handling | `HASH10` | [P10-T08](P10-T08-tool-errors.md) |
+| P10-T09 | MCP Integration Testing | `HASH10` | [P10-T09](P10-T09-mcp-testing.md) |
+
+Phase 10 implemented. The reasons are in [ADR-010](../adr/ADR-010-mcp.md).
+
 ## Rework of Phases 1 to 6
 
 After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current
