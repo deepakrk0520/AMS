@@ -22,14 +22,31 @@ Phase 1 complete.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P2-T01 | Product and Category Management | not committed yet | [P2-T01](P2-T01-product-category.md) |
-| P2-T02 | Customer Management | not committed yet | [P2-T02](P2-T02-customer-management.md) |
-| P2-T03 | Inventory Management | not committed yet | [P2-T03](P2-T03-inventory-management.md) |
-| P2-T04 | Shopping Cart | not committed yet | [P2-T04](P2-T04-shopping-cart.md) |
-| P2-T05 | Order Management | not committed yet | [P2-T05](P2-T05-order-management.md) |
-| P2-T06 | Checkout Workflow | not committed yet | [P2-T06](P2-T06-checkout-workflow.md) |
-| P2-T07 | Payment Integration and Simulation | not committed yet | [P2-T07](P2-T07-payment-simulation.md) |
-| P2-T08 | Business Validations and Exception Handling | not committed yet | [P2-T08](P2-T08-validation-exceptions.md) |
-| P2-T09 | Backend Integration and API Testing | not committed yet | [P2-T09](P2-T09-integration-testing.md) |
+| P2-T01 | Product and Category Management | `7f1cb96` | [P2-T01](P2-T01-product-category.md) |
+| P2-T02 | Customer Management | `7f1cb96` | [P2-T02](P2-T02-customer-management.md) |
+| P2-T03 | Inventory Management | `7f1cb96` | [P2-T03](P2-T03-inventory-management.md) |
+| P2-T04 | Shopping Cart | `7f1cb96` | [P2-T04](P2-T04-shopping-cart.md) |
+| P2-T05 | Order Management | `7f1cb96` | [P2-T05](P2-T05-order-management.md) |
+| P2-T06 | Checkout Workflow | `7f1cb96` | [P2-T06](P2-T06-checkout-workflow.md) |
+| P2-T07 | Payment Integration and Simulation | `7f1cb96` | [P2-T07](P2-T07-payment-simulation.md) |
+| P2-T08 | Business Validations and Exception Handling | `7f1cb96` | [P2-T08](P2-T08-validation-exceptions.md) |
+| P2-T09 | Backend Integration and API Testing | `7f1cb96` | [P2-T09](P2-T09-integration-testing.md) |
 
 Phase 2 implemented. All endpoints: [`docs/api/shopsphere-api.md`](../api/shopsphere-api.md).
+
+## Phase 3 - React frontend
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P3-T01 | Application Layout and Navigation | not committed yet | [P3-T01](P3-T01-layout-navigation.md) |
+| P3-T02 | Authentication Screens | not committed yet | [P3-T02](P3-T02-authentication-screens.md) |
+| P3-T03 | Product Catalogue and Search | not committed yet | [P3-T03](P3-T03-catalogue-search.md) |
+| P3-T04 | Product Details | not committed yet | [P3-T04](P3-T04-product-details.md) |
+| P3-T05 | Shopping Cart UI | not committed yet | [P3-T05](P3-T05-shopping-cart-ui.md) |
+| P3-T06 | Checkout and Payment UI | not committed yet | [P3-T06](P3-T06-checkout-payment-ui.md) |
+| P3-T07 | Order History and Tracking | not committed yet | [P3-T07](P3-T07-order-history-tracking.md) |
+| P3-T08 | Admin Product and Inventory Screens | not committed yet | [P3-T08](P3-T08-admin-screens.md) |
+| P3-T09 | Frontend Integration and Testing | not committed yet | [P3-T09](P3-T09-frontend-testing.md) |
+
+Phase 3 implemented. New to React? Start with the
+[React guide](../../frontend/shopsphere-web/docs/react-guide.md).

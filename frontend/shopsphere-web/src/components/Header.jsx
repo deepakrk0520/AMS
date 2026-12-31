@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useCart } from '../context/CartContext.jsx'
 
 export default function Header() {
-  const { isAuthenticated, user, logout } = useAuth()
+  const { isAuthenticated, isAdmin, user, logout } = useAuth()
+  const { cart } = useCart()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+  const itemCount = cart ? cart.items.reduce((sum, item) => sum + item.quantity, 0) : 0
   const close = () => setOpen(false)
 
   function handleLogout() {
@@ -28,12 +31,14 @@ export default function Header() {
         >
           ☰
         </button>
-        <nav className={`nav${open ? ' open' : ''}`}>
-          <NavLink to="/" end onClick={close}>Home</NavLink>
+        <nav className={`nav${open ? ' open' : ''}`} aria-label="Main">
+          <NavLink to="/" end onClick={close}>Shop</NavLink>
           {isAuthenticated ? (
             <>
-              <NavLink to="/dashboard" onClick={close}>Dashboard</NavLink>
-              <span className="nav-user">{user.firstName}</span>
+              <NavLink to="/cart" onClick={close}>Cart ({itemCount})</NavLink>
+              <NavLink to="/orders" onClick={close}>Orders</NavLink>
+              {isAdmin && <NavLink to="/admin/products" onClick={close}>Admin</NavLink>}
+              <NavLink to="/account" onClick={close}>{user.firstName}</NavLink>
               <button className="btn btn-secondary" onClick={handleLogout}>Log out</button>
             </>
           ) : (

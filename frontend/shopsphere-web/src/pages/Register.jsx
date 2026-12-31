@@ -1,67 +1,31 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import Alert from '../components/Alert.jsx'
 import FormField from '../components/FormField.jsx'
-import { errorMessage } from '../services/api.js'
+import { useAction } from '../hooks/useAction.js'
 import { register } from '../services/authService.js'
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function validate(f) {
-  const e = {}
-  if (!f.firstName.trim()) e.firstName = 'First name is required'
-  if (!f.lastName.trim()) e.lastName = 'Last name is required'
-  if (!f.email.trim()) e.email = 'Email is required'
-  else if (!EMAIL_RE.test(f.email.trim())) e.email = 'Enter a valid email address'
-  if (!f.password) e.password = 'Password is required'
-  else if (f.password.length < 8) e.password = 'Password must be at least 8 characters'
-  return e
-}
 
 export default function Register() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' })
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
-
-  async function onSubmit(e) {
-    e.preventDefault()
-    const next = validate(form)
-    setErrors(next)
-    setFormError('')
-    if (Object.keys(next).length) return
-
-    setSubmitting(true)
-    try {
-      await register({ ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim() })
-      navigate('/login', { replace: true, state: { registered: true } })
-    } catch (err) {
-      // 400 messages list field names + constraints from the backend; 409 = duplicate email.
-      setFormError(errorMessage(err, 'Registration failed.'))
-      setSubmitting(false)
-    }
-  }
+  const { state } = useLocation()
+  const signUp = useAction(async (values) => {
+    await register(values)
+    navigate('/login', { replace: true, state: { ...state, registered: true } })
+  })
 
   return (
     <section className="card">
+      <title>Sign up | ShopSphere</title>
       <h1>Create your account</h1>
-      {formError && <p className="alert alert-error" role="alert">{formError}</p>}
-      <form onSubmit={onSubmit} noValidate>
-        <FormField label="First name" name="firstName" autoComplete="given-name"
-          value={form.firstName} onChange={onChange} error={errors.firstName} />
-        <FormField label="Last name" name="lastName" autoComplete="family-name"
-          value={form.lastName} onChange={onChange} error={errors.lastName} />
-        <FormField label="Email" name="email" type="email" autoComplete="email"
-          value={form.email} onChange={onChange} error={errors.email} />
-        <FormField label="Password" name="password" type="password" autoComplete="new-password"
-          value={form.password} onChange={onChange} error={errors.password} />
-        <button className="btn btn-block" disabled={submitting}>
-          {submitting ? 'Creating account…' : 'Sign up'}
-        </button>
+      <Alert>{signUp.error}</Alert>
+      <form onSubmit={signUp.submit}>
+        <FormField label="First name" name="firstName" autoComplete="given-name" maxLength={100} required />
+        <FormField label="Last name" name="lastName" autoComplete="family-name" maxLength={100} required />
+        <FormField label="Email" name="email" type="email" autoComplete="email" required />
+        <FormField label="Password (at least 8 characters)" name="password" type="password"
+          autoComplete="new-password" minLength={8} maxLength={72} required />
+        <button className="btn btn-block" disabled={signUp.pending}>Sign up</button>
       </form>
-      <p className="muted">Already registered? <Link to="/login">Log in</Link></p>
+      <p className="muted">Already registered? <Link to="/login" state={state}>Log in</Link></p>
     </section>
   )
 }

@@ -9,7 +9,7 @@ bounded systems:
 - **AI AMS (Application Management System)** — an AI-driven platform that will
   observe, analyze, and (in later phases) assist in managing ShopSphere.
 
-**Status:** Phase 1 (foundation) and Phase 2 (ShopSphere backend business logic)
+**Status:** Phases 1 to 3 (foundation, ShopSphere backend and ShopSphere frontend)
 are implemented. See the [ticket index](docs/tickets/README.md) and the
 [API reference](docs/api/shopsphere-api.md). AI AMS has not been started.
 
@@ -18,7 +18,7 @@ are implemented. See the [ticket index](docs/tickets/README.md) and the
 ShopSphere is the e-commerce application, split into a Java/Spring Boot backend
 and a React/JavaScript frontend. The backend covers the product catalogue,
 customers, inventory, cart, checkout, orders and simulated payments. The
-frontend has its foundation and sign-in; the shop screens follow in Phase 3.
+frontend covers the shop, cart, checkout, orders, account and administration.
 
 ## 3. AI AMS
 
@@ -129,8 +129,8 @@ Terraform and AWS are planned.**
 |-------|-------|--------|
 | P1 | ShopSphere foundation | done |
 | P2 | ShopSphere Java backend business logic | implemented |
-| P3 | ShopSphere React frontend | next |
-| P4 | Infrastructure and observability | planned |
+| P3 | ShopSphere React frontend | implemented |
+| P4 | Infrastructure and observability | next |
 | P5 | AMS Python / FastAPI backend | planned |
 | P6 | AMS React frontend | planned |
 | P7 | Python AI backend foundation | planned |

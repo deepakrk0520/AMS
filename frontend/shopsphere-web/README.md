@@ -1,7 +1,7 @@
 # shopsphere-web
 
-React (JavaScript) + Vite frontend for ShopSphere. Foundation only: public
-pages, registration, login and an authenticated dashboard.
+React (JavaScript) + Vite frontend for ShopSphere: shop, cart, checkout, orders,
+account and administration.
 
 ## Run
 
@@ -11,6 +11,7 @@ npm install
 npm run dev                 # http://localhost:5173
 npm run build               # production build into dist/
 npm run preview
+npm test                    # tests, no backend needed
 ```
 
 The backend must be running (`backend/shopsphere-api`, port 8080).
@@ -29,13 +30,18 @@ The backend must be running (`backend/shopsphere-api`, port 8080).
 
 ```
 src/
-  services/api.js          Axios instance, Bearer interceptor, 401 handling, error messages
-  services/authService.js  register / login / fetchCurrentUser
-  context/AuthContext.jsx  auth state (user, login, logout), token storage
-  routes/ProtectedRoute.jsx  ProtectedRoute + PublicOnlyRoute
-  components/              Layout, Header, FormField
-  pages/                   Home, Login, Register, Dashboard, NotFound
+  App.jsx      all routes
+  pages/       one component per URL (admin/ for administrators)
+  components/  building blocks for the pages
+  hooks/       useFetch (load data), useAction (save and delete)
+  context/     AuthContext (who is signed in), CartContext (the cart)
+  services/    every request to the backend
+  utils/       money and date formatting
+  test/        tests
 ```
+
+New to React? Read [docs/react-guide.md](docs/react-guide.md). The tickets P3-T01 to
+P3-T09 in the repository's `docs/tickets` describe each feature.
 
 ## Authentication and token storage
 

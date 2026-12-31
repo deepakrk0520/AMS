@@ -48,9 +48,9 @@ cart, checkout, orders, simulated payments), with metrics and logging. See the
 [API reference](../api/shopsphere-api.md). Domain events for AI AMS over
 RabbitMQ are still planned.
 
-### ShopSphere Frontend — React (Planned, Phase P3)
-Will be a React/Vite single-page application consuming the ShopSphere
-backend's REST APIs. Not implemented yet.
+### ShopSphere Frontend — React (Implemented, Phases P1 and P3)
+A React/Vite single-page application on top of the ShopSphere backend's REST
+APIs: shop, cart, checkout, orders, account and administration.
 
 ### AI AMS — FastAPI Service (Planned, Phase P4)
 Will be the entry point for the AI platform, exposing endpoints that

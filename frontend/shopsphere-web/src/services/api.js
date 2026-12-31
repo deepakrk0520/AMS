@@ -1,21 +1,26 @@
 import axios from 'axios'
+import { getToken } from './tokenStorage.js'
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '')
 
-// Single Axios instance for the whole app. All backend routes are versioned (ADR-004).
-const api = axios.create({
+// All backend routes are versioned (ADR-004).
+const config = {
   baseURL: `${baseURL}/api/v1`,
   headers: { 'Content-Type': 'application/json' },
   timeout: 15000,
-})
+}
 
-// The auth layer registers these so this module has no dependency on React.
-let getToken = () => null
-let onUnauthorized = () => {}
+// Sends the signed-in user's token.
+const api = axios.create(config)
 
-export function configureApi({ tokenGetter, unauthorizedHandler }) {
-  getToken = tokenGetter
-  onUnauthorized = unauthorizedHandler
+// For the public catalogue. It sends no token, so an expired session cannot block browsing.
+export const publicApi = axios.create(config)
+
+// AuthContext sets this to its logout function.
+let onSessionExpired = () => {}
+
+export function setSessionExpiredHandler(handler) {
+  onSessionExpired = handler
 }
 
 api.interceptors.request.use((config) => {
@@ -30,11 +35,14 @@ api.interceptors.response.use(
     // 401 on a request that carried a token means it expired or is invalid.
     // (A 401 from /auth/login is just bad credentials and has no token.)
     if (error.response?.status === 401 && error.config?.headers?.Authorization) {
-      onUnauthorized()
+      onSessionExpired()
     }
     return Promise.reject(error)
   },
 )
+
+/** Unwraps the JSON body: api.get(...).then(body). */
+export const body = (response) => response.data
 
 /** Turns any Axios error into a short, user-safe message. */
 export function errorMessage(error, fallback = 'Something went wrong. Please try again.') {
