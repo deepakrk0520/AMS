@@ -1,6 +1,7 @@
 from fastapi import APIRouter, FastAPI
 from sqlalchemy import text
 
+from ams.actions.router import router as actions_router
 from ams.ai.router import router as ai_router
 from ams.audit.router import router as audit_router
 from ams.database import SessionDep
@@ -19,6 +20,7 @@ for router in (
     incidents_router,
     webhook_router,
     services_router,
+    actions_router,
     ai_router,
     notifications_router,
     audit_router,

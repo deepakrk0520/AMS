@@ -61,6 +61,10 @@ Prometheus (metrics and alerts), Loki (logs), Tempo (traces) and Grafana
 Receives alerts, manages incidents and services, and is the entry point for the
 later AI backend. See the [API overview](../api/ams-api.md).
 
+### AI AMS — React Frontend (Implemented, Phase P6)
+A separate React application for operators: incidents, services, AI diagnosis,
+approvals and audit log. See its [README](../../frontend/ams-web/README.md).
+
 ### AI AMS — Multi-Agent System (Planned, Phase P8)
 Will coordinate multiple specialized agents (e.g., diagnosis, planning,
 remediation) using LangGraph/LangChain. Not implemented yet.

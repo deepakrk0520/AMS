@@ -13,6 +13,7 @@ The key `AMS_AI_API_KEY` goes into the header `X-API-Key`.
 | GET | `/ai/incidents` | Active incidents that have no analysis yet |
 | GET | `/ai/incidents/{id}/context` | All that AMS knows about one incident |
 | POST | `/ai/incidents/{id}/analyses` | Store the result |
+| POST | `/ai/incidents/{id}/actions` | Propose an action (added in [P6-T08](P6-T08-human-approval.md)) |
 
 The context contains the incident with its alerts, the service, the last ten health checks, the
 timeline, and up to five earlier incidents of the same service with their analyses.
@@ -35,7 +36,7 @@ notification.
 
 ## Security
 
-The AI is treated as a visitor with few rights: it can read incidents and add analyses. It cannot
+The AI is treated as a visitor with few rights: it can read incidents, add analyses and propose actions. It cannot
 change a status, see users, or restart anything. Its entries carry the name `ai` in the audit log.
 
 ## Decisions
@@ -53,4 +54,4 @@ uv run pytest tests/test_ai.py
 
 ## Out of scope
 
-The analysis itself (Phase 7 and 8), and suggested actions with approval (Phase 12).
+The analysis itself (Phase 7 and 8), and the rules for risky actions (Phase 12).

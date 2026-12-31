@@ -39,7 +39,7 @@ ams/
   database.py        connection, one transaction per request
   security.py        tokens, roles and keys
   tasks.py           background work
-  users/  services/  incidents/  notifications/  audit/  ai/
+  users/  services/  incidents/  actions/  notifications/  audit/  ai/
 migrations/          database schema, step by step (Alembic)
 tests/
 ```

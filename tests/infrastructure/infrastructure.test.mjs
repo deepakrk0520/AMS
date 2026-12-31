@@ -28,7 +28,7 @@ const env = {
   TRACING_SAMPLING: '1.0',
   POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
   SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
-  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', ALERTMANAGER_PORT: '29093',
+  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', ALERTMANAGER_PORT: '29093',
   LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
 }
 
@@ -124,6 +124,14 @@ test('the AMS worker checks the health of a service', async () => {
   psql(sql)
   await eventually('service is UP',
     async () => psql("SELECT status FROM services WHERE name = 'rabbitmq'") === 'UP', 90)
+})
+
+test('the AMS pages open and pass API calls on', async () => {
+  const web = `http://localhost:${env.AMS_WEB_PORT}`
+  const page = await fetch(`${web}/incidents`)
+  assert.equal(page.status, 200)
+  assert.match(await page.text(), /AI AMS/)
+  assert.deepEqual(await getJson(`${web}/api/v1/health`), { status: 'UP' })
 })
 
 test('the web shop shows pages and passes API calls on', async () => {

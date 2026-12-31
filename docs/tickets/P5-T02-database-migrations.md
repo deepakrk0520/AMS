@@ -20,6 +20,7 @@ Store the data of AMS in its own database, with a schema that grows in controlle
 | `incidents` | Problems and their status |
 | `alerts` | Alerts from Prometheus, each belonging to an incident |
 | `analyses` | Findings of the AI backend |
+| `proposed_actions` | Actions the AI proposes, and the decisions (P6-T08) |
 | `notifications` | Messages for users |
 | `audit_logs` | Who did what |
 
@@ -46,7 +47,7 @@ endpoint succeeds and undone when there is an error.
 ```bash
 cd ai/ams-api
 # 1. change the model, 2. let Alembic write the step, 3. read it, 4. run it
-uv run --env-file ../../.env alembic revision --autogenerate -m "add service url" --rev-id 0002
+uv run --env-file ../../.env alembic revision --autogenerate -m "add service url" --rev-id 0003
 uv run --env-file ../../.env alembic upgrade head
 ```
 

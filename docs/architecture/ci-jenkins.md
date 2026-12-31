@@ -51,13 +51,15 @@ Linux set `DOCKER_GID=$(stat -c %g /var/run/docker.sock)` in `.env`.
 | Backend Build | `mvn -DskipTests package` in `backend/shopsphere-api` |
 | Backend Tests | starts throwaway `postgres:16-alpine` and `redis:7-alpine` containers on `shopsphere-network` (random password, unique names), runs `mvn test` against them, publishes JUnit reports; a test failure fails the build |
 | Frontend Build | `npm ci` (falls back to `npm install` without a lockfile) and `npm run build` in `frontend/shopsphere-web` |
-| Frontend Tests | runs `npm test` only if a `test` script exists; otherwise logs that none is configured (currently none) |
+| Frontend Tests | runs `npm test` only if a `test` script exists; otherwise logs that none is configured |
+| AMS Frontend | `npm ci`, build and tests in `frontend/ams-web` |
+| AMS Tests | builds the test image of `ai/ams-api` and runs its tests with a throwaway PostgreSQL |
 | Docker Build | builds `shopsphere-api:<commit>` and `shopsphere-api:ci-<build number>`; no push |
 | Pipeline Summary | prints the result and the test report URL |
 
 Post actions: archive the backend jar (successful builds only), print a failure hint, and
-always remove the test containers and clean the workspace. The frontend has no
-Dockerfile in this repository, so no frontend image is built yet.
+always remove the test containers and clean the workspace. The images
+of the frontends and of AMS are built by Docker Compose, not here.
 
 Configuration (environment, all optional): `CI_NETWORK` (default
 `shopsphere-network`; must be reachable from the agent). No secrets are in the

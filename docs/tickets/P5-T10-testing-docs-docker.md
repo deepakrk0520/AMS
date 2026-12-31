@@ -48,7 +48,7 @@ cd ai/ams-api
 uv run pytest
 ```
 
-**54 tests** call the real API with a real PostgreSQL and Redis. The tests start both in throwaway
+**The tests** call the real API with a real PostgreSQL and Redis. The tests start both in throwaway
 containers and never touch the development database. They cover:
 
 | File | Tests |
@@ -59,6 +59,7 @@ containers and never touch the development database. They cover:
 | `test_alerts.py` | Alerts, repetitions, simultaneous alerts |
 | `test_ai.py` | API of the AI backend |
 | `test_audit_and_notifications.py` | Audit log, notifications |
+| `test_actions.py` | Proposed actions (P6-T08) |
 | `test_tasks.py` | Background work |
 | `test_app.py` | Health, migrations, documentation |
 

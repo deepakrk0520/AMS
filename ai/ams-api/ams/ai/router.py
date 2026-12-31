@@ -1,4 +1,4 @@
-"""The only door for the AI backend. It can read incidents and add analyses, and nothing else."""
+"""The only door for the AI backend. It can read incidents, add analyses and propose actions, and nothing else."""
 
 import uuid
 
@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
+from ams.actions import service as actions
+from ams.actions.schemas import ActionIn, ActionOut
 from ams.audit.schemas import AuditLogOut
 from ams.database import SessionDep
 from ams.errors import get_or_404
@@ -53,3 +55,9 @@ def get_context(session: SessionDep, id: uuid.UUID):
 @router.post("/{id}/analyses", response_model=AnalysisOut, status_code=201)
 def add_analysis(session: SessionDep, id: uuid.UUID, data: AnalysisIn):
     return service.add_analysis(session, id, data)
+
+
+@router.post("/{id}/actions", response_model=ActionOut, status_code=201)
+def propose_action(session: SessionDep, id: uuid.UUID, data: ActionIn):
+    """A person has to approve or reject it."""
+    return actions.propose(session, id, data)

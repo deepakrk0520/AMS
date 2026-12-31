@@ -119,6 +119,14 @@ pipeline {
             }
         }
 
+        stage('AMS Frontend') {
+            steps {
+                dir('frontend/ams-web') {
+                    sh 'npm ci && npm run build && npm test'
+                }
+            }
+        }
+
         stage('AMS Tests') {
             steps {
                 // Python runs inside the test image, so the agent does not need it.
@@ -141,7 +149,7 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                // Backend only. The web shop image (P4-T01) is built by Docker Compose.
+                // Shop backend only. Docker Compose builds the other images.
                 sh '''
                     docker build -t "$IMAGE_NAME:$IMAGE_TAG" -t "$IMAGE_NAME:ci-$BUILD_NUMBER" "$BACKEND_DIR"
                     docker image ls "$IMAGE_NAME"

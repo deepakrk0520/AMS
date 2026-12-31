@@ -353,6 +353,29 @@ services:
     networks:
       - shopsphere-network
 
+  # nginx with the built React app. It passes /api on to ams-api.
+  ams-web:
+    profiles: ["ams"]
+    build:
+      context: ./frontend/ams-web
+      args:
+        VITE_GRAFANA_URL: http://localhost:${GRAFANA_PORT:-3000}
+    image: ams-web:local
+    container_name: ${COMPOSE_PROJECT_NAME}-ams-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AMS_WEB_PORT:-8089}:80"
+    depends_on:
+      ams-api:
+        condition: service_healthy
+    networks:
+      - shopsphere-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # Passes the alerts of Prometheus on to AMS (P5-T06).
   alertmanager:
     profiles: ["ams"]

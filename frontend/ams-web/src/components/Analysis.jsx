@@ -1,0 +1,30 @@
+import { formatDate } from '../utils/format.js'
+
+/** One analysis of the AI. Its text is shown as plain text, never as HTML. */
+export default function Analysis({ analysis }) {
+  const causes = analysis.possible_causes.toSorted((a, b) => b.confidence - a.confidence)
+
+  return (
+    <article className="panel">
+      <h2>{analysis.summary}</h2>
+      <p className="muted">Written by AI ({analysis.model}) · {formatDate(analysis.created_at)}</p>
+
+      <h3>Possible causes</h3>
+      <ul className="rows">
+        {causes.map(({ cause, confidence }) => (
+          <li key={cause}>
+            <span className="grow">{cause}</span>
+            <meter value={confidence} aria-label={`Confidence for ${cause}`} />
+            <span>{Math.round(confidence * 100)} %</span>
+          </li>
+        ))}
+      </ul>
+
+      <h3>Evidence</h3>
+      <ul>{analysis.evidence.map((text) => <li key={text}>{text}</li>)}</ul>
+
+      <h3>Recommended next steps</h3>
+      <ol>{analysis.next_steps.map((text) => <li key={text}>{text}</li>)}</ol>
+    </article>
+  )
+}
