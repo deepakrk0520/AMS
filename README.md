@@ -9,9 +9,10 @@ bounded systems:
 - **AI AMS (Application Management System)** — an AI-driven platform that will
   observe, analyze, and (in later phases) assist in managing ShopSphere.
 
-**Status:** Phases 1 to 4 (foundation, ShopSphere backend, ShopSphere frontend, and
-infrastructure and observability) are implemented. See the [ticket index](docs/tickets/README.md) and the
-[API reference](docs/api/shopsphere-api.md). AI AMS has not been started.
+**Status:** Phases 1 to 5 (foundation, ShopSphere backend, ShopSphere frontend,
+infrastructure and observability, and the AMS backend) are implemented. See the [ticket index](docs/tickets/README.md) and the
+[API reference](docs/api/shopsphere-api.md). The AMS backend manages alerts and incidents
+([README](ai/ams-api/README.md), [API](docs/api/ams-api.md)); its AI part starts with Phase 7.
 
 ## 2. ShopSphere
 
@@ -25,8 +26,9 @@ frontend covers the shop, cart, checkout, orders, account and administration.
 AI AMS is the planned AI platform that will sit alongside ShopSphere. It is
 intended to provide multi-agent analysis, retrieval-augmented generation
 (RAG), guardrails, human-in-the-loop approval, and automated remediation
-capabilities. None of these capabilities exist yet — this ticket only
-reserves the directory structure for the future `ai/` codebase.
+capabilities. So far its backend exists: it turns alerts into incidents, watches
+services, and offers an API for the later AI. The AI capabilities themselves
+follow from Phase 7.
 
 ## 4. High-Level Architecture (Planned)
 
@@ -58,7 +60,7 @@ shopsphere/                    (this repository)
 │   └── shopsphere-web/        # React/Vite web app
 │
 ├── ai/
-│   ├── ams-api/                # FastAPI service (planned)
+│   ├── ams-api/                # FastAPI service: alerts, incidents, services
 │   ├── ams-agents/             # Multi-agent system (planned)
 │   └── ams-common/             # Shared AI/AMS libraries (planned)
 │
@@ -89,8 +91,8 @@ shopsphere/                    (this repository)
 
 ## 6. Planned Technology Stack
 
-**Note: the backend, the frontend and Docker are in use. The AI stack, Kubernetes,
-Terraform and AWS are planned.**
+**Note: the backend, the frontend and Docker are in use. Python and FastAPI are in use for AMS.
+LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 
 **Backend**
 - Java 21
@@ -136,8 +138,8 @@ Terraform and AWS are planned.**
 | P2 | ShopSphere Java backend business logic | implemented |
 | P3 | ShopSphere React frontend | implemented |
 | P4 | Infrastructure and observability | implemented |
-| P5 | AMS Python / FastAPI backend | next |
-| P6 | AMS React frontend | planned |
+| P5 | AMS Python / FastAPI backend | implemented |
+| P6 | AMS React frontend | next |
 | P7 | Python AI backend foundation | planned |
 | P8 | LangChain and LangGraph agentic AI | planned |
 | P9 | RAG and knowledge base | planned |

@@ -1,4 +1,5 @@
-# Alert rules (P4-T06). See them at http://localhost:9090/alerts. Nothing is sent anywhere yet.
+# Alert rules (P4-T06). See them at http://localhost:9090/alerts. Alertmanager passes them
+# on to AMS (P5-T06), which uses the label "service" to find the right incident.
 groups:
   - name: availability
     rules:
@@ -7,6 +8,7 @@ groups:
         for: 1m
         labels:
           severity: critical
+          service: shopsphere-api
         annotations:
           summary: The API does not answer.
       - alert: DatabaseDown
@@ -14,6 +16,7 @@ groups:
         for: 1m
         labels:
           severity: critical
+          service: postgres
         annotations:
           summary: PostgreSQL cannot be reached.
       - alert: RedisDown
@@ -21,6 +24,7 @@ groups:
         for: 1m
         labels:
           severity: warning
+          service: redis
         annotations:
           summary: Redis cannot be reached.
       - alert: RabbitMqDown
@@ -28,6 +32,7 @@ groups:
         for: 1m
         labels:
           severity: warning
+          service: rabbitmq
         annotations:
           summary: RabbitMQ does not answer.
 
@@ -40,6 +45,7 @@ groups:
         for: 1m
         labels:
           severity: critical
+          service: shopsphere-api
         annotations:
           summary: More than 5% of all requests fail.
       - alert: SlowResponses
@@ -48,6 +54,7 @@ groups:
         for: 1m
         labels:
           severity: warning
+          service: shopsphere-api
         annotations:
           summary: 5% of all requests take longer than one second.
       - alert: DatabasePoolExhausted
@@ -55,6 +62,7 @@ groups:
         for: 1m
         labels:
           severity: warning
+          service: shopsphere-api
         annotations:
           summary: Requests are waiting for a database connection.
       - alert: PaymentProviderFailing
@@ -63,5 +71,6 @@ groups:
         for: 1m
         labels:
           severity: critical
+          service: shopsphere-api
         annotations:
           summary: Payments fail for technical reasons.

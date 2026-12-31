@@ -6,6 +6,12 @@ global:
 rule_files:
   - alerts.yml
 
+# Runs only with "docker compose --profile ams".
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
   - job_name: shopsphere-api
     metrics_path: /actuator/prometheus

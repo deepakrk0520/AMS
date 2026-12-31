@@ -5,7 +5,8 @@ separate operational intelligence platform and establishes the standards
 future AI AMS implementation tickets must follow. **No agents, RAG
 pipeline, guardrails, or FastAPI endpoints are implemented by this
 ticket** — everything below describes target architecture unless noted
-otherwise.
+otherwise. Since Phase 5 the FastAPI backend exists: see the
+[AMS API](../api/ams-api.md). It contains no AI yet.
 
 ## Guiding principle
 

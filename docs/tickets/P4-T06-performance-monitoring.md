@@ -47,6 +47,6 @@ http://localhost:9090/alerts, on the dashboards, and at `/api/v1/alerts` for pro
 
 ## Known limits
 
-- Nobody is notified yet: no email, no chat. AI AMS is meant to read the alerts later.
+- No email or chat message is sent. Since P5-T06 the alerts open incidents in AMS.
 - The limits (5%, one second) are starting values. Adjust them to real traffic.
 - With very little traffic a single error can exceed 5%.

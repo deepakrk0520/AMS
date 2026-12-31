@@ -1,0 +1,55 @@
+"""The only door for the AI backend. It can read incidents and add analyses, and nothing else."""
+
+import uuid
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+
+from ams.audit.schemas import AuditLogOut
+from ams.database import SessionDep
+from ams.errors import get_or_404
+from ams.incidents import service
+from ams.incidents.models import Incident
+from ams.incidents.schemas import AnalysisIn, AnalysisOut, IncidentDetails, IncidentOut
+from ams.security import verify_ai_backend
+from ams.services.models import HealthCheck
+from ams.services.schemas import HealthCheckOut, ServiceOut
+
+router = APIRouter(prefix="/ai/incidents", tags=["AI backend"], dependencies=[Depends(verify_ai_backend)])
+
+
+class IncidentContext(BaseModel):
+    """Everything AMS knows about an incident, in one answer."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    incident: IncidentDetails
+    service: ServiceOut
+    health_checks: list[HealthCheckOut]
+    timeline: list[AuditLogOut]
+    earlier_incidents: list[IncidentDetails]
+
+
+@router.get("", response_model=list[IncidentOut])
+def list_waiting(session: SessionDep):
+    """Active incidents without an analysis, oldest first."""
+    return service.waiting_for_analysis(session)
+
+
+@router.get("/{id}/context", response_model=IncidentContext)
+def get_context(session: SessionDep, id: uuid.UUID):
+    incident = get_or_404(session, Incident, id)
+    checks = select(HealthCheck).where(HealthCheck.service_id == incident.service_id)
+    return {
+        "incident": incident,
+        "service": incident.service,
+        "health_checks": session.scalars(checks.order_by(HealthCheck.id.desc()).limit(10)).all(),
+        "timeline": service.timeline(session, id),
+        "earlier_incidents": service.earlier_incidents(session, incident),
+    }
+
+
+@router.post("/{id}/analyses", response_model=AnalysisOut, status_code=201)
+def add_analysis(session: SessionDep, id: uuid.UUID, data: AnalysisIn):
+    return service.add_analysis(session, id, data)

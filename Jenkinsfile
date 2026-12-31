@@ -119,6 +119,26 @@ pipeline {
             }
         }
 
+        stage('AMS Tests') {
+            steps {
+                // Python runs inside the test image, so the agent does not need it.
+                sh '''
+                    docker run -d --name "$CI_ID-ams-pg" --network "$CI_NETWORK" \
+                        -e POSTGRES_DB=ams -e POSTGRES_USER=ams -e POSTGRES_PASSWORD="$CI_DB_PASSWORD" \
+                        postgres:16-alpine
+                    for i in $(seq 1 30); do
+                        docker exec "$CI_ID-ams-pg" pg_isready -h localhost -U ams >/dev/null 2>&1 && break
+                        sleep 2
+                    done
+                    docker build --target test -t "ams-api-test:$IMAGE_TAG" ai/ams-api
+                    docker run --rm --network "$CI_NETWORK" \
+                        -e TEST_DATABASE_URL="postgresql+psycopg://ams:$CI_DB_PASSWORD@$CI_ID-ams-pg:5432/ams" \
+                        -e TEST_REDIS_URL="redis://$CI_ID-redis:6379/1" \
+                        "ams-api-test:$IMAGE_TAG"
+                '''
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 // Backend only. The web shop image (P4-T01) is built by Docker Compose.
@@ -151,7 +171,7 @@ pipeline {
             // Remove this build's throwaway test containers (no-op if they were never started).
             sh '''
                 if [ -n "${CI_ID:-}" ]; then
-                    docker rm -f "$CI_ID-pg" "$CI_ID-redis" >/dev/null 2>&1 || true
+                    docker rm -f "$CI_ID-pg" "$CI_ID-redis" "$CI_ID-ams-pg" >/dev/null 2>&1 || true
                 fi
             '''
             cleanWs(deleteDirs: true, notFailBuild: true)

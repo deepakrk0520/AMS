@@ -1,0 +1,39 @@
+[project]
+name = "ams-api"
+version = "0.1.0"
+description = "Backend of the AI Application Management System"
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi>=0.170",
+    "uvicorn>=0.58",
+    "python-multipart>=0.0.37",
+    "pydantic-settings>=2.16",
+    "sqlalchemy>=2.1",
+    "psycopg[binary]>=3.3",
+    "alembic>=1.20",
+    "pyjwt>=2.15",
+    "pwdlib[argon2]>=0.4",
+    "redis>=5",
+    "celery[redis]>=5.7",
+    "httpx>=0.29",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.17",
+    "testcontainers[postgres,redis]>=4",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

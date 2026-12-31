@@ -57,9 +57,9 @@ Prometheus (metrics and alerts), Loki (logs), Tempo (traces) and Grafana
 (dashboards). AI AMS will read the first three through their HTTP APIs. See
 [observability.md](observability.md).
 
-### AI AMS — FastAPI Service (Planned, Phase P5)
-Will be the entry point for the AI platform, exposing endpoints that
-downstream agent workflows use. Not implemented yet.
+### AI AMS — FastAPI Service (Implemented, Phase P5)
+Receives alerts, manages incidents and services, and is the entry point for the
+later AI backend. See the [API overview](../api/ams-api.md).
 
 ### AI AMS — Multi-Agent System (Planned, Phase P8)
 Will coordinate multiple specialized agents (e.g., diagnosis, planning,

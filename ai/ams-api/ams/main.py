@@ -1,0 +1,37 @@
+from fastapi import APIRouter, FastAPI
+from sqlalchemy import text
+
+from ams.ai.router import router as ai_router
+from ams.audit.router import router as audit_router
+from ams.database import SessionDep
+from ams.incidents.router import router as incidents_router
+from ams.incidents.router import webhook_router
+from ams.notifications.router import router as notifications_router
+from ams.redis_client import redis
+from ams.services.router import router as services_router
+from ams.users.router import router as users_router
+
+app = FastAPI(title="AI AMS", version="0.1.0", description="Watches services and manages their incidents.")
+
+api = APIRouter(prefix="/api/v1")
+for router in (
+    users_router,
+    incidents_router,
+    webhook_router,
+    services_router,
+    ai_router,
+    notifications_router,
+    audit_router,
+):
+    api.include_router(router)
+
+
+@api.get("/health", tags=["Health"])
+def health(session: SessionDep) -> dict[str, str]:
+    """Fails with 500 when PostgreSQL or Redis cannot be reached."""
+    session.execute(text("SELECT 1"))
+    redis.ping()
+    return {"status": "UP"}
+
+
+app.include_router(api)

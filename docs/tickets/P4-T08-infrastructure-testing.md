@@ -44,4 +44,5 @@ docker compose -p shopsphere-test --profile app down --volumes
 
 - Not part of the Jenkins pipeline. Jenkins runs in a container itself, and the
   configuration files of its workspace cannot be mounted into sibling containers.
+- Since Phase 5 the test also covers AMS (see [P5-T10](P5-T10-testing-docs-docker.md)).
 - An empty result counts as a working dashboard query.
