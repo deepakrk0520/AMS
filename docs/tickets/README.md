@@ -38,15 +38,15 @@ Phase 2 implemented. All endpoints: [`docs/api/shopsphere-api.md`](../api/shopsp
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P3-T01 | Application Layout and Navigation | not committed yet | [P3-T01](P3-T01-layout-navigation.md) |
-| P3-T02 | Authentication Screens | not committed yet | [P3-T02](P3-T02-authentication-screens.md) |
-| P3-T03 | Product Catalogue and Search | not committed yet | [P3-T03](P3-T03-catalogue-search.md) |
-| P3-T04 | Product Details | not committed yet | [P3-T04](P3-T04-product-details.md) |
-| P3-T05 | Shopping Cart UI | not committed yet | [P3-T05](P3-T05-shopping-cart-ui.md) |
-| P3-T06 | Checkout and Payment UI | not committed yet | [P3-T06](P3-T06-checkout-payment-ui.md) |
-| P3-T07 | Order History and Tracking | not committed yet | [P3-T07](P3-T07-order-history-tracking.md) |
-| P3-T08 | Admin Product and Inventory Screens | not committed yet | [P3-T08](P3-T08-admin-screens.md) |
-| P3-T09 | Frontend Integration and Testing | not committed yet | [P3-T09](P3-T09-frontend-testing.md) |
+| P3-T01 | Application Layout and Navigation | `81a35bf` | [P3-T01](P3-T01-layout-navigation.md) |
+| P3-T02 | Authentication Screens | `81a35bf` | [P3-T02](P3-T02-authentication-screens.md) |
+| P3-T03 | Product Catalogue and Search | `81a35bf` | [P3-T03](P3-T03-catalogue-search.md) |
+| P3-T04 | Product Details | `81a35bf` | [P3-T04](P3-T04-product-details.md) |
+| P3-T05 | Shopping Cart UI | `81a35bf` | [P3-T05](P3-T05-shopping-cart-ui.md) |
+| P3-T06 | Checkout and Payment UI | `81a35bf` | [P3-T06](P3-T06-checkout-payment-ui.md) |
+| P3-T07 | Order History and Tracking | `81a35bf` | [P3-T07](P3-T07-order-history-tracking.md) |
+| P3-T08 | Admin Product and Inventory Screens | `81a35bf` | [P3-T08](P3-T08-admin-screens.md) |
+| P3-T09 | Frontend Integration and Testing | `81a35bf` | [P3-T09](P3-T09-frontend-testing.md) |
 
 Phase 3 implemented. New to React? Start with the
 [React guide](../../frontend/shopsphere-web/docs/react-guide.md).
