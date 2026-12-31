@@ -1,7 +1,25 @@
-# Observability (P1-T09)
+# Observability (P1-T09, P4)
 
-Logs, metrics and health for `shopsphere-api`, with Prometheus and Grafana
-running in Docker Compose.
+Metrics, logs and traces of ShopSphere, all visible in Grafana.
+
+| Signal | Path | Ticket |
+|---|---|---|
+| Metrics | API, PostgreSQL, Redis, RabbitMQ -> Prometheus | [P4-T03](../tickets/P4-T03-prometheus-metrics.md) |
+| Alerts | rules in Prometheus | [P4-T06](../tickets/P4-T06-performance-monitoring.md) |
+| Logs | all containers -> Alloy -> Loki | [P4-T02](../tickets/P4-T02-centralized-logging.md) |
+| Traces | API -> Tempo | [P4-T05](../tickets/P4-T05-distributed-tracing.md) |
+| Dashboards | Grafana | [P4-T04](../tickets/P4-T04-grafana-dashboards.md) |
+
+For programs such as the later AI AMS:
+
+| What | Request |
+|---|---|
+| Metrics | `GET http://localhost:9090/api/v1/query?query=...` |
+| Alerts | `GET http://localhost:9090/api/v1/alerts` |
+| Logs | `GET http://localhost:3100/loki/api/v1/query_range?query=...` |
+| Traces | `GET http://localhost:3200/api/search?q=...` and `/api/traces/{id}` |
+
+The rest of this page describes the API side from P1-T09.
 
 ```
 shopsphere-api ──/actuator/prometheus (Basic auth)──► Prometheus :9090 ──► Grafana :3000
@@ -82,8 +100,8 @@ All built-in (Spring Boot + Micrometer), tagged `application="shopsphere-api"`.
 | DB pool | `hikaricp_connections_active / idle / pending / max`, `hikaricp_connections_acquire_seconds_*` |
 | Redis | `lettuce_command_*` (Redis client command latency and counts); cache `cache_gets_total` (hit/miss), `cache_puts_total`, `cache_evictions_total`; Redis connectivity via `/actuator/health` (`redis` component) |
 
-HTTP latency buckets include 50ms ... 2s so p95/p99 work in Grafana. No custom
-metrics were added.
+HTTP latency buckets include 50ms ... 2s so p95/p99 work in Grafana. P4-T03 added
+business metrics and leaves actuator requests out of the HTTP numbers.
 
 ## Dashboard
 
@@ -100,7 +118,7 @@ Grafana (or re-provision) to change it.
 Spring Boot's Logback defaults, configured in `application.properties`
 (no custom Logback XML).
 
-- **Console:** text, `LEVEL [requestId] logger : message`.
+- **Console:** text, `LEVEL [requestId] logger : message`. In Docker Compose it is JSON (P4-T02).
 - **File:** JSON (ECS format) at `${LOG_DIR:logs}/shopsphere-api.log`, rotated at
   10MB, kept 14 days, capped at 500MB total. JSON with fields like `@timestamp`,
   `log.level`, `message`, `service.name`, `error.*` and the `requestId` MDC

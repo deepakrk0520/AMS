@@ -52,27 +52,32 @@ RabbitMQ are still planned.
 A React/Vite single-page application on top of the ShopSphere backend's REST
 APIs: shop, cart, checkout, orders, account and administration.
 
-### AI AMS — FastAPI Service (Planned, Phase P4)
+### Observability (Implemented, Phases P1 and P4)
+Prometheus (metrics and alerts), Loki (logs), Tempo (traces) and Grafana
+(dashboards). AI AMS will read the first three through their HTTP APIs. See
+[observability.md](observability.md).
+
+### AI AMS — FastAPI Service (Planned, Phase P5)
 Will be the entry point for the AI platform, exposing endpoints that
 downstream agent workflows use. Not implemented yet.
 
-### AI AMS — Multi-Agent System (Planned, Phase P4)
+### AI AMS — Multi-Agent System (Planned, Phase P8)
 Will coordinate multiple specialized agents (e.g., diagnosis, planning,
 remediation) using LangGraph/LangChain. Not implemented yet.
 
-### AI AMS — RAG (Planned, Phase P5)
+### AI AMS — RAG (Planned, Phase P9)
 Will provide retrieval-augmented generation over ShopSphere documentation,
 logs, and telemetry to ground agent responses. Not implemented yet.
 
-### AI AMS — Guardrails (Planned, Phase P5)
+### AI AMS — Guardrails (Planned, Phase P12)
 Will constrain agent behavior and outputs to safe, approved actions. Not
 implemented yet.
 
-### AI AMS — Human Approval (Planned, Phase P5)
+### AI AMS — Human Approval (Planned, Phase P12)
 Will introduce human-in-the-loop checkpoints before higher-risk automated
 actions are executed. Not implemented yet.
 
-### AI AMS — Automated Remediation (Planned, Phase P5)
+### AI AMS — Automated Remediation (Planned, Phase P13)
 Will allow approved agent workflows to take corrective action against
 ShopSphere (e.g., restarting a service, rolling back a change) under
 guardrail and approval constraints. Not implemented yet.

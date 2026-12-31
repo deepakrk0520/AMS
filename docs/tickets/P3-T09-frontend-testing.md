@@ -9,8 +9,7 @@ Automatic tests for the screens, and proof that they work with the real backend.
 - 25 tests pass in about two seconds.
 - `npm run build` succeeds.
 - The complete journey worked in a real browser against the real backend.
-- Not run on Node.js 20.18.1, the version in the Jenkins image. The tests ran on Node.js
-  24. No package in the lock file rules out 20.18.1.
+- Tests and build also pass on Node.js 20.18.1, the version in the Jenkins image.
 
 | Test file | Tests | Covers |
 |---|---|---|

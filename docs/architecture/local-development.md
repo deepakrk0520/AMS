@@ -8,6 +8,10 @@ Flyway. **No business functionality (REST APIs, domain entities, Redis
 caching, RabbitMQ messaging, AI AMS) is implemented here** — this covers
 infrastructure and the database migration foundation only.
 
+> The current overview of all containers, commands and addresses is in
+> [P4-T01](../tickets/P4-T01-docker-compose.md). This page keeps the details of the
+> database and message broker setup from Phase 1.
+
 ## Prerequisites
 
 - Docker

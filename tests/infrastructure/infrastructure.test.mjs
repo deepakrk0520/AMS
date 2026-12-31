@@ -1,0 +1,172 @@
+// Starts a separate copy of the whole environment, checks that all parts work together, and
+// removes it again (P4-T08). Your normal containers and data are not touched.
+//
+//   node --test tests/infrastructure/infrastructure.test.mjs
+
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { after, before, test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const ROOT = new URL('../../', import.meta.url).pathname
+const PROJECT = 'shopsphere-test'
+const secret = () => randomBytes(24).toString('hex')
+
+const env = {
+  JWT_SECRET: secret(),
+  ACTUATOR_PASSWORD: secret(),
+  POSTGRES_PASSWORD: secret(),
+  GRAFANA_ADMIN_USER: 'admin',
+  GRAFANA_ADMIN_PASSWORD: secret(),
+  SPRING_PROFILES_ACTIVE: 'fault-simulation',
+  TRACING_SAMPLING: '1.0',
+  POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
+  SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
+  LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
+}
+
+// The simulator reads these when it is loaded.
+process.env.API_URL = `http://localhost:${env.SERVER_PORT}`
+process.env.POSTGRES_CONTAINER = `${PROJECT}-postgres`
+process.env.SIMULATOR_PASSWORD = secret()
+const simulator = await import('../../scripts/simulate.mjs')
+
+let admin, products, shopper
+
+function compose(...args) {
+  return execFileSync('docker', ['compose', '-p', PROJECT, '--profile', 'app', ...args],
+    { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+}
+
+async function getJson(url, options) {
+  const response = await fetch(url, options)
+  assert.ok(response.ok, `${response.status} from ${url}: ${response.ok || await response.text()}`)
+  return response.json()
+}
+
+/** Telemetry arrives with a delay, so ask again until the answer is there. */
+async function eventually(what, check, seconds = 60) {
+  const end = Date.now() + seconds * 1000
+  while (Date.now() < end) {
+    const result = await check().catch(() => undefined)
+    if (result) return result
+    await sleep(1000)
+  }
+  assert.fail(`Not within ${seconds} seconds: ${what}`)
+}
+
+async function prometheus(query) {
+  const url = `http://localhost:${env.PROMETHEUS_PORT}/api/v1/query?query=${encodeURIComponent(query)}`
+  return (await getJson(url)).data.result
+}
+
+const isFiring = (alert) => async () => (await prometheus(`ALERTS{alertname="${alert}",alertstate="firing"}`)).length > 0
+
+function grafana(path, body) {
+  return getJson(`http://localhost:${env.GRAFANA_PORT}/api${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      Authorization: `Basic ${btoa(`${env.GRAFANA_ADMIN_USER}:${env.GRAFANA_ADMIN_PASSWORD}`)}`,
+      'Content-Type': 'application/json',
+    },
+    body: body && JSON.stringify(body),
+  })
+}
+
+async function runQuery(target, datasource, name) {
+  if (datasource.type === 'tempo') {
+    await grafana(`/datasources/proxy/uid/tempo/api/search?q=${encodeURIComponent(target.query)}`)
+    return
+  }
+  const expr = target.expr.replaceAll('$__range', '5m')
+  const { results } = await grafana('/ds/query', {
+    from: 'now-5m', to: 'now',
+    queries: [{ ...target, expr, datasource, intervalMs: 15000, maxDataPoints: 100 }],
+  })
+  assert.equal(results[target.refId].error, undefined, name)
+}
+
+before(async () => {
+  compose('up', '-d', '--build', '--wait', '--wait-timeout', '300')
+  admin = await simulator.adminToken()
+  products = await simulator.prepareProducts(admin)
+  shopper = await simulator.newShopper()
+}, { timeout: 900_000 })
+
+after(() => {
+  compose('down', '--volumes')
+})
+
+test('Prometheus reaches every target', async () => {
+  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up']) {
+    await eventually(`${query} is 1`, async () => (await prometheus(query))[0]?.value[1] === '1')
+  }
+})
+
+test('the web shop shows pages and passes API calls on', async () => {
+  const web = `http://localhost:${env.WEB_PORT}`
+  assert.match(await (await fetch(`${web}/orders`)).text(), /<div id="root">/)
+  assert.ok((await getJson(`${web}/api/v1/products`)).content.length > 0)
+})
+
+test('one purchase can be followed through metrics, logs and trace', async () => {
+  const order = await simulator.buy(shopper, products, 'tok_visa')
+  assert.equal(order.status, 201)
+
+  await eventually('order is counted',
+    async () => Number((await prometheus('shopsphere_order_value_count'))[0]?.value[1]) >= 1)
+
+  const query = encodeURIComponent(`{service="api", level="INFO"} |= "${order.requestId}" |= "Order placed"`)
+  const line = await eventually('log line is in Loki', async () => {
+    const url = `http://localhost:${env.LOKI_PORT}/loki/api/v1/query_range?query=${query}`
+    return (await getJson(url)).data.result[0]?.values[0][1]
+  })
+
+  const { traceId } = JSON.parse(line)
+  const trace = await eventually('trace is in Tempo', async () => {
+    const spans = JSON.stringify(await getJson(`http://localhost:${env.TEMPO_PORT}/api/traces/${traceId}`))
+    return spans.includes('http post /api/v1/checkout') && spans
+  })
+  assert.match(trace, /payment-service#charge/)
+  assert.match(trace, /insert into orders/)
+})
+
+test('every query on every Grafana dashboard works', async () => {
+  const folder = `${ROOT}infrastructure/grafana/dashboards/`
+  for (const file of readdirSync(folder)) {
+    const { uid } = JSON.parse(readFileSync(folder + file, 'utf8'))
+    const { dashboard } = await grafana(`/dashboards/uid/${uid}`)
+    for (const panel of dashboard.panels) {
+      for (const target of panel.targets) {
+        await runQuery(target, target.datasource ?? panel.datasource, `${dashboard.title} / ${panel.title}`)
+      }
+    }
+  }
+})
+
+test('failures raise alerts, and the alerts end after the recovery', { timeout: 600_000 }, async () => {
+  await simulator.call('PUT', '/admin/faults/PAYMENT_OUTAGE?seconds=600', { token: admin })
+  await simulator.call('PUT', '/admin/faults/LATENCY?seconds=600', { token: admin })
+  compose('stop', 'redis')
+
+  let shopping = true
+  const traffic = (async () => {
+    while (shopping) await simulator.buy(shopper, products, 'tok_visa')
+  })()
+  try {
+    await Promise.all(['PaymentProviderFailing', 'HighErrorRate', 'SlowResponses', 'RedisDown']
+      .map((alert) => eventually(`${alert} fires`, isFiring(alert), 240)))
+  } finally {
+    shopping = false
+    await traffic
+  }
+
+  await simulator.call('DELETE', '/admin/faults/PAYMENT_OUTAGE', { token: admin })
+  await simulator.call('DELETE', '/admin/faults/LATENCY', { token: admin })
+  compose('start', 'redis')
+  assert.equal((await simulator.buy(shopper, products, 'tok_visa')).status, 201)
+  await eventually('all alerts have ended',
+    async () => (await prometheus('ALERTS{alertstate="firing"}')).length === 0, 240)
+})

@@ -1,0 +1,13 @@
+package com.shopsphere.api.fault;
+
+/** Problems that can be switched on to produce realistic telemetry. */
+public enum FaultType {
+    /** Half of all requests fail with 500. */
+    ERRORS,
+    /** Every request waits two seconds. */
+    LATENCY,
+    /** Every request runs a one-second SQL statement first. */
+    SLOW_DATABASE,
+    /** The payment provider cannot be reached, so every checkout fails. */
+    PAYMENT_OUTAGE
+}

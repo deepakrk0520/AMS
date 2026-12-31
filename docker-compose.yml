@@ -1,19 +1,20 @@
 name: shopsphere
 
-# Local infrastructure foundation for ShopSphere + AI AMS (P1-T03).
+# The complete local environment of ShopSphere (P1-T03, P1-T09, P1-T10, P4-T01).
 #
-# This file provisions infrastructure dependencies (PostgreSQL, Redis,
-# RabbitMQ) plus monitoring (Prometheus, Grafana; P1-T09). The ShopSphere API
-# container (`api`) is optional and only starts with `--profile app`, so the
-# plain `docker compose up -d` keeps starting infrastructure and monitoring
-# only. Containers join `shopsphere-network` and reach each other by service
-# name (see docs/architecture/local-development.md and
-# docs/architecture/observability.md).
+#   docker compose up -d                          infrastructure and monitoring
+#   docker compose --profile app up -d --build    the same plus the API and the web shop
+#   docker compose --profile ci up -d --build     the same plus Jenkins
+#
+# Containers reach each other by service name. All container, volume and network
+# names start with the project name, so a second, separate copy can run next to
+# this one (docker compose -p other-name, with other ports). The infrastructure
+# test uses that. See docs/architecture/local-development.md.
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: shopsphere-postgres
+    container_name: ${COMPOSE_PROJECT_NAME}-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-shopsphere}
@@ -34,7 +35,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: shopsphere-redis
+    container_name: ${COMPOSE_PROJECT_NAME}-redis
     restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6379}:6379"
@@ -51,7 +52,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    container_name: shopsphere-rabbitmq
+    container_name: ${COMPOSE_PROJECT_NAME}-rabbitmq
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-shopsphere}
@@ -70,13 +71,14 @@ services:
       retries: 5
       start_period: 20s
 
-  # ShopSphere backend (P1-T09). Start with: docker compose --profile app up -d --build
+  # --- Application ---
+
   api:
     profiles: ["app"]
     build:
       context: ./backend/shopsphere-api
     image: shopsphere-api:local
-    container_name: shopsphere-api
+    container_name: ${COMPOSE_PROJECT_NAME}-api
     restart: unless-stopped
     environment:
       DB_HOST: postgres
@@ -91,6 +93,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      # JSON logs on the console, so that Alloy can read their fields (P4-T02).
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
+      TRACING_SAMPLING: ${TRACING_SAMPLING:-1.0}
+      # Set to "fault-simulation" to allow simulated failures (P4-T07).
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     ports:
       - "${SERVER_PORT:-8080}:8080"
     volumes:
@@ -109,9 +117,32 @@ services:
       retries: 5
       start_period: 40s
 
+  # The web shop. nginx serves the pages and passes /api on to the API.
+  web:
+    profiles: ["app"]
+    build:
+      context: ./frontend/shopsphere-web
+    image: shopsphere-web:local
+    container_name: ${COMPOSE_PROJECT_NAME}-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8088}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - shopsphere-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Observability ---
+
   prometheus:
     image: prom/prometheus:v3.0.1
-    container_name: shopsphere-prometheus
+    container_name: ${COMPOSE_PROJECT_NAME}-prometheus
     restart: unless-stopped
     environment:
       ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:-}
@@ -129,6 +160,7 @@ services:
       - "${PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     networks:
       - shopsphere-network
@@ -139,9 +171,78 @@ services:
       retries: 5
       start_period: 10s
 
+  # Publishes PostgreSQL statistics as metrics (P4-T03).
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    container_name: ${COMPOSE_PROJECT_NAME}-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-shopsphere}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-shopsphere}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:-change-me}
+    networks:
+      - shopsphere-network
+
+  # Publishes Redis statistics as metrics (P4-T03).
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    container_name: ${COMPOSE_PROJECT_NAME}-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    networks:
+      - shopsphere-network
+
+  # Stores logs (P4-T02). No login: reachable from this computer only.
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: ${COMPOSE_PROJECT_NAME}-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki.yml
+    ports:
+      - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+    volumes:
+      - ./infrastructure/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    networks:
+      - shopsphere-network
+
+  # Collects the console output of all containers of this project and sends it to Loki (P4-T02).
+  # The Docker socket gives root-equivalent access to Docker: local development only.
+  alloy:
+    image: grafana/alloy:v1.23.0
+    container_name: ${COMPOSE_PROJECT_NAME}-alloy
+    restart: unless-stopped
+    command: run --storage.path=/var/lib/alloy/data --disable-reporting /etc/alloy/config.alloy
+    environment:
+      PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ./infrastructure/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    networks:
+      - shopsphere-network
+
+  # Stores traces (P4-T05). Port 4318 receives them, port 3200 answers queries.
+  tempo:
+    image: grafana/tempo:2.10.11
+    container_name: ${COMPOSE_PROJECT_NAME}-tempo
+    restart: unless-stopped
+    command: -config.file=/etc/tempo/tempo.yml
+    ports:
+      - "127.0.0.1:${TEMPO_PORT:-3200}:3200"
+      - "127.0.0.1:${OTLP_PORT:-4318}:4318"
+    volumes:
+      - ./infrastructure/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    networks:
+      - shopsphere-network
+
   grafana:
     image: grafana/grafana:11.4.0
-    container_name: shopsphere-grafana
+    container_name: ${COMPOSE_PROJECT_NAME}-grafana
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
@@ -166,6 +267,8 @@ services:
       retries: 5
       start_period: 20s
 
+  # --- Continuous integration ---
+
   # Local Jenkins CI (P1-T10). Start with: docker compose --profile ci up -d --build jenkins
   # Mounts the host Docker socket so pipelines can build images and start test
   # containers. That is root-equivalent access to the host Docker: local development only.
@@ -174,14 +277,14 @@ services:
     build:
       context: ./infrastructure/jenkins
     image: shopsphere-jenkins:local
-    container_name: shopsphere-jenkins
+    container_name: ${COMPOSE_PROJECT_NAME}-jenkins
     restart: unless-stopped
     # Group that owns the Docker socket inside the Docker VM/host (Docker Desktop: 0).
     # On Linux find it with: stat -c %g /var/run/docker.sock
     group_add:
       - "${DOCKER_GID:-0}"
     environment:
-      CI_NETWORK: shopsphere-network
+      CI_NETWORK: ${COMPOSE_PROJECT_NAME}-network
     ports:
       - "${JENKINS_PORT:-8081}:8080"
     volumes:
@@ -198,20 +301,26 @@ services:
 
 networks:
   shopsphere-network:
-    name: shopsphere-network
+    name: ${COMPOSE_PROJECT_NAME}-network
 
 volumes:
   postgres-data:
-    name: shopsphere-postgres-data
+    name: ${COMPOSE_PROJECT_NAME}-postgres-data
   redis-data:
-    name: shopsphere-redis-data
+    name: ${COMPOSE_PROJECT_NAME}-redis-data
   rabbitmq-data:
-    name: shopsphere-rabbitmq-data
+    name: ${COMPOSE_PROJECT_NAME}-rabbitmq-data
   prometheus-data:
-    name: shopsphere-prometheus-data
+    name: ${COMPOSE_PROJECT_NAME}-prometheus-data
   grafana-data:
-    name: shopsphere-grafana-data
+    name: ${COMPOSE_PROJECT_NAME}-grafana-data
+  loki-data:
+    name: ${COMPOSE_PROJECT_NAME}-loki-data
+  alloy-data:
+    name: ${COMPOSE_PROJECT_NAME}-alloy-data
+  tempo-data:
+    name: ${COMPOSE_PROJECT_NAME}-tempo-data
   api-logs:
-    name: shopsphere-api-logs
+    name: ${COMPOSE_PROJECT_NAME}-api-logs
   jenkins-home:
-    name: shopsphere-jenkins-home
+    name: ${COMPOSE_PROJECT_NAME}-jenkins-home

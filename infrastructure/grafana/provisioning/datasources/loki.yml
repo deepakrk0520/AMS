@@ -1,0 +1,21 @@
+apiVersion: 1
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      # Turns the trace id of a log line into a link to the trace. The first entry finds it
+      # in the JSON text, the second in a field that the query extracted.
+      derivedFields:
+        - name: Trace
+          matcherRegex: '"traceId":"(\w+)"'
+          datasourceUid: tempo
+          url: $${__value.raw}
+        - name: Open trace
+          matcherType: label
+          matcherRegex: traceId
+          datasourceUid: tempo
+          url: $${__value.raw}

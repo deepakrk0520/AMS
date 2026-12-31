@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,13 +30,15 @@ public class OrderService {
     private final CustomerService customerService;
     private final InventoryService inventoryService;
     private final PaymentService paymentService;
+    private final ApplicationEventPublisher events;
 
     public OrderService(OrderRepository orders, CustomerService customerService, InventoryService inventoryService,
-            PaymentService paymentService) {
+            PaymentService paymentService, ApplicationEventPublisher events) {
         this.orders = orders;
         this.customerService = customerService;
         this.inventoryService = inventoryService;
         this.paymentService = paymentService;
+        this.events = events;
     }
 
     /** Saves immediately, so a reused idempotency key is refused before any payment is taken. */
@@ -88,6 +91,7 @@ public class OrderService {
         if (next == OrderStatus.CANCELLED) {
             order.getItems().forEach(item -> inventoryService.changeStock(item.productId(), item.quantity()));
             paymentService.refund(order.getId());
+            events.publishEvent(new OrderCancelled(order.getId()));
         }
         log.info("Order status changed: orderId={}, status={}", order.getId(), next);
         return OrderResponse.from(order);

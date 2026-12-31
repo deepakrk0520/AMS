@@ -9,8 +9,8 @@ bounded systems:
 - **AI AMS (Application Management System)** — an AI-driven platform that will
   observe, analyze, and (in later phases) assist in managing ShopSphere.
 
-**Status:** Phases 1 to 3 (foundation, ShopSphere backend and ShopSphere frontend)
-are implemented. See the [ticket index](docs/tickets/README.md) and the
+**Status:** Phases 1 to 4 (foundation, ShopSphere backend, ShopSphere frontend, and
+infrastructure and observability) are implemented. See the [ticket index](docs/tickets/README.md) and the
 [API reference](docs/api/shopsphere-api.md). AI AMS has not been started.
 
 ## 2. ShopSphere
@@ -63,7 +63,10 @@ shopsphere/                    (this repository)
 │   └── ams-common/             # Shared AI/AMS libraries (planned)
 │
 ├── infrastructure/
-│   ├── docker/                 # Container definitions (planned)
+│   ├── prometheus/, grafana/   # Metrics, alerts and dashboards
+│   ├── loki/, alloy/, tempo/   # Logs and traces
+│   ├── jenkins/                # Local CI server
+│   ├── docker/                 # Reserved
 │   ├── kubernetes/             # K8s manifests (planned)
 │   └── terraform/              # IaC for AWS (planned)
 │
@@ -75,7 +78,9 @@ shopsphere/                    (this repository)
 │   ├── adr/                     # Architecture Decision Records
 │   └── api/                     # API reference
 │
-├── scripts/                     # Developer/ops scripts (planned)
+├── scripts/                     # simulate.mjs: shoppers and failures on demand
+├── tests/infrastructure/        # Checks that all containers work together
+├── docker-compose.yml           # The complete local environment
 │
 ├── .gitignore
 ├── .editorconfig
@@ -130,8 +135,8 @@ Terraform and AWS are planned.**
 | P1 | ShopSphere foundation | done |
 | P2 | ShopSphere Java backend business logic | implemented |
 | P3 | ShopSphere React frontend | implemented |
-| P4 | Infrastructure and observability | next |
-| P5 | AMS Python / FastAPI backend | planned |
+| P4 | Infrastructure and observability | implemented |
+| P5 | AMS Python / FastAPI backend | next |
 | P6 | AMS React frontend | planned |
 | P7 | Python AI backend foundation | planned |
 | P8 | LangChain and LangGraph agentic AI | planned |

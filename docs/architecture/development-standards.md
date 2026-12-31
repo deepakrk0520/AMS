@@ -76,7 +76,7 @@ observability pillars:
 ```
 Application
   |
-  +-- Logs    ------> ELK / OpenSearch
+  +-- Logs    ------> Loki
   |
   +-- Metrics ------> Prometheus
   |

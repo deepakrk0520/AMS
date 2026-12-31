@@ -3,6 +3,8 @@ package com.shopsphere.api.payment;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import io.micrometer.observation.annotation.Observed;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ public class PaymentService {
         this.gateway = gateway;
     }
 
+    @Observed(name = "shopsphere.payment.charge")
     public void charge(UUID orderId, BigDecimal amount, String paymentToken) {
         switch (gateway.charge(amount, paymentToken)) {
             case ChargeResult.Approved(String reference) -> {

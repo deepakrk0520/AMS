@@ -107,7 +107,7 @@ pipeline {
         stage('Frontend Tests') {
             steps {
                 dir(env.FRONTEND_DIR) {
-                    // No test framework is configured yet; run tests only if a "test" script exists.
+                    // Runs the tests only if a "test" script exists.
                     sh '''
                         if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
                             npm test
@@ -121,7 +121,7 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                // Backend only: the frontend has no Dockerfile in this repository yet.
+                // Backend only. The web shop image (P4-T01) is built by Docker Compose.
                 sh '''
                     docker build -t "$IMAGE_NAME:$IMAGE_TAG" -t "$IMAGE_NAME:ci-$BUILD_NUMBER" "$BACKEND_DIR"
                     docker image ls "$IMAGE_NAME"

@@ -167,14 +167,15 @@ ShopSphere and AI AMS are built, containerized, and deployed as
 independent pipelines/artifacts, even though they share a Jenkins/K8s/AWS
 platform. Neither system's deployment blocks the other's.
 
-## 1.8 Observability (FUTURE)
+## 1.8 Observability (ShopSphere: implemented in Phase 4)
 
-**Not implemented. This describes the intended future observability model.**
+**Implemented for ShopSphere; AI AMS follows. Details: [observability.md](observability.md).**
 
 Three pillars are produced by every service (ShopSphere and AI AMS alike):
 
 - **Logs** — structured application/event logs, aggregated in
-  ELK/OpenSearch.
+  Loki (P4-T02 chose it instead of the ELK/OpenSearch planned here first,
+  because it is much smaller).
 - **Metrics** — service and business metrics, collected by Prometheus and
   visualized in Grafana.
 - **Traces** — distributed request traces via OpenTelemetry, correlating
@@ -183,5 +184,4 @@ Three pillars are produced by every service (ShopSphere and AI AMS alike):
 These signals serve two audiences: human operators (dashboards, alerting)
 and, eventually, AI AMS itself — logs, metrics, and traces become evidence
 that the Incident Detection and RCA agents reason over (see
-[`ai-ams-architecture.md`](ai-ams-architecture.md)). Observability
-infrastructure is not implemented as part of this ticket.
+[`ai-ams-architecture.md`](ai-ams-architecture.md)).

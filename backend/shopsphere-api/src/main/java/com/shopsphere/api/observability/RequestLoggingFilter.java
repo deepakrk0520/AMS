@@ -21,10 +21,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Gives every request an id (honouring a sane incoming {@code X-Request-Id}), puts it in the
  * logging MDC and the response header, and writes one access-log line per request:
  * method, path, status, duration. Query strings, headers, bodies and tokens are never logged.
- * Runs before Spring Security so 401/403 responses are logged and carry the id too.
+ * Runs before Spring Security so 401/403 responses are logged and carry the id too, and after the
+ * tracing filter (HIGHEST_PRECEDENCE + 1) so the access log also carries the trace id.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 2)
 public class RequestLoggingFilter extends OncePerRequestFilter {
 
     public static final String REQUEST_ID_HEADER = "X-Request-Id";

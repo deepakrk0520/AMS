@@ -50,3 +50,18 @@ Phase 2 implemented. All endpoints: [`docs/api/shopsphere-api.md`](../api/shopsp
 
 Phase 3 implemented. New to React? Start with the
 [React guide](../../frontend/shopsphere-web/docs/react-guide.md).
+
+## Phase 4 - Infrastructure and observability
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P4-T01 | Consolidated Docker Compose Environment | not committed yet | [P4-T01](P4-T01-docker-compose.md) |
+| P4-T02 | Centralized Application Logging | not committed yet | [P4-T02](P4-T02-centralized-logging.md) |
+| P4-T03 | Prometheus Metrics Integration | not committed yet | [P4-T03](P4-T03-prometheus-metrics.md) |
+| P4-T04 | Grafana Dashboards | not committed yet | [P4-T04](P4-T04-grafana-dashboards.md) |
+| P4-T05 | Distributed Tracing | not committed yet | [P4-T05](P4-T05-distributed-tracing.md) |
+| P4-T06 | Application Performance Monitoring | not committed yet | [P4-T06](P4-T06-performance-monitoring.md) |
+| P4-T07 | Failure Simulation and Telemetry Generation | not committed yet | [P4-T07](P4-T07-failure-simulation.md) |
+| P4-T08 | Infrastructure Integration Testing | not committed yet | [P4-T08](P4-T08-infrastructure-testing.md) |
+
+Phase 4 implemented. Start with P4-T01, then try the failures in P4-T07.

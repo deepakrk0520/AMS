@@ -73,6 +73,16 @@ documents linked below.
 | GET | `/admin/orders/{id}` | admin |
 | PATCH | `/admin/orders/{id}/status` | admin |
 
+### Failure simulation ([P4-T07](../tickets/P4-T07-failure-simulation.md))
+
+Only with the Spring profile `fault-simulation`.
+
+| Method | Path | Access |
+|---|---|---|
+| GET | `/admin/faults` (active failures and their end) | admin |
+| PUT | `/admin/faults/{type}?seconds=60` (start, 1 to 3600 seconds) | admin |
+| DELETE | `/admin/faults/{type}` (stop) | admin |
+
 ## Try it
 
 With the API running and `$ADMIN` holding an admin token (P1-T06 explains how to
