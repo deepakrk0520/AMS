@@ -200,16 +200,16 @@ Phase 12 implemented. The attacks on the real model have not run yet. The reason
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P13-T01 | Root Cause Analysis Engine | `HASH13` | [P13-T01](P13-T01-root-cause-analysis.md) |
-| P13-T02 | Failure Pattern Identification | `HASH13` | [P13-T02](P13-T02-failure-patterns.md) |
-| P13-T03 | Remediation Recommendation Engine | `HASH13` | [P13-T03](P13-T03-recommendations.md) |
-| P13-T04 | Remediation Workflow Orchestration | `HASH13` | [P13-T04](P13-T04-workflow.md) |
-| P13-T05 | Automated Remediation Tools | `HASH13` | [P13-T05](P13-T05-remediation-tools.md) |
-| P13-T06 | Approval-Based Remediation Execution | `HASH13` | [P13-T06](P13-T06-approval-execution.md) |
-| P13-T07 | Post-Remediation Verification | `HASH13` | [P13-T07](P13-T07-verification.md) |
-| P13-T08 | Rollback and Recovery | `HASH13` | [P13-T08](P13-T08-rollback.md) |
-| P13-T09 | Remediation Audit and Reporting | `HASH13` | [P13-T09](P13-T09-audit-reporting.md) |
-| P13-T10 | End-to-End Remediation Testing | `HASH13` | [P13-T10](P13-T10-end-to-end-testing.md) |
+| P13-T01 | Root Cause Analysis Engine | `1bc2139` | [P13-T01](P13-T01-root-cause-analysis.md) |
+| P13-T02 | Failure Pattern Identification | `1bc2139` | [P13-T02](P13-T02-failure-patterns.md) |
+| P13-T03 | Remediation Recommendation Engine | `1bc2139` | [P13-T03](P13-T03-recommendations.md) |
+| P13-T04 | Remediation Workflow Orchestration | `1bc2139` | [P13-T04](P13-T04-workflow.md) |
+| P13-T05 | Automated Remediation Tools | `1bc2139` | [P13-T05](P13-T05-remediation-tools.md) |
+| P13-T06 | Approval-Based Remediation Execution | `1bc2139` | [P13-T06](P13-T06-approval-execution.md) |
+| P13-T07 | Post-Remediation Verification | `1bc2139` | [P13-T07](P13-T07-verification.md) |
+| P13-T08 | Rollback and Recovery | `1bc2139` | [P13-T08](P13-T08-rollback.md) |
+| P13-T09 | Remediation Audit and Reporting | `1bc2139` | [P13-T09](P13-T09-audit-reporting.md) |
+| P13-T10 | End-to-End Remediation Testing | `1bc2139` | [P13-T10](P13-T10-end-to-end-testing.md) |
 
 Phase 13 implemented, and switched off by default. The reasons are in [ADR-013](../adr/ADR-013-remediation.md).
 
