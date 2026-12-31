@@ -27,7 +27,7 @@ class Chat:
             case "incident.analysed":
                 text = "The AI has finished its analysis"
             case "incident.action_proposed":
-                text = f"Approval needed: {event.details['title']}"
+                text = f"Approval needed ({event.details['risk']} risk): {event.details['title']}"
             case "incident.reminded":
                 text = "Nobody is working on this"
             case "incident.status_changed" if incident.status == IncidentStatus.RESOLVED:

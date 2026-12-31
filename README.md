@@ -151,8 +151,8 @@ LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 | P9 | RAG and knowledge base | implemented |
 | P10 | MCP integration | implemented |
 | P11 | External integrations | implemented |
-| P12 | Guardrails and human approval | next |
-| P13 | Root cause analysis and automated remediation | planned |
+| P12 | Guardrails and human approval | implemented |
+| P13 | Root cause analysis and automated remediation | next |
 | P14 | AWS deployment and Terraform | planned |
 | P15 | Production hardening and security | planned |
 | P16 | Final demo, testing and documentation | planned |

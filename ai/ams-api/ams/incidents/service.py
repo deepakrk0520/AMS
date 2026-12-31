@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from ams.actions.policy import find_forbidden
 from ams.audit.models import AuditLog
 from ams.errors import Conflict, get_or_fail
 from ams.events import AI, ALERTMANAGER, MONITORING, SYSTEM, Event, publish
@@ -122,9 +123,11 @@ def notes(session: Session, incident_ids: list[uuid.UUID]) -> dict[uuid.UUID, li
 def add_analysis(session: Session, id: uuid.UUID, data: AnalysisIn) -> Analysis:
     incident = get_or_fail(session, Incident, id)
     analysis = Analysis(incident_id=id, **data.model_dump())
+    # People follow these steps by hand, so there is no approval in between that could stop them.
+    for what in find_forbidden("\n".join(data.next_steps)):
+        analysis.warnings.append(f"Do not follow the steps without checking them: one of them {what}")
     session.add(analysis)
     session.flush()
-    publish(
-        session, Event(AI, "incident.analysed", incident, {"analysis_id": analysis.id, "summary": analysis.summary})
-    )
+    details = {"analysis_id": analysis.id, "summary": analysis.summary, "warnings": analysis.warnings}
+    publish(session, Event(AI, "incident.analysed", incident, details))
     return analysis

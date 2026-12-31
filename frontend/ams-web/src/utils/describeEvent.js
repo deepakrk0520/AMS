@@ -15,6 +15,10 @@ export function describeEvent({ action, details }) {
       return 'added an analysis'
     case 'incident.action_proposed':
       return `proposed: ${details.title} (risk: ${formatWord(details.risk)})`
+    case 'incident.action_blocked':
+      return `proposed something forbidden: ${details.title}`
+    case 'incident.action_expired':
+      return `closed the proposal, because nobody decided in time: ${details.title}`
     case 'incident.action_decided':
       return `${details.status.toLowerCase()}: ${details.title}`
     case 'incident.reminded':

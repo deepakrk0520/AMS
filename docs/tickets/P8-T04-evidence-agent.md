@@ -53,3 +53,5 @@ uv run pytest tests/test_agents.py
 ## Later changes
 
 Since Phase 10, the tools of the evidence agent come from an MCP server ([P10-T01](P10-T01-mcp-architecture.md)).
+
+Since Phase 12, secrets and most personal data are removed from tool results ([P12-T08](P12-T08-redaction.md)), and suspicious lines are marked ([P12-T03](P12-T03-prompt-injection.md)).

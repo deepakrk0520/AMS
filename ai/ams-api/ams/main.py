@@ -6,7 +6,7 @@ from ams.actions.router import router as actions_router
 from ams.ai.router import router as ai_router
 from ams.audit.router import router as audit_router
 from ams.database import SessionDep
-from ams.errors import Conflict, NotFound
+from ams.errors import Conflict, Forbidden, NotFound
 from ams.incidents.router import monitoring_router, webhook_router
 from ams.incidents.router import router as incidents_router
 from ams.integrations.router import router as integrations_router
@@ -28,6 +28,11 @@ def not_found(request: Request, error: NotFound) -> JSONResponse:
 @app.exception_handler(Conflict)
 def conflict(request: Request, error: Conflict) -> JSONResponse:
     return JSONResponse({"detail": str(error)}, status.HTTP_409_CONFLICT)
+
+
+@app.exception_handler(Forbidden)
+def forbidden(request: Request, error: Forbidden) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status.HTTP_403_FORBIDDEN)
 
 
 api = APIRouter(prefix="/api/v1")

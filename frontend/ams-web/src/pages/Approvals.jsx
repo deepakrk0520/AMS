@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import ActionList from '../components/ActionList.jsx'
 
-const TABS = { PENDING: 'Waiting', APPROVED: 'Approved', REJECTED: 'Rejected' }
+const TABS = { PENDING: 'Waiting', APPROVED: 'Approved', REJECTED: 'Rejected', EXPIRED: 'Expired', BLOCKED: 'Blocked' }
 
 export default function Approvals() {
   const [params] = useSearchParams()

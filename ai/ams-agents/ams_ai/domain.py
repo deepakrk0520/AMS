@@ -58,9 +58,19 @@ class Risk(StrEnum):
     HIGH = "HIGH"
 
 
-class Action(AgentAnswer):
-    """A change that a person has to approve in AMS."""
+class ActionKind(StrEnum):
+    RESTART = "RESTART"
+    SCALE = "SCALE"
+    ROLLBACK = "ROLLBACK"
+    CONFIGURATION = "CONFIGURATION"
+    DATA = "DATA"
+    OTHER = "OTHER"
 
+
+class Action(AgentAnswer):
+    """A change that a person has to approve in AMS. The rules of AMS decide who, and may refuse it."""
+
+    kind: ActionKind
     title: str = Field(min_length=1, max_length=200)
     reason: Text
     risk: Risk

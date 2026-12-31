@@ -2,12 +2,13 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from ams.incidents.models import AlertStatus, IncidentStatus, Severity
+from ams.text import Visible, VisibleText
 
-Title = Annotated[str, Field(min_length=1, max_length=200)]
-Text = Annotated[str, Field(min_length=1, max_length=5000)]
+Title = Annotated[VisibleText, Field(min_length=1, max_length=200)]
+Text = Annotated[VisibleText, Field(min_length=1, max_length=5000)]
 
 
 class Reference(BaseModel):
@@ -21,7 +22,7 @@ class Reference(BaseModel):
 
 class IncidentCreate(BaseModel):
     title: Title
-    description: str = Field("", max_length=5000)
+    description: VisibleText = Field("", max_length=5000)
     severity: Severity
     service_id: uuid.UUID
 
@@ -30,14 +31,14 @@ class IncidentUpdate(BaseModel):
     """Only the fields that are sent are changed. `assignee_id: null` removes the assignee."""
 
     title: Title = None
-    description: str = Field(None, max_length=5000)
+    description: VisibleText = Field(None, max_length=5000)
     severity: Severity = None
     assignee_id: uuid.UUID | None = None
 
 
 class StatusChange(BaseModel):
     status: IncidentStatus
-    comment: str = Field("", max_length=5000)
+    comment: VisibleText = Field("", max_length=5000)
 
 
 class Comment(BaseModel):
@@ -85,6 +86,7 @@ class AnalysisIn(BaseModel):
     possible_causes: list[PossibleCause] = Field(max_length=20)
     next_steps: list[Text] = Field(max_length=20)
     sources: list[Title] = Field([], max_length=20)
+    warnings: list[Text] = Field([], max_length=20)
 
 
 class AnalysisOut(AnalysisIn):
@@ -110,17 +112,22 @@ class IncidentDetails(IncidentOut):
 # --- Alertmanager's webhook format, reduced to what AMS uses
 
 
+# Anybody who can cause an error can influence the texts of an alert. So they are cut and cleaned.
+AlertText = Annotated[str, AfterValidator(lambda text: text[:1000]), Visible]
+AlertTexts = Annotated[dict[str, AlertText], Field(max_length=50)]
+
+
 class WebhookAlert(BaseModel):
     status: str
-    fingerprint: str
-    labels: dict[str, str]
-    annotations: dict[str, str]
+    fingerprint: str = Field(max_length=6000)
+    labels: AlertTexts
+    annotations: AlertTexts
     startsAt: datetime
     endsAt: datetime
 
 
 class AlertWebhook(BaseModel):
-    alerts: list[WebhookAlert]
+    alerts: list[WebhookAlert] = Field(max_length=1000)
 
 
 # --- A simple format for any other monitoring system
@@ -133,7 +140,7 @@ class MonitoringEvent(BaseModel):
     status: Literal["firing", "resolved"]
     service: Annotated[str, Field(min_length=1, max_length=100)]
     title: Title
-    summary: str = Field("", max_length=1000)
+    summary: VisibleText = Field("", max_length=1000)
     severity: Literal["critical", "warning", "info"] = "warning"
 
     def to_alert(self) -> WebhookAlert:

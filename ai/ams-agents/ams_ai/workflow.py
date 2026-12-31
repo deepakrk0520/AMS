@@ -16,9 +16,11 @@ from langgraph.graph.state import CompiledStateGraph
 from ams_ai.agents import Agents
 from ams_ai.agents.tools import Period
 from ams_ai.domain import Diagnosis, Finding, Incidents, KnowledgeBase, Passage, Plan
+from ams_ai.guardrails.output import clean_result, limit_confidence
 
 SURE_ENOUGH = 0.7
 MAX_ROUNDS = 2
+MAX_TIMELINE = 50
 
 
 def add_new(known: list[Passage], found: list[Passage]) -> list[Passage]:
@@ -34,6 +36,7 @@ class Investigation(TypedDict, total=False):
     knowledge: Annotated[list[Passage], add_new]
     findings: Annotated[list[Finding], add]  # each round adds to the list
     rounds: Annotated[int, add]
+    warnings: Annotated[list[str], add]  # of the guardrails
     diagnosis: Diagnosis
     plan: Plan
     result: dict[str, Any]
@@ -84,15 +87,18 @@ class Workflow:
         if "diagnosis" in state:
             task["open_questions"] = state["diagnosis"].open_questions
         start = datetime.fromisoformat(state["facts"]["incident"]["created_at"])
-        evidence = await self.agents.evidence.run(task, Period(start, datetime.now(UTC)))
-        return {"findings": evidence.findings, "rounds": 1}
+        reply = await self.agents.evidence.run(task, Period(start, datetime.now(UTC)))
+        return {"findings": reply.answer.findings, "rounds": 1, "warnings": reply.warnings}
 
     async def diagnose(self, state: Investigation) -> Investigation:
-        return {"diagnosis": await self.agents.diagnosis.run(knowns(state))}
+        reply = await self.agents.diagnosis.run(knowns(state))
+        diagnosis, warnings = limit_confidence(reply.answer, len(state["findings"]))
+        return {"diagnosis": diagnosis, "warnings": reply.warnings + warnings}
 
     async def plan(self, state: Investigation) -> Investigation:
         diagnosis = state["diagnosis"].model_dump()
-        return {"plan": await self.agents.planning.run(knowns(state) | {"diagnosis": diagnosis})}
+        reply = await self.agents.planning.run(knowns(state) | {"diagnosis": diagnosis})
+        return {"plan": reply.answer, "warnings": reply.warnings}
 
     async def report(self, state: Investigation) -> Investigation:
         """Everything goes to AMS in one request, so there is never an analysis without its actions."""
@@ -105,7 +111,9 @@ class Workflow:
             "next_steps": plan.next_steps,
             "sources": titles(choose(diagnosis.used_knowledge + plan.used_knowledge, knowledge)),
         }
-        return {"result": await self.incidents.add_result(state["incident_id"], analysis, plan.actions)}
+        analysis, actions, warnings = clean_result(analysis, plan.actions)
+        analysis["warnings"] = list(dict.fromkeys(state["warnings"] + warnings))  # each one once
+        return {"result": await self.incidents.add_result(state["incident_id"], analysis, actions)}
 
 
 def next_after_diagnosis(state: Investigation) -> Literal["collect_evidence", "recall_solutions"]:
@@ -149,7 +157,7 @@ def choose_facts(context: dict[str, Any]) -> dict[str, Any]:
             for alert in incident["alerts"]
         ],
         "health_checks": context["health_checks"],
-        "timeline": [pick(entry, "created_at", "action", "details") for entry in context["timeline"]],
+        "timeline": [pick(entry, "created_at", "action", "details") for entry in context["timeline"][-MAX_TIMELINE:]],
         "earlier_incidents": [
             pick(earlier, "title", "severity", "created_at", "resolved_at")
             | {"analyses": [pick(analysis, "summary", "possible_causes") for analysis in earlier["analyses"]]}

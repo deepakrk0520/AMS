@@ -41,3 +41,5 @@ Comparing prompts by measured quality.
 Phase 8 replaced the single question by three agents. Each has its own prompt. AMS shows `investigation_v1`, the version
 of the whole workflow (`WORKFLOW_VERSION` in `app.py`). Increase it when a prompt changes. The quality of prompts can be
 measured now ([P8-T09](P8-T09-agent-evaluation.md)).
+
+More protection against such texts came with [P12-T03](P12-T03-prompt-injection.md).

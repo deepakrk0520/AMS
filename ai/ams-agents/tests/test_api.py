@@ -42,5 +42,5 @@ def test_a_running_service_investigates_by_itself(start_app, ams):
 def test_metrics_show_tokens_and_cost_of_each_agent(client):
     client.post(URL)
     metrics = client.get("/metrics").text
-    assert 'ams_ai_questions_total{agent="plan_resolution_v2",model="gpt-6.2-sol",outcome="answered"}' in metrics
+    assert 'ams_ai_questions_total{agent="plan_resolution_v3",model="gpt-6.2-sol",outcome="answered"}' in metrics
     assert "ams_ai_cost_usd_total" in metrics

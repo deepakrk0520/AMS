@@ -139,3 +139,20 @@ def test_counts_and_the_present_state(client, openai):
     counts, status = tool_results(openai)
     assert "10:00:00" in counts
     assert "redis" in status
+
+
+def test_the_logs_of_ams_itself_are_hidden(mcp_server, monkeypatch):
+    async def names(http, url, **params):
+        return ["api", "ams-api", "ams-ai"]
+
+    monkeypatch.setattr("ams_mcp.adapters.loki.get_data", names)
+
+    async def ask(name, **arguments):
+        async with Client(mcp_server) as client:
+            return await client.call_tool(name, arguments)
+
+    assert "ams-" not in str(asyncio.run(ask("list_containers")).content)
+    times = {"start": "2026-12-31T10:00:00Z", "end": "2026-12-31T11:00:00Z"}
+    result = asyncio.run(ask("search_logs", container="ams-ai", text="", **times))
+    assert result.is_error
+    assert "not available" in result.content[0].text

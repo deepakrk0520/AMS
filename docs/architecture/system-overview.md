@@ -77,13 +77,10 @@ remediation) using LangGraph/LangChain. Not implemented yet.
 Will provide retrieval-augmented generation over ShopSphere documentation,
 logs, and telemetry to ground agent responses. Not implemented yet.
 
-### AI AMS — Guardrails (Planned, Phase P12)
-Will constrain agent behavior and outputs to safe, approved actions. Not
-implemented yet.
-
-### AI AMS — Human Approval (Planned, Phase P12)
-Will introduce human-in-the-loop checkpoints before higher-risk automated
-actions are executed. Not implemented yet.
+### AI AMS — Guardrails and Human Approval (Implemented, Phase P12)
+Checks around the agents and rules in AMS decide what an agent may read,
+propose and never do. A person approves each action. See the
+[architecture](../tickets/P12-T01-guardrails-architecture.md).
 
 ### AI AMS — Automated Remediation (Planned, Phase P13)
 Will allow approved agent workflows to take corrective action against

@@ -2,12 +2,15 @@ import re
 from datetime import datetime
 
 import httpx2
+from mcp.server.mcpserver.exceptions import ToolError
 
 from ams_mcp.adapters.web import clock, get_data
 
 MAX_LINES = 30
 MAX_LINE_LENGTH = 500
 MAX_POINTS = 20
+# The logs of AMS itself are not for the agents: they would read what other agents have written.
+HIDDEN = "ams-"
 
 
 class Loki:
@@ -18,7 +21,8 @@ class Loki:
         self.url = f"{url}/loki/api/v1"
 
     async def containers(self) -> list[str]:
-        return await get_data(self.http, f"{self.url}/label/service/values")
+        names = await get_data(self.http, f"{self.url}/label/service/values")
+        return [name for name in names if not name.startswith(HIDDEN)]
 
     async def search(self, container: str, text: str, start: datetime, end: datetime) -> list[str]:
         data = await get_data(
@@ -47,6 +51,8 @@ class Loki:
 
 
 def select(container: str, text: str) -> str:
+    if container.startswith(HIDDEN):
+        raise ToolError("These logs are not available")
     return f"{{service={quote(container)}}} |~ {quote('(?i)' + re.escape(text))}"
 
 

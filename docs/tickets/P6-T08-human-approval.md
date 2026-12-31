@@ -57,3 +57,7 @@ cd ../../frontend/ams-web && npx vitest run src/test/other.test.jsx
 
 - Proposals do not expire, and a proposal can still be decided after its incident has ended. Phase 13
   has to check the current state before it carries anything out.
+
+## Later changes
+
+Since Phase 12, rules decide about the risk and about who may approve, and there are the tabs Expired and Blocked ([P12-T07](P12-T07-human-approval.md)).

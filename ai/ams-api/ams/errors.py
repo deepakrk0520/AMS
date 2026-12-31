@@ -14,6 +14,10 @@ class Conflict(Exception):
     pass
 
 
+class Forbidden(Exception):
+    """The role is right for the page, but not for this one object."""
+
+
 def get_or_fail[T](session: Session, model: type[T], id: uuid.UUID, **options: Any) -> T:
     row = session.get(model, id, **options)
     if row is None:

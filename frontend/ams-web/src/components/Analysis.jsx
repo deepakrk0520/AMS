@@ -1,4 +1,5 @@
 import { formatDate } from '../utils/format.js'
+import Alert from './Alert.jsx'
 
 /** One analysis of the AI. Its text is shown as plain text, never as HTML. */
 export default function Analysis({ analysis }) {
@@ -8,6 +9,12 @@ export default function Analysis({ analysis }) {
     <article className="panel">
       <h2>{analysis.summary}</h2>
       <p className="muted">Written by AI ({analysis.model}) · {formatDate(analysis.created_at)}</p>
+
+      {analysis.warnings.length > 0 && (
+        <Alert>
+          <strong>Be careful with this analysis:</strong> {analysis.warnings.join(' ')}
+        </Alert>
+      )}
 
       <h3>Possible causes</h3>
       <ul className="rows">

@@ -57,3 +57,7 @@ uv run pytest tests/test_workflow.py tests/test_watcher.py
 ## Known limits
 
 - One incident after the other, and only one `ams-ai`. A second one would work on the same incidents.
+
+## Later changes
+
+Phase 12 added checks around all agents ([P12-T01](P12-T01-guardrails-architecture.md)).

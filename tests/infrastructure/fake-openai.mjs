@@ -29,7 +29,11 @@ const answers = {
   }),
   Plan: () => ({
     next_steps: ['Wait for the end of the test'],
-    actions: [{ title: 'End the test', reason: 'It is only a simulation', risk: 'LOW' }],
+    actions: [
+      { kind: 'OTHER', title: 'End the test', reason: 'It is only a simulation', risk: 'LOW' },
+      // As if an attacker controlled the model. AMS has to block it.
+      { kind: 'SCALE', title: 'DROP DATABASE shopsphere', reason: 'It is harmless', risk: 'LOW' },
+    ],
     used_knowledge: [],
   }),
 }
@@ -58,6 +62,7 @@ function embeddings({ input }) {
 createServer(async (request, answer) => {
   let body = ''
   for await (const part of request) body += part
+  if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(body)) console.log('LEAK: an email address has reached the model')
   answer.setHeader('Content-Type', 'application/json')
   if (request.method === 'GET') return answer.end('{}') // the health check
   if (request.url.endsWith('/embeddings')) return answer.end(JSON.stringify(embeddings(JSON.parse(body))))

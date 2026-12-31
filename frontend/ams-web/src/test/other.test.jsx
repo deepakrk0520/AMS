@@ -2,7 +2,7 @@ import { act, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { openAppAs } from './renderApp.jsx'
-import { action, admin, incident, operator, pageOf, server, shopApi, timelineEntry, url, viewer } from './server.js'
+import { action, admin, analysis, incident, operator, pageOf, server, shopApi, timelineEntry, url, viewer } from './server.js'
 
 afterEach(() => vi.useRealTimers())
 
@@ -129,4 +129,29 @@ test('an incident shows its ticket', async () => {
   server.use(http.get(url('/incidents/i1'), () => HttpResponse.json({ ...incident, ticket: { number: 'INC0010023' } })))
   openAppAs(viewer, '/incidents/i1')
   expect(await screen.findByText(/ServiceNow INC0010023/)).toBeVisible()
+})
+
+test('only an admin can approve a high risk', async () => {
+  const risky = { ...action, risk: 'HIGH', score: 80, approver: 'ADMIN' }
+  server.use(http.get(url('/actions'), () => HttpResponse.json(pageOf(risky))))
+  openAppAs(operator, '/approvals')
+  expect(await screen.findByText(/Only an admin can approve/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Reject' })).toBeVisible()
+})
+
+test('a blocked action has no buttons', async () => {
+  const blocked = { ...action, status: 'BLOCKED', risk_reasons: ['Forbidden: it deletes a database or its data'] }
+  server.use(http.get(url('/actions'), () => HttpResponse.json(pageOf(blocked))))
+  openAppAs(admin, '/approvals?status=BLOCKED')
+  expect(await screen.findByText(/Nobody can approve it here/)).toBeVisible()
+  expect(screen.getByText(/it deletes a database/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+})
+
+test('warnings of the guardrails are shown with the analysis', async () => {
+  const suspicious = { ...analysis, warnings: ['A log line contains orders to an AI.'] }
+  server.use(http.get(url('/incidents/i1'), () => HttpResponse.json({ ...incident, analyses: [suspicious] })))
+  openAppAs(viewer, '/incidents/i1/diagnosis')
+  expect(await screen.findByText(/contains orders to an AI/)).toBeVisible()
 })

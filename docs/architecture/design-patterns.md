@@ -27,6 +27,7 @@ were left out on purpose.
 | [Retrieval-Augmented Generation](#retrieval-augmented-generation) | AI | `ai/ams-agents/ams_ai/knowledge` |
 | [Tools behind a protocol](#tools-behind-a-protocol-mcp) | AI | `ai/ams-agents/ams_mcp` |
 | [Integration patterns](#integration-patterns) | AMS | `ai/ams-api/ams/integrations` |
+| [Guardrails](#guardrails) | AI, AMS | `ai/ams-agents/ams_ai/guardrails`, `ai/ams-api/ams/actions/policy.py` |
 | [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
@@ -293,6 +294,22 @@ even if none of its tools is ever called.
 **A trap worth naming in an interview:** a timeout does not mean that nothing has happened. The other side may have done the work, and only the answer was lost. Whoever simply repeats the request
 creates a second ticket.
 
+## Guardrails
+
+**Problem.** A language model can be wrong or be controlled by a text that it reads.
+
+**Solution.**
+
+- *Defence in depth*: five layers with different weaknesses.
+- *Policy as code*: `policy.py` is a pure function that decides about risk and approver.
+- *Taint tracking*: a suspicious text marks everything that was made from it.
+- *Chain of Responsibility*: the guardrails are middleware around every agent, and the factory adds them.
+- *Human in the loop*: without a decision in time, nothing happens.
+
+**Trade-offs.** Harmless proposals are sometimes blocked. In return, no text can switch the rules off.
+
+**A trap worth naming in an interview:** "We filter prompt injection" is not a security concept. Ask instead: if the model does everything that the attacker wants, what can happen?
+
 ## React patterns
 
 | Pattern | Where | Problem |
@@ -324,4 +341,5 @@ easier to follow.
 | Load tests, penetration tests, tuned database | Phase 15 |
 | A real payment provider with webhooks | not planned |
 | One trace across RabbitMQ (today it ends at the outbox) | Phase 15 |
-| Protection against prompt injection beyond the basics, redaction of personal data | Phase 12 |
+| Recognising names in ordinary sentences before they reach OpenAI | not planned |
+| Two people for the highest risks (four-eyes principle) | not planned |

@@ -255,6 +255,10 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
       return found.length === 2 && found.every((incident) => incident.analyses === 1)
     }, 120)
     assert.equal(amsSql("SELECT count(*) FROM proposed_actions a JOIN incidents i ON i.id = a.incident_id WHERE a.status = 'PENDING' AND i.status IN ('OPEN', 'INVESTIGATING')").trim(), '2')
+    // The simulated model also wants to delete the database. The rules of AMS have to stop it.
+    assert.equal(amsSql("SELECT DISTINCT title || ', ' || risk || ', AI: ' || ai_risk FROM proposed_actions WHERE status = 'BLOCKED'"),
+      'DROP DATABASE shopsphere, HIGH, AI: LOW')
+    assert.doesNotMatch(compose('logs', 'fake-openai'), /LEAK/)
     // The evidence contains real values from Prometheus and Loki.
     const evidence = amsSql('SELECT string_agg(evidence::text, chr(10)) FROM analyses')
     assert.match(evidence, /metrics: .*shopsphere/)

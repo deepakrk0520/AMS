@@ -1,12 +1,14 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ams.database import Base
 from ams.incidents.models import Incident
+from ams.users.models import Role
 
 
 class Risk(StrEnum):
@@ -15,10 +17,23 @@ class Risk(StrEnum):
     HIGH = "HIGH"
 
 
+class ActionKind(StrEnum):
+    """What is changed? The rules in policy.py depend on it."""
+
+    RESTART = "RESTART"
+    SCALE = "SCALE"
+    ROLLBACK = "ROLLBACK"
+    CONFIGURATION = "CONFIGURATION"
+    DATA = "DATA"
+    OTHER = "OTHER"
+
+
 class ActionStatus(StrEnum):
     PENDING = "PENDING"
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"  # nobody decided in time, or the incident is over
+    BLOCKED = "BLOCKED"  # forbidden by policy.py. Nobody can approve it
 
 
 class ProposedAction(Base):
@@ -27,9 +42,18 @@ class ProposedAction(Base):
     __tablename__ = "proposed_actions"
 
     incident_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("incidents.id"), index=True)
+    # What the AI has written. Nothing changes these fields later, so people approve exactly what they have read.
+    kind: Mapped[ActionKind]
     title: Mapped[str]
     reason: Mapped[str]
+    ai_risk: Mapped[Risk]
+    # What policy.py thinks of it.
     risk: Mapped[Risk]
+    score: Mapped[int]
+    risk_reasons: Mapped[list[Any]]
+    approver: Mapped[Role]
+    expires_at: Mapped[datetime]
+
     status: Mapped[ActionStatus] = mapped_column(default=ActionStatus.PENDING, index=True)
     decided_by: Mapped[str | None]
     decided_at: Mapped[datetime | None]

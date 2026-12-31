@@ -1,12 +1,10 @@
 """Where knowledge comes from. Each source delivers all its documents; ingestion.py finds out what is new."""
 
-import re
 from pathlib import Path
 from typing import Any, Protocol
 
 from ams_ai.domain import Document, Incidents
-
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+from ams_ai.guardrails.redaction import redact
 
 
 class Source(Protocol):
@@ -74,5 +72,5 @@ def describe(incident: dict[str, Any]) -> Document:
         id=f"incident/{incident['id']}",
         kind=FinishedIncidents.kind,
         title=f"Incident of {day}: {title}"[:200],
-        text=EMAIL.sub("[email]", text),
+        text=redact(text),
     )

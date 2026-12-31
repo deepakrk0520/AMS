@@ -10,6 +10,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 from ams_ai.agents.tools import Period
 from ams_ai.domain import ToolProblem, ToolsUnavailable
+from ams_ai.guardrails.injection import gives_orders
 
 log = logging.getLogger(__name__)
 
@@ -39,15 +40,26 @@ class McpTools:
         self.allowed = allowed
 
     async def tools(self, period: Period) -> list[BaseTool]:
-        """Only tools that we know. A new tool on the server does not reach the model without a decision here."""
+        """Only tools that we know and that only read. A new tool on the server does not reach the model without a
+        decision here."""
         try:
             offered = (await self.ask(lambda client: client.list_tools())).tools
         except ToolProblem as error:
             raise ToolsUnavailable(str(error)) from error
-        tools = [self.convert(tool, period) for tool in offered if tool.name in self.allowed]
+        tools = [self.convert(tool, period) for tool in offered if self.is_allowed(tool)]
         if missing := self.allowed - {tool.name for tool in tools}:
             log.warning("The MCP server does not offer all tools", extra={"missing": sorted(missing)})
         return tools
+
+    def is_allowed(self, tool: Tool) -> bool:
+        """The description is part of what the model reads, so a changed server could use it for an attack."""
+        if tool.name not in self.allowed:
+            return False
+        read_only = tool.annotations is not None and tool.annotations.read_only_hint is True
+        if not read_only or gives_orders(tool.description or ""):
+            log.error("A tool of the MCP server is refused", extra={"tool": tool.name, "read_only": read_only})
+            return False
+        return True
 
     def convert(self, tool: Tool, period: Period) -> BaseTool:
         """The arguments `start` and `end` are hidden from the model and filled in here, so it cannot get them wrong."""

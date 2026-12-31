@@ -7,6 +7,7 @@ from celery import Celery
 from celery.schedules import crontab
 from sqlalchemy import delete, select
 
+from ams.actions import service as actions
 from ams.config import settings
 from ams.database import SessionLocal
 from ams.events import SYSTEM, Event, publish
@@ -22,6 +23,7 @@ app.conf.broker_connection_retry_on_startup = True
 app.conf.beat_schedule = {
     "check services": {"task": "ams.tasks.check_all_services", "schedule": 60, "options": {"expires": 50}},
     "remind": {"task": "ams.tasks.remind_about_open_incidents", "schedule": 60, "options": {"expires": 50}},
+    "expire": {"task": "ams.tasks.expire_actions", "schedule": 60, "options": {"expires": 50}},
     "send": {"task": "ams.tasks.send_messages", "schedule": 5, "options": {"expires": 5}},
     "read tickets": {"task": "ams.tasks.read_tickets", "schedule": 30, "options": {"expires": 25}},
     "clean up": {"task": "ams.tasks.delete_old_data", "schedule": crontab(hour=3, minute=0)},
@@ -60,6 +62,13 @@ def remind_about_open_incidents() -> None:
         for incident in session.scalars(query.with_for_update(of=Incident, skip_locked=True)):
             incident.reminded_at = now
             publish(session, Event(SYSTEM, "incident.reminded", incident))
+
+
+@app.task
+def expire_actions() -> None:
+    """Proposals that nobody has decided about in time."""
+    with SessionLocal.begin() as session:
+        actions.expire(session)
 
 
 @app.task

@@ -1,17 +1,18 @@
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
     AgentMiddleware,
     ModelCallLimitMiddleware,
-    PIIMiddleware,
     ToolCallLimitMiddleware,
     ToolErrorMiddleware,
 )
 from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
@@ -19,9 +20,20 @@ from pydantic import BaseModel
 from ams_ai import prompts
 from ams_ai.agents.middleware import Metered, UsageOf
 from ams_ai.domain import ToolProblem, UnusableAnswer
+from ams_ai.guardrails import change_texts
+from ams_ai.guardrails.injection import NOTICE, data_gives_orders
+from ams_ai.guardrails.middleware import CheckToolResults, Redact
+from ams_common.text import without_hidden_characters
 
 MAX_TOOL_CALLS = 12
 MAX_MODEL_CALLS = 10
+MAX_TEXT = 3000
+
+
+@dataclass(frozen=True)
+class Reply[T: BaseModel]:
+    answer: T
+    warnings: list[str]
 
 
 class Agent[T: BaseModel]:
@@ -30,12 +42,18 @@ class Agent[T: BaseModel]:
     def __init__(self, graph: CompiledStateGraph) -> None:
         self.graph = graph
 
-    async def run(self, data: dict[str, Any]) -> T:
-        message = {"role": "user", "content": json.dumps(data, ensure_ascii=False, default=str)}
+    async def run(self, data: dict[str, Any]) -> Reply[T]:
+        data = change_texts(data, lambda text: without_hidden_characters(text)[:MAX_TEXT])
+        warnings = ["The data of the incident contains orders to an AI."] if data_gives_orders(data) else []
+        content = json.dumps(data, ensure_ascii=False, default=str)
+        message = {"role": "user", "content": (NOTICE if warnings else "") + content}
         result = await self.graph.ainvoke({"messages": [message]})
         if result["structured_response"] is None:
             raise UnusableAnswer("The agent used up its questions without an answer")
-        return result["structured_response"]
+        for answer in result["messages"]:
+            if isinstance(answer, ToolMessage) and answer.content.startswith(NOTICE):
+                warnings.append(f"A result of the tool {answer.name} contains orders to an AI.")
+        return Reply(result["structured_response"], warnings)
 
 
 class AgentFactory:
@@ -65,10 +83,10 @@ class AgentFactory:
             system_prompt=prompts.load(prompt_name),
             response_format=ProviderStrategy(answer_type, strict=True),
             middleware=[
-                PIIMiddleware("email", apply_to_tool_results=True),
-                *(limits if tools else []),
+                *([CheckToolResults(), *limits] if tools else []),
                 Metered(prompt_name, self.model_name, self.usage_of),
                 *self.protection,
+                Redact(),
             ],
             name=prompt_name,
             checkpointer=False,  # the workflow remembers the results of the agents, not their conversations

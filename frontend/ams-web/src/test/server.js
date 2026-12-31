@@ -25,12 +25,14 @@ export const incident = {
 
 export const analysis = {
   id: 'an1', model: 'test-model', created_at: '2026-12-31T10:05:00Z', summary: 'The payment provider is down',
-  evidence: ['All payments fail since 09:58'], next_steps: ['Call the provider'], sources: ['Runbook: Payments fail'],
+  evidence: ['All payments fail since 09:58'], next_steps: ['Call the provider'], sources: ['Runbook: Payments fail'], warnings: [],
   possible_causes: [{ cause: 'Wrong password', confidence: 0.1 }, { cause: 'Provider outage', confidence: 0.85 }],
 }
 
 export const action = {
-  id: 'ac1', title: 'Restart the API', reason: 'It may free the connections', risk: 'HIGH', status: 'PENDING',
+  id: 'ac1', title: 'Restart the API', reason: 'It may free the connections', risk: 'MEDIUM', status: 'PENDING',
+  kind: 'RESTART', ai_risk: 'LOW', score: 30, risk_reasons: ['Restart: 30 points'], approver: 'OPERATOR',
+  expires_at: '2026-12-31T14:06:00Z',
   created_at: '2026-12-31T10:06:00Z', incident: { id: 'i1', title: 'Payments fail' },
   decided_by: null, decided_at: null, comment: '',
 }

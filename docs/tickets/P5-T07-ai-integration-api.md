@@ -63,3 +63,5 @@ Phase 8 added `POST /ai/incidents/{id}/investigation`, which stores an analysis 
 
 Phase 9 added `GET /ai/incidents/finished` and the field `sources` of an analysis
 ([P9-T08](P9-T08-context-aware-diagnosis.md)).
+
+Phase 12 added `warnings` to analyses and `kind` to actions. AMS now decides about the risk itself ([P12-T06](P12-T06-risk-scoring.md)).

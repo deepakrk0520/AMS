@@ -73,7 +73,7 @@ def test_context_contains_earlier_decisions(ai, operator, service_id, incident_i
 def test_finished_incidents_contain_what_people_did(ai, operator, incident_id):
     assert ai.get("ai/incidents/finished").json() == []
     ai.post(f"ai/incidents/{incident_id}/analyses", json=ANALYSIS | {"sources": ["Runbook: Slow shop"]})
-    action_id = ai.post(f"ai/incidents/{incident_id}/actions", json=ACTION).json()["id"]
+    action_id = ai.post(f"ai/incidents/{incident_id}/actions", json=ACTION | {"risk": "LOW"}).json()["id"]
     operator.post(f"actions/{action_id}/decision", json={"status": "APPROVED"})
     operator.post(f"incidents/{incident_id}/comments", json={"text": "The report blocked the table"})
     operator.post(f"incidents/{incident_id}/status", json={"status": "RESOLVED", "comment": "Stopped the report"})

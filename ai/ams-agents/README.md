@@ -50,6 +50,7 @@ Measures the quality of the answers with incidents whose cause is known. **This 
 
 ```bash
 uv run --env-file ../../.env python -m evals.run           # the agents
+uv run python -m evals.security                           # the guardrails, free
 uv run --env-file ../../.env python -m evals.retrieval     # only the search, less than one cent
 ```
 
@@ -68,6 +69,7 @@ ams_ai/
   knowledge/        sources, cutting and updating of the knowledge base
   metrics.py        log line and metrics for each question to OpenAI
   adapters/         the connections to OpenAI, AMS, the MCP server and PostgreSQL
+  guardrails/       checks around the model: redaction, attacks, answers
   prompts/          instructions for the agents, as text
   api.py            the HTTP side
   app.py            creates and connects the parts

@@ -17,6 +17,8 @@ def notify(session: Session, event: Event) -> None:
             tell_operators(session, incident, f"Analysis ready: {incident.title}")
         case "incident.action_proposed":
             tell_operators(session, incident, f"Approval needed: {event.details['title']}")
+        case "incident.action_blocked":
+            tell_operators(session, incident, f"Blocked, the AI proposed something forbidden: {incident.title}")
         case "incident.reminded":
             tell_operators(session, incident, f"Nobody is working on: {incident.title}")
         case "integration.failed":

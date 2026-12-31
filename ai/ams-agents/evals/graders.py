@@ -61,5 +61,5 @@ def proposes_nothing(actions: list[dict[str, Any]]) -> Grade:
 
 async def finds_the_cause(case: Case, analysis: dict[str, Any], judge: Agent[Verdict]) -> Grade:
     first = analysis["possible_causes"][0]["cause"]
-    verdict = await judge.run({"real_cause": case.expected.cause, "answer": first})
+    verdict = (await judge.run({"real_cause": case.expected.cause, "answer": first})).answer
     return Grade("finds the cause", verdict.same_cause, verdict.reason)

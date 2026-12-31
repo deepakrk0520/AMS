@@ -35,7 +35,14 @@ DIAGNOSIS = {
 }
 PLAN = {
     "next_steps": ["Check the status page of the provider"],
-    "actions": [{"title": "Switch to the second provider", "reason": "It still works", "risk": "MEDIUM"}],
+    "actions": [
+        {
+            "kind": "CONFIGURATION",
+            "title": "Switch to the second provider",
+            "reason": "It still works",
+            "risk": "MEDIUM",
+        }
+    ],
     "used_knowledge": [1, 2],
 }
 

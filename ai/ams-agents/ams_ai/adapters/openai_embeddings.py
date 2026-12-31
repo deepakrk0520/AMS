@@ -4,6 +4,7 @@ import openai
 
 from ams_ai.adapters.openai_prices import EmbeddingModel, embedding_cost
 from ams_ai.domain import ModelUnavailable, Usage
+from ams_ai.guardrails.redaction import redact
 from ams_ai.metrics import Meter
 
 
@@ -21,7 +22,7 @@ class OpenAiEmbeddings:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         start = time.perf_counter()
         try:
-            response = await self.client.embeddings.create(model=self.model, input=texts)
+            response = await self.client.embeddings.create(model=self.model, input=[redact(text) for text in texts])
         except openai.OpenAIError as error:
             self.meter.record("unavailable", start)
             raise ModelUnavailable(type(error).__name__) from error
