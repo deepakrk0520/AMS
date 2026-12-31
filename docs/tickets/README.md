@@ -99,3 +99,18 @@ Phase 5 implemented. To start AMS, see P5-T10.
 | P6-T10 | Frontend Integration and Testing | `44b17a9` | [P6-T10](P6-T10-ams-frontend-testing.md) |
 
 Phase 6 implemented. To start the pages, see P6-T10.
+
+## Phase 7 - Python AI backend foundation
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P7-T01 | AI Backend Project Structure | not committed yet | [P7-T01](P7-T01-ai-project-structure.md) |
+| P7-T02 | FastAPI AI Service Foundation | not committed yet | [P7-T02](P7-T02-ai-service-foundation.md) |
+| P7-T03 | OpenAI API Integration | not committed yet | [P7-T03](P7-T03-openai-integration.md) |
+| P7-T04 | LLM Configuration and Model Management | not committed yet | [P7-T04](P7-T04-llm-configuration.md) |
+| P7-T05 | Prompt Management | not committed yet | [P7-T05](P7-T05-prompt-management.md) |
+| P7-T06 | Structured LLM Responses | not committed yet | [P7-T06](P7-T06-structured-responses.md) |
+| P7-T07 | AI Service Integration with AMS | not committed yet | [P7-T07](P7-T07-ams-integration.md) |
+| P7-T08 | AI Backend Testing and Error Handling | not committed yet | [P7-T08](P7-T08-ai-testing-errors.md) |
+
+Phase 7 implemented. To start the AI backend, see its [README](../../ai/ams-agents/README.md).

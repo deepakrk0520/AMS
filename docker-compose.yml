@@ -5,6 +5,7 @@ name: shopsphere
 #   docker compose up -d                          infrastructure and monitoring
 #   docker compose --profile app up -d --build    the same plus the API and the web shop
 #   docker compose --profile ams up -d --build    infrastructure, monitoring and AMS
+#   docker compose --profile ams --profile ai up -d --build    also the AI backend (needs an OpenAI key)
 #   docker compose --profile ci up -d --build     the same plus Jenkins
 #
 # Containers reach each other by service name. All container, volume and network
@@ -375,6 +376,32 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Analyses the incidents of AMS with OpenAI. Every analysis costs money, so it has a profile of its own.
+  ams-ai:
+    profiles: ["ai"]
+    build:
+      context: ./ai/ams-agents
+    image: ams-ai:local
+    container_name: ${COMPOSE_PROJECT_NAME}-ams-ai
+    restart: unless-stopped
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gpt-6.2-sol}
+      AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-medium}
+      AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
+      AI_AMS_URL: http://ams-api:8000
+      AMS_AI_API_KEY: ${AMS_AI_API_KEY:-}
+    ports:
+      - "127.0.0.1:${AMS_AI_PORT:-8001}:8001"
+    networks:
+      - shopsphere-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8001/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   # Passes the alerts of Prometheus on to AMS (P5-T06).
   alertmanager:

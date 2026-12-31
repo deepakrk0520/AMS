@@ -4,10 +4,10 @@
 
 Show what the AI found out about an incident, in a way that lets people judge it.
 
-## What it shows today
+## Where the analyses come from
 
-**There is no AI yet.** It arrives with Phase 7. Until then, the tab says "No analysis yet". The page
-is complete, and shows an analysis as soon as one is sent to the API.
+Analyses come from the AI backend of Phase 7 ([P7-T07](P7-T07-ams-integration.md)). If it is not
+running, the tab says "No analysis yet".
 
 ## Delivered
 

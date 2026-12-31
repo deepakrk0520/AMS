@@ -143,6 +143,10 @@ pipeline {
                         -e TEST_DATABASE_URL="postgresql+psycopg://ams:$CI_DB_PASSWORD@$CI_ID-ams-pg:5432/ams" \
                         -e TEST_REDIS_URL="redis://$CI_ID-redis:6379/1" \
                         "ams-api-test:$IMAGE_TAG"
+
+                    # The AI backend. OpenAI is simulated, so no key is needed.
+                    docker build --target test -t "ams-ai-test:$IMAGE_TAG" ai/ams-agents
+                    docker run --rm "ams-ai-test:$IMAGE_TAG"
                 '''
             }
         }

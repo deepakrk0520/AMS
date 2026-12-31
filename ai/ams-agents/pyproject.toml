@@ -1,0 +1,29 @@
+[project]
+name = "ams-agents"
+version = "0.1.0"
+description = "AI backend of AMS: analyses incidents with a language model"
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic-settings",
+    "openai>=3.77",
+    "httpx2",
+    "prometheus-client",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

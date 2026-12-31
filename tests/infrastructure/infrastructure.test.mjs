@@ -24,11 +24,12 @@ const env = {
   AMS_JWT_SECRET: secret(),
   AMS_ALERT_WEBHOOK_TOKEN: secret(),
   AMS_AI_API_KEY: secret(),
+  OPENAI_API_KEY: 'not-needed-see-fake-openai.yml',
   SPRING_PROFILES_ACTIVE: 'fault-simulation',
   TRACING_SAMPLING: '1.0',
   POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
   SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
-  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', ALERTMANAGER_PORT: '29093',
+  AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', ALERTMANAGER_PORT: '29093',
   LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
 }
 
@@ -41,7 +42,8 @@ const simulator = await import('../../scripts/simulate.mjs')
 let admin, products, shopper
 
 function compose(...args) {
-  return execFileSync('docker', ['compose', '-p', PROJECT, '--profile', 'app', '--profile', 'ams', ...args],
+  return execFileSync('docker', ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '-f', 'tests/infrastructure/fake-openai.yml',
+    '--profile', 'app', '--profile', 'ams', '--profile', 'ai', ...args],
     { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 }
 
@@ -93,11 +95,14 @@ async function runQuery(target, datasource, name) {
   assert.equal(results[target.refId].error, undefined, name)
 }
 
-/** What the AI backend sees: the active incidents by service. */
+const amsSql = (query) => compose('exec', '-T', 'ams-postgres', 'psql', '-U', 'ams', '-Atc', query).trim()
+
+/** The active incidents by service, for example { redis: { severity: 'CRITICAL', analyses: 1 } }. */
 async function amsIncidents() {
-  const incidents = await getJson(`http://localhost:${env.AMS_API_PORT}/api/v1/ai/incidents`,
-    { headers: { 'X-API-Key': env.AMS_AI_API_KEY } })
-  return Object.fromEntries(incidents.map((incident) => [incident.service.name, incident]))
+  return JSON.parse(amsSql(`
+    SELECT coalesce(json_object_agg(s.name, json_build_object('severity', i.severity,
+      'analyses', (SELECT count(*) FROM analyses a WHERE a.incident_id = i.id))), '{}')
+    FROM incidents i JOIN services s ON s.id = i.service_id WHERE i.status IN ('OPEN', 'INVESTIGATING')`))
 }
 
 before(async () => {
@@ -112,7 +117,7 @@ after(() => {
 })
 
 test('Prometheus reaches every target', async () => {
-  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up']) {
+  for (const query of ['up{job="shopsphere-api"}', 'up{job="rabbitmq"}', 'pg_up', 'redis_up', 'up{job="ams-ai"}']) {
     await eventually(`${query} is 1`, async () => (await prometheus(query))[0]?.value[1] === '1')
   }
 })
@@ -120,10 +125,9 @@ test('Prometheus reaches every target', async () => {
 test('the AMS worker checks the health of a service', async () => {
   const sql = "INSERT INTO services (id, name, description, owner, health_url, status) VALUES " +
     "(gen_random_uuid(), 'rabbitmq', '', '', 'http://rabbitmq:15672/', 'UNKNOWN')"
-  const psql = (query) => compose('exec', '-T', 'ams-postgres', 'psql', '-U', 'ams', '-Atc', query).trim()
-  psql(sql)
+  amsSql(sql)
   await eventually('service is UP',
-    async () => psql("SELECT status FROM services WHERE name = 'rabbitmq'") === 'UP', 90)
+    async () => amsSql("SELECT status FROM services WHERE name = 'rabbitmq'") === 'UP', 90)
 })
 
 test('the AMS pages open and pass API calls on', async () => {
@@ -193,6 +197,10 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
       return found['shopsphere-api']?.severity === 'CRITICAL' && found.redis && found
     }, 120)
     assert.equal(Object.keys(incidents).length, 2)
+    await eventually('the AI backend has analysed both incidents', async () => {
+      const found = Object.values(await amsIncidents())
+      return found.length === 2 && found.every((incident) => incident.analyses === 1)
+    }, 120)
   } finally {
     shopping = false
     await traffic

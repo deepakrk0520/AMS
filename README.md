@@ -9,10 +9,11 @@ bounded systems:
 - **AI AMS (Application Management System)** — an AI-driven platform that will
   observe, analyze, and (in later phases) assist in managing ShopSphere.
 
-**Status:** Phases 1 to 6 (foundation, ShopSphere backend, ShopSphere frontend,
-infrastructure and observability, the AMS backend, and the AMS frontend) are implemented. See the [ticket index](docs/tickets/README.md) and the
+**Status:** Phases 1 to 7 (foundation, ShopSphere backend, ShopSphere frontend,
+infrastructure and observability, the AMS backend and frontend, and the foundation of the AI backend) are implemented. See the [ticket index](docs/tickets/README.md) and the
 [API reference](docs/api/shopsphere-api.md). The AMS backend manages alerts and incidents
-([README](ai/ams-api/README.md), [API](docs/api/ams-api.md)); its AI part starts with Phase 7.
+([README](ai/ams-api/README.md), [API](docs/api/ams-api.md)); the
+[AI backend](ai/ams-agents/README.md) analyses the incidents with an OpenAI model.
 
 ## 2. ShopSphere
 
@@ -62,7 +63,7 @@ shopsphere/                    (this repository)
 │
 ├── ai/
 │   ├── ams-api/                # FastAPI service: alerts, incidents, services
-│   ├── ams-agents/             # Multi-agent system (planned)
+│   ├── ams-agents/             # AI backend: analyses incidents (agents planned)
 │   └── ams-common/             # Shared AI/AMS libraries (planned)
 │
 ├── infrastructure/
@@ -141,8 +142,8 @@ LangGraph, LangChain, Kubernetes, Terraform and AWS are planned.**
 | P4 | Infrastructure and observability | implemented |
 | P5 | AMS Python / FastAPI backend | implemented |
 | P6 | AMS React frontend | implemented |
-| P7 | Python AI backend foundation | planned |
-| P8 | LangChain and LangGraph agentic AI | planned |
+| P7 | Python AI backend foundation | implemented |
+| P8 | LangChain and LangGraph agentic AI | next |
 | P9 | RAG and knowledge base | planned |
 | P10 | MCP integration | planned |
 | P11 | External integrations | planned |

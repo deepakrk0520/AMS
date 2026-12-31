@@ -6,7 +6,9 @@ future AI AMS implementation tickets must follow. **No agents, RAG
 pipeline, guardrails, or FastAPI endpoints are implemented by this
 ticket** — everything below describes target architecture unless noted
 otherwise. Since Phase 5 the FastAPI backend exists: see the
-[AMS API](../api/ams-api.md). It contains no AI yet.
+[AMS API](../api/ams-api.md). Since Phase 7 an AI backend analyses incidents:
+see its [README](../../ai/ams-agents/README.md). It is one request to a language
+model, not yet the agents described here.
 
 ## Guiding principle
 

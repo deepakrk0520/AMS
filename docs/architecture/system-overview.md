@@ -65,6 +65,10 @@ later AI backend. See the [API overview](../api/ams-api.md).
 A separate React application for operators: incidents, services, AI diagnosis,
 approvals and audit log. See its [README](../../frontend/ams-web/README.md).
 
+### AI AMS — AI Backend (Implemented, Phase P7)
+A separate service that asks an OpenAI model for the cause of each new incident
+and stores the analysis in AMS. See its [README](../../ai/ams-agents/README.md).
+
 ### AI AMS — Multi-Agent System (Planned, Phase P8)
 Will coordinate multiple specialized agents (e.g., diagnosis, planning,
 remediation) using LangGraph/LangChain. Not implemented yet.

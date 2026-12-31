@@ -1,0 +1,61 @@
+"""The HTTP side of the service. It gets its parts from app.state, where app.py has put them."""
+
+import logging
+import secrets
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response, Security, status
+from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from ams_ai.domain import AmsUnavailable, IncidentNotFound, ModelUnavailable, UnusableAnswer
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+
+def verify_key(request: Request, key: Annotated[str, Security(APIKeyHeader(name="X-API-Key"))]) -> None:
+    if not secrets.compare_digest(key.encode(), request.app.state.api_key.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid API key")
+
+
+@router.get("/api/v1/health")
+def health(request: Request, response: Response) -> dict[str, str]:
+    """Is the watcher alive? It does not call OpenAI, because that would cost money."""
+    if request.app.state.watcher_task.done():
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "DOWN"}
+    return {"status": "UP"}
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+@router.post("/api/v1/incidents/{id}/analyses", status_code=201, dependencies=[Depends(verify_key)])
+async def analyse_now(request: Request, id: uuid.UUID) -> dict[str, Any]:
+    """Analyses an incident at once, also if it has an analysis already. Takes up to a few minutes."""
+    return await request.app.state.analyzer.analyse(str(id))
+
+
+ERRORS = {
+    IncidentNotFound: (status.HTTP_404_NOT_FOUND, "Incident not found"),
+    UnusableAnswer: (status.HTTP_502_BAD_GATEWAY, "The language model gave no usable answer"),
+    ModelUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The language model is not available, try again later"),
+    AmsUnavailable: (status.HTTP_503_SERVICE_UNAVAILABLE, "The AMS API is not available, try again later"),
+}
+
+
+def add_error_handlers(app: FastAPI) -> None:
+    """The caller gets a general sentence, the log gets the details."""
+
+    def handle(request: Request, error: Exception) -> JSONResponse:
+        status_code, message = ERRORS[type(error)]
+        log.warning("%s: %s", type(error).__name__, error, extra={"path": request.url.path})
+        return JSONResponse({"detail": message}, status_code)
+
+    for error_type in ERRORS:
+        app.add_exception_handler(error_type, handle)

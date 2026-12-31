@@ -40,6 +40,11 @@ scrape_configs:
     static_configs:
       - targets: ["rabbitmq:15692"]
 
+  # The AI backend: questions, tokens and cost (P7-T03). Runs only with "--profile ai".
+  - job_name: ams-ai
+    static_configs:
+      - targets: ["ams-ai:8001"]
+
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
