@@ -152,15 +152,15 @@ Phase 9 implemented. The reasons are in [ADR-009](../adr/ADR-009-rag-pgvector.md
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P10-T01 | MCP Architecture and Foundation | `HASH10` | [P10-T01](P10-T01-mcp-architecture.md) |
-| P10-T02 | Python MCP Client | `HASH10` | [P10-T02](P10-T02-mcp-client.md) |
-| P10-T03 | MCP Server Foundation | `HASH10` | [P10-T03](P10-T03-mcp-server.md) |
-| P10-T04 | ShopSphere MCP Tools | `HASH10` | [P10-T04](P10-T04-shopsphere-tools.md) |
-| P10-T05 | Database Diagnostic Tools | `HASH10` | [P10-T05](P10-T05-database-tools.md) |
-| P10-T06 | Log Analysis Tools | `HASH10` | [P10-T06](P10-T06-log-tools.md) |
-| P10-T07 | Service Health and Monitoring Tools | `HASH10` | [P10-T07](P10-T07-monitoring-tools.md) |
-| P10-T08 | MCP Tool Execution and Error Handling | `HASH10` | [P10-T08](P10-T08-tool-errors.md) |
-| P10-T09 | MCP Integration Testing | `HASH10` | [P10-T09](P10-T09-mcp-testing.md) |
+| P10-T01 | MCP Architecture and Foundation | `be3696b` | [P10-T01](P10-T01-mcp-architecture.md) |
+| P10-T02 | Python MCP Client | `be3696b` | [P10-T02](P10-T02-mcp-client.md) |
+| P10-T03 | MCP Server Foundation | `be3696b` | [P10-T03](P10-T03-mcp-server.md) |
+| P10-T04 | ShopSphere MCP Tools | `be3696b` | [P10-T04](P10-T04-shopsphere-tools.md) |
+| P10-T05 | Database Diagnostic Tools | `be3696b` | [P10-T05](P10-T05-database-tools.md) |
+| P10-T06 | Log Analysis Tools | `be3696b` | [P10-T06](P10-T06-log-tools.md) |
+| P10-T07 | Service Health and Monitoring Tools | `be3696b` | [P10-T07](P10-T07-monitoring-tools.md) |
+| P10-T08 | MCP Tool Execution and Error Handling | `be3696b` | [P10-T08](P10-T08-tool-errors.md) |
+| P10-T09 | MCP Integration Testing | `be3696b` | [P10-T09](P10-T09-mcp-testing.md) |
 
 Phase 10 implemented. The reasons are in [ADR-010](../adr/ADR-010-mcp.md).
 
