@@ -168,14 +168,14 @@ Phase 10 implemented. The reasons are in [ADR-010](../adr/ADR-010-mcp.md).
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P11-T01 | ServiceNow Integration Foundation | `HASH11` | [P11-T01](P11-T01-servicenow-foundation.md) |
-| P11-T02 | Incident Synchronization | `HASH11` | [P11-T02](P11-T02-incident-synchronization.md) |
-| P11-T03 | External Monitoring Integration | `HASH11` | [P11-T03](P11-T03-external-monitoring.md) |
-| P11-T04 | Notification Integration | `HASH11` | [P11-T04](P11-T04-notifications.md) |
-| P11-T05 | Webhook Integration | `HASH11` | [P11-T05](P11-T05-webhooks.md) |
-| P11-T06 | External API Authentication | `HASH11` | [P11-T06](P11-T06-api-authentication.md) |
-| P11-T07 | Integration Failure Handling and Retries | `HASH11` | [P11-T07](P11-T07-failure-handling.md) |
-| P11-T08 | Integration Testing | `HASH11` | [P11-T08](P11-T08-integration-testing.md) |
+| P11-T01 | ServiceNow Integration Foundation | `a41220f` | [P11-T01](P11-T01-servicenow-foundation.md) |
+| P11-T02 | Incident Synchronization | `a41220f` | [P11-T02](P11-T02-incident-synchronization.md) |
+| P11-T03 | External Monitoring Integration | `a41220f` | [P11-T03](P11-T03-external-monitoring.md) |
+| P11-T04 | Notification Integration | `a41220f` | [P11-T04](P11-T04-notifications.md) |
+| P11-T05 | Webhook Integration | `a41220f` | [P11-T05](P11-T05-webhooks.md) |
+| P11-T06 | External API Authentication | `a41220f` | [P11-T06](P11-T06-api-authentication.md) |
+| P11-T07 | Integration Failure Handling and Retries | `a41220f` | [P11-T07](P11-T07-failure-handling.md) |
+| P11-T08 | Integration Testing | `a41220f` | [P11-T08](P11-T08-integration-testing.md) |
 
 Phase 11 implemented, tested with simulated systems. The reasons are in [ADR-011](../adr/ADR-011-external-integrations.md).
 
