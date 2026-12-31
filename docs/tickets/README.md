@@ -70,15 +70,15 @@ Phase 4 implemented. Start with P4-T01, then try the failures in P4-T07.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P5-T01 | Python Project Setup and FastAPI Foundation | not committed yet | [P5-T01](P5-T01-fastapi-foundation.md) |
-| P5-T02 | PostgreSQL Integration and Database Migrations | not committed yet | [P5-T02](P5-T02-database-migrations.md) |
-| P5-T03 | User Authentication and Authorization | not committed yet | [P5-T03](P5-T03-authentication.md) |
-| P5-T04 | Incident Management APIs and Business Logic | not committed yet | [P5-T04](P5-T04-incident-management.md) |
-| P5-T05 | Service and Monitoring Management APIs | not committed yet | [P5-T05](P5-T05-service-monitoring.md) |
-| P5-T06 | Alert Ingestion and Incident Lifecycle | not committed yet | [P5-T06](P5-T06-alert-ingestion.md) |
-| P5-T07 | Integration APIs for the AI Backend | not committed yet | [P5-T07](P5-T07-ai-integration-api.md) |
-| P5-T08 | Audit Logs and Notification Services | not committed yet | [P5-T08](P5-T08-audit-notifications.md) |
-| P5-T09 | Redis Integration and Background Processing | not committed yet | [P5-T09](P5-T09-background-processing.md) |
-| P5-T10 | Testing, API Documentation and Docker Integration | not committed yet | [P5-T10](P5-T10-testing-docs-docker.md) |
+| P5-T01 | Python Project Setup and FastAPI Foundation | `66141df` | [P5-T01](P5-T01-fastapi-foundation.md) |
+| P5-T02 | PostgreSQL Integration and Database Migrations | `66141df` | [P5-T02](P5-T02-database-migrations.md) |
+| P5-T03 | User Authentication and Authorization | `66141df` | [P5-T03](P5-T03-authentication.md) |
+| P5-T04 | Incident Management APIs and Business Logic | `66141df` | [P5-T04](P5-T04-incident-management.md) |
+| P5-T05 | Service and Monitoring Management APIs | `66141df` | [P5-T05](P5-T05-service-monitoring.md) |
+| P5-T06 | Alert Ingestion and Incident Lifecycle | `66141df` | [P5-T06](P5-T06-alert-ingestion.md) |
+| P5-T07 | Integration APIs for the AI Backend | `66141df` | [P5-T07](P5-T07-ai-integration-api.md) |
+| P5-T08 | Audit Logs and Notification Services | `66141df` | [P5-T08](P5-T08-audit-notifications.md) |
+| P5-T09 | Redis Integration and Background Processing | `66141df` | [P5-T09](P5-T09-background-processing.md) |
+| P5-T10 | Testing, API Documentation and Docker Integration | `66141df` | [P5-T10](P5-T10-testing-docs-docker.md) |
 
 Phase 5 implemented. To start AMS, see P5-T10.
