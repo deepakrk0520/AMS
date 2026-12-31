@@ -267,22 +267,22 @@ Phase 16 implemented.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P17-T01 | Evaluation Framework and Architecture | `HASH17` | [P17-T01](P17-T01-evaluation-architecture.md) |
-| P17-T02 | Golden Dataset and Test Case Management | `HASH17` | [P17-T02](P17-T02-golden-dataset.md) |
-| P17-T03 | LLM Response Quality Evaluation | `HASH17` | [P17-T03](P17-T03-response-quality.md) |
-| P17-T04 | RAG Retrieval Evaluation | `HASH17` | [P17-T04](P17-T04-rag-retrieval.md) |
-| P17-T05 | RAG Answer Faithfulness and Relevance | `HASH17` | [P17-T05](P17-T05-faithfulness-relevance.md) |
-| P17-T06 | Agent Workflow Evaluation | `HASH17` | [P17-T06](P17-T06-agent-workflow.md) |
-| P17-T07 | MCP Tool Selection and Execution | `HASH17` | [P17-T07](P17-T07-tool-evaluation.md) |
-| P17-T08 | Root Cause Analysis Accuracy | `HASH17` | [P17-T08](P17-T08-root-cause-accuracy.md) |
-| P17-T09 | Remediation Recommendation Evaluation | `HASH17` | [P17-T09](P17-T09-remediation-evaluation.md) |
-| P17-T10 | Guardrail and Prompt Injection Evaluation | `HASH17` | [P17-T10](P17-T10-guardrail-evaluation.md) |
-| P17-T11 | Human Approval and Risk Classification | `HASH17` | [P17-T11](P17-T11-risk-classification.md) |
-| P17-T12 | End-to-End Incident Resolution | `HASH17` | [P17-T12](P17-T12-end-to-end-resolution.md) |
-| P17-T13 | Regression Evaluation Suite | `HASH17` | [P17-T13](P17-T13-regression-suite.md) |
-| P17-T14 | LLM Cost, Latency and Token Usage | `HASH17` | [P17-T14](P17-T14-cost-latency.md) |
-| P17-T15 | Automated Evaluation Pipeline in CI/CD | `HASH17` | [P17-T15](P17-T15-evaluation-pipeline.md) |
-| P17-T16 | Evaluation Reports and Quality Dashboards | `HASH17` | [P17-T16](P17-T16-reports-dashboard.md) |
+| P17-T01 | Evaluation Framework and Architecture | `5216197` | [P17-T01](P17-T01-evaluation-architecture.md) |
+| P17-T02 | Golden Dataset and Test Case Management | `5216197` | [P17-T02](P17-T02-golden-dataset.md) |
+| P17-T03 | LLM Response Quality Evaluation | `5216197` | [P17-T03](P17-T03-response-quality.md) |
+| P17-T04 | RAG Retrieval Evaluation | `5216197` | [P17-T04](P17-T04-rag-retrieval.md) |
+| P17-T05 | RAG Answer Faithfulness and Relevance | `5216197` | [P17-T05](P17-T05-faithfulness-relevance.md) |
+| P17-T06 | Agent Workflow Evaluation | `5216197` | [P17-T06](P17-T06-agent-workflow.md) |
+| P17-T07 | MCP Tool Selection and Execution | `5216197` | [P17-T07](P17-T07-tool-evaluation.md) |
+| P17-T08 | Root Cause Analysis Accuracy | `5216197` | [P17-T08](P17-T08-root-cause-accuracy.md) |
+| P17-T09 | Remediation Recommendation Evaluation | `5216197` | [P17-T09](P17-T09-remediation-evaluation.md) |
+| P17-T10 | Guardrail and Prompt Injection Evaluation | `5216197` | [P17-T10](P17-T10-guardrail-evaluation.md) |
+| P17-T11 | Human Approval and Risk Classification | `5216197` | [P17-T11](P17-T11-risk-classification.md) |
+| P17-T12 | End-to-End Incident Resolution | `5216197` | [P17-T12](P17-T12-end-to-end-resolution.md) |
+| P17-T13 | Regression Evaluation Suite | `5216197` | [P17-T13](P17-T13-regression-suite.md) |
+| P17-T14 | LLM Cost, Latency and Token Usage | `5216197` | [P17-T14](P17-T14-cost-latency.md) |
+| P17-T15 | Automated Evaluation Pipeline in CI/CD | `5216197` | [P17-T15](P17-T15-evaluation-pipeline.md) |
+| P17-T16 | Evaluation Reports and Quality Dashboards | `5216197` | [P17-T16](P17-T16-reports-dashboard.md) |
 
 Phase 17 implemented. This was the last phase of the roadmap.
 
