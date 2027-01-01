@@ -318,7 +318,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{uri=~\"/api/v1/auth/(login|register)\",outcome=\"SUCCESS\"}[5m])) * 60",
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{service=\"identity-service\",uri=~\"/api/v1/auth/(login|register)\",outcome=\"SUCCESS\"}[5m])) * 60",
           "legendFormat": "{{uri}}"
         }
       ],

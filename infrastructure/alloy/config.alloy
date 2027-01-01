@@ -9,7 +9,7 @@ discovery.docker "containers" {
   }
 }
 
-// Labels every line with the Compose service name, for example service="api".
+// Labels every line with the Compose service name, for example service="cart-service".
 discovery.relabel "containers" {
   targets = discovery.docker.containers.targets
 
@@ -25,12 +25,12 @@ loki.source.docker "containers" {
   forward_to = [loki.process.labels.receiver]
 }
 
-// The API logs JSON. Its log level becomes a label too, for example level="ERROR".
+// The services of the shop log JSON. Its log level becomes a label too, for example level="ERROR".
 loki.process "labels" {
   forward_to = [loki.write.loki.receiver]
 
   stage.match {
-    selector = "{service=\"api\"}"
+    selector = "{service=~\"gateway|.+-service\"}"
 
     stage.json {
       expressions = { level = "log.level" }

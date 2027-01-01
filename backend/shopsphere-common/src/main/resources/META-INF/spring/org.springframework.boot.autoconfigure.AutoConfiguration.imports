@@ -1,0 +1,6 @@
+com.shopsphere.common.client.ClientAutoConfiguration
+com.shopsphere.common.error.ErrorAutoConfiguration
+com.shopsphere.common.events.EventsAutoConfiguration
+com.shopsphere.common.fault.FaultAutoConfiguration
+com.shopsphere.common.observability.ObservabilityAutoConfiguration
+com.shopsphere.common.security.SecurityAutoConfiguration

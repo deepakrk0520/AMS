@@ -286,6 +286,40 @@ Phase 16 implemented.
 
 Phase 17 implemented. This was the last phase of the roadmap.
 
+## Phase 18 - Microservices for the shop
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P18-T01 | Service Boundaries | `COMMIT` | [P18-T01](P18-T01-service-boundaries.md) |
+| P18-T02 | Shared Library (Service Chassis) | `COMMIT` | [P18-T02](P18-T02-service-chassis.md) |
+| P18-T03 | Service Discovery and Central Configuration | `COMMIT` | [P18-T03](P18-T03-discovery-configuration.md) |
+| P18-T04 | identity-service and Tokens | `COMMIT` | [P18-T04](P18-T04-identity-service.md) |
+| P18-T05 | catalog-service with a Read Model | `COMMIT` | [P18-T05](P18-T05-catalog-service.md) |
+| P18-T06 | inventory-service with Reservations | `COMMIT` | [P18-T06](P18-T06-inventory-service.md) |
+| P18-T07 | cart-service | `COMMIT` | [P18-T07](P18-T07-cart-service.md) |
+| P18-T08 | payment-service | `COMMIT` | [P18-T08](P18-T08-payment-service.md) |
+| P18-T09 | order-service and the Checkout Saga | `COMMIT` | [P18-T09](P18-T09-order-service.md) |
+| P18-T10 | Gateway | `COMMIT` | [P18-T10](P18-T10-gateway.md) |
+| P18-T11 | Monitoring and Repair of Many Services | `COMMIT` | [P18-T11](P18-T11-operations.md) |
+| P18-T12 | System, Failure and Load Tests | `COMMIT` | [P18-T12](P18-T12-system-tests.md) |
+
+Phase 18 implemented.
+
+**Reading older tickets:** they describe the rules of the shop, which are still the same. The code moved from `backend/shopsphere-api` to the services. Where a
+ticket of phases 1 to 17 names a package, look here:
+
+| Package in the ticket | Now |
+|---|---|
+| `auth`, `customer`, `security` (users and tokens) | `identity-service` |
+| `product`, `category`, `cache` | `catalog-service` |
+| `inventory` | `inventory-service` |
+| `cart` | `cart-service` |
+| `order`, `checkout` | `order-service` |
+| `payment` | `payment-service` |
+| `messaging`, `exception`, `observability`, `fault` | `shopsphere-common` |
+
+The alert `ApiDown` is now `ServiceDown`. `JWT_SECRET` is replaced by `JWT_PRIVATE_KEY`.
+
 ## Rework of Phases 1 to 6
 
 After Phase 7, the earlier phases were raised to production standard. The ticket documents describe the current

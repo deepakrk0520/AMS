@@ -81,7 +81,7 @@ resource "aws_lb_listener" "https" {
 
 locals {
   routes = {
-    api     = { priority = 10, host = local.shop_host, path = "/api/*", from = null, health = "/actuator/health", port = 8080 }
+    gateway = { priority = 10, host = local.shop_host, path = "/api/*", from = null, health = "/actuator/health", port = 8080 }
     web     = { priority = 20, host = local.shop_host, path = "/*", from = null, health = "/", port = 80 }
     ams-api = { priority = 40, host = local.ams_host, path = "/api/*", from = var.ams_allowed_cidrs, health = "/api/v1/health", port = 8000 }
     ams-web = { priority = 50, host = local.ams_host, path = "/*", from = var.ams_allowed_cidrs, health = "/", port = 80 }

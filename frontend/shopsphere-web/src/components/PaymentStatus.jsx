@@ -1,10 +1,7 @@
-import { useFetch } from '../hooks/useFetch.js'
-import { getPayment } from '../services/orderService.js'
-import LoadingOrError from './LoadingOrError.jsx'
-
-export default function PaymentStatus({ orderId }) {
-  const { data: payment, error } = useFetch(() => getPayment(orderId), [orderId])
-  if (!payment) return <LoadingOrError error={error} />
+/** The payment is missing while payment-service is not available. The rest of the order page still works. */
+export default function PaymentStatus({ payment, refunding }) {
+  if (refunding) return <span>The money is on its way back to you</span>
+  if (!payment) return <span>Not available at the moment</span>
 
   return <span>{payment.status.replace('_', ' ')} ({payment.reference})</span>
 }

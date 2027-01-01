@@ -9,7 +9,9 @@ def add_database_tools(server: MCPServer, database: ShopDatabase) -> None:
 
     @server.tool(annotations=READ_ONLY)
     async def database_connections() -> Rows:
-        """Count the connections to the shop's database by application and state, right now."""
+        """Count the connections to the shop's database by user and state, right now.
+
+        Every service has its own database user with the same name, for example "order-service"."""
         return await database.connections()
 
     @server.tool(annotations=READ_ONLY)

@@ -31,7 +31,7 @@ run "the_agents_need_a_decision_of_their_own" {
     running = true
   }
   assert {
-    condition     = module.service["api"].instances == 1 && module.service["ams-ai"].instances == 0
+    condition     = module.service["gateway"].instances == 1 && module.service["ams-ai"].instances == 0
     error_message = "Agents cost money at OpenAI, so they are off by default"
   }
 }
@@ -43,12 +43,24 @@ run "production_has_two_of_everything_except_the_clock" {
     production = true
   }
   assert {
-    condition     = module.service["api"].instances == 2 && module.service["ams-worker"].instances == 1
+    condition     = module.service["gateway"].instances == 2 && module.service["ams-worker"].instances == 1
     error_message = "Two workers would start every task twice"
   }
   assert {
     condition     = length(aws_nat_gateway.main) == 2 && aws_db_instance.main.multi_az && aws_db_instance.main.deletion_protection
     error_message = "Production must survive the loss of a zone"
+  }
+}
+
+run "every_service_has_its_own_database_password" {
+  command = plan
+  assert {
+    condition     = alltrue([for name, keys in local.secret_keys : !contains(keys, "JWT_PRIVATE_KEY") || name == "identity-service"])
+    error_message = "Only identity-service may sign tokens"
+  }
+  assert {
+    condition     = length([for name, keys in local.secret_keys : name if contains(keys, "DB_PASSWORD")]) == 6
+    error_message = "Six services have a schema, and each has its own user"
   }
 }
 

@@ -8,16 +8,23 @@ import StatusBadge from '../components/StatusBadge.jsx'
 import SuccessMessage from '../components/SuccessMessage.jsx'
 import { useAction } from '../hooks/useAction.js'
 import { useFetch } from '../hooks/useFetch.js'
-import { cancelOrder, getOrder } from '../services/orderService.js'
+import { cancelOrder, getOrderDetails } from '../services/orderService.js'
 import { formatDate, formatMoney } from '../utils/format.js'
 
 export default function OrderDetails() {
   const { id } = useParams()
   const { state } = useLocation() // { placed: true } when coming from checkout
-  const { data: order, error, setData: setOrder } = useFetch(() => getOrder(id), [id])
-  const cancel = useAction(async () => setOrder(await cancelOrder(id)))
-  if (!order) return <LoadingOrError error={error} />
+  const { data, error, setData } = useFetch(() => getOrderDetails(id), [id])
+  const cancel = useAction(async () => {
+    await cancelOrder(id)
+    setData(await getOrderDetails(id))
+  })
+  if (!data) return <LoadingOrError error={error} />
 
+  const { order, payment } = data
+
+  // payment-service hears about a cancellation a moment later, by event.
+  const refunding = order.status === 'CANCELLED' && payment?.status !== 'REFUNDED'
   const paid = !['PENDING', 'PAYMENT_FAILED'].includes(order.status)
 
   return (
@@ -44,9 +51,8 @@ export default function OrderDetails() {
           <dt>Order number</dt><dd>{order.id}</dd>
           <dt>Placed</dt><dd>{formatDate(order.createdAt)}</dd>
           <dt>Delivery to</dt><dd><AddressText address={order.shippingAddress} /></dd>
-          {/* The key loads the payment again when a cancellation changed it. */}
           <dt>Payment</dt>
-          <dd>{paid ? <PaymentStatus key={order.status} orderId={id} /> : 'Nothing was charged'}</dd>
+          <dd>{paid ? <PaymentStatus payment={payment} refunding={refunding} /> : 'Nothing was charged'}</dd>
         </dl>
       </section>
 

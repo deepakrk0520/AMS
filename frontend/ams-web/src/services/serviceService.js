@@ -1,6 +1,6 @@
 import api, { body } from './api.js'
 
-// "Services" are the systems that AMS watches, such as shopsphere-api.
+// "Services" are the systems that AMS watches, such as order-service.
 
 /** All of them. 100 is the most the API returns at once. */
 export const listServices = (status) => api.get('/services', { params: { status, limit: 100 } }).then(body)

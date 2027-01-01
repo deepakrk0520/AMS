@@ -25,7 +25,7 @@ def test_services_with_a_url_are_checked(admin, service_id):
     admin.post("services", json={"name": "gone", "health_url": "http://127.0.0.1:1/"})
     tasks.check_all_services()
     status = {service["name"]: service["status"] for service in admin.get("services").json()["items"]}
-    assert status == {"gone": "DOWN", "shopsphere-api": "UNKNOWN"}
+    assert status == {"gone": "DOWN", "order-service": "UNKNOWN"}
 
 
 def test_untouched_critical_incidents_are_announced_once_more(admin, incident_id):

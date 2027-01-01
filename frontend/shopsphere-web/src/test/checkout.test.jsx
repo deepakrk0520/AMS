@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { openAppAs } from './renderApp.jsx'
-import { address, apiError, cartWith, customer, emptyCart, paidOrder, server, url } from './server.js'
+import { address, apiError, cartWith, customer, detailsOf, emptyCart, paidOrder, server, url } from './server.js'
 
 test('cart quantities can be changed and items removed', async () => {
   server.use(
@@ -77,7 +77,7 @@ test('a customer without an address enters one during checkout', async () => {
 })
 
 test('an order without payment shows that nothing was charged', async () => {
-  server.use(http.get(url('/orders/o1'), () => HttpResponse.json({ ...paidOrder, status: 'PAYMENT_FAILED' })))
+  server.use(http.get(url('/orders/o1/details'), () => HttpResponse.json(detailsOf({ ...paidOrder, status: 'PAYMENT_FAILED' }, null))))
   openAppAs(customer, '/orders/o1')
 
   expect(await screen.findByText('PAYMENT FAILED')).toBeVisible()

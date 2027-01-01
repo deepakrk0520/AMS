@@ -4,6 +4,9 @@
 
 Accepted
 
+**Today:** the services of the shop use events among each other ([ADR-006](ADR-006-transactional-outbox.md),
+[ADR-016](ADR-016-microservices.md)). For AMS, alerts and telemetry turned out to be enough.
+
 ## Context
 
 ShopSphere and AI AMS need to communicate without tightly coupling

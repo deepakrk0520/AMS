@@ -1,8 +1,8 @@
 # P14-T03 - ECR Container Registry
 
-## Seven images
+## Fifteen images
 
-`shopsphere-api`, `shopsphere-web`, `ams-api`, `ams-web`, `ams-ai`, `prometheus` and `alertmanager`. The last two are the official images with our configuration inside, because Fargate has no folder of the laptop to mount.
+One for each of the nine services of the shop, for example `order-service`, and `shopsphere-web`, `ams-api`, `ams-web`, `ams-ai`, `prometheus` and `alertmanager`. The last two are the official images with our configuration inside, because Fargate has no folder of the laptop to mount.
 
 ## Rules
 

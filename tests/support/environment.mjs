@@ -3,15 +3,22 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 export const ROOT = new URL('../../', import.meta.url).pathname
 export const PROJECT = 'shopsphere-test'
 export const secret = () => randomBytes(24).toString('hex')
 
+/** What openssl does in .env.example. */
+const rsaKey = () => generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey
+  .export({ type: 'pkcs8', format: 'der' }).toString('base64')
+
 export const env = {
-  JWT_SECRET: secret(),
+  JWT_PRIVATE_KEY: rsaKey(), ORDER_SERVICE_SECRET: secret(),
+  IDENTITY_DB_PASSWORD: secret(), CATALOG_DB_PASSWORD: secret(), INVENTORY_DB_PASSWORD: secret(),
+  CART_DB_PASSWORD: secret(), ORDER_DB_PASSWORD: secret(), PAYMENT_DB_PASSWORD: secret(),
+  RATE_LIMIT_PER_MINUTE: '1000000', // all shoppers of a test come from the same address
   ACTUATOR_PASSWORD: secret(),
   POSTGRES_PASSWORD: secret(),
   GRAFANA_ADMIN_USER: 'admin',
@@ -23,7 +30,7 @@ export const env = {
   AMS_MCP_API_KEY: secret(),
   AMS_MCP_DB_PASSWORD: secret(),
   OPENAI_API_KEY: 'not-needed-see-fake-services.yml',
-  AMS_REMEDIATION_ENABLED: 'true', AMS_EXECUTOR_KEY: secret(), API_CPUS: '2',
+  AMS_REMEDIATION_ENABLED: 'true', AMS_EXECUTOR_KEY: secret(), SERVICE_CPUS: '2',
   AMS_MONITORING_TOKEN: secret(),
   AMS_SERVICENOW_URL: 'http://fake-integrations:8080', AMS_SERVICENOW_CLIENT_ID: 'ams', AMS_SERVICENOW_CLIENT_SECRET: secret(),
   AMS_CHAT_WEBHOOK_URL: 'http://fake-integrations:8080/chat',
@@ -108,12 +115,20 @@ export const approve = (token, action) => getJson(`${AMS_API}/actions/${action}/
   body: JSON.stringify({ status: 'APPROVED', comment: 'Test' }),
 })
 
-/** Starts the named services and what they need, or everything. Returns an admin of the shop, products with stock, and a customer. */
+/** Five shoppers buy more than 2,000 pieces per minute. */
+export const STOCK = 100_000
+
+/** They do not depend on each other, so Compose does not start them together by itself. */
+export const SHOP = ['gateway', 'identity-service', 'catalog-service', 'inventory-service', 'cart-service', 'order-service', 'payment-service']
+
+/** Starts the shop with the named services, or everything. Returns an admin of the shop, products with stock, and a customer. */
 export async function start(...services) {
-  compose('up', '-d', '--build', '--wait', '--wait-timeout', '300', ...services)
+  compose('up', '-d', '--build', '--wait', '--wait-timeout', '300', ...(services.length ? [...SHOP, ...services] : []))
   const admin = await simulator.adminToken()
-  const products = await simulator.prepareProducts(admin)
+  const products = await simulator.prepareProducts(admin, STOCK)
   const shopper = await simulator.newShopper()
+  // The services have found each other, and the cart knows the new products.
+  await eventually('the first purchase works', async () => (await simulator.buy(shopper, products, 'tok_visa')).status === 201)
   return { admin, products, shopper }
 }
 

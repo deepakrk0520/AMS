@@ -4,19 +4,21 @@
 
 ## One sentence
 
-> I built a web shop with Spring Boot and React, and an AI operations platform that detects its failures, explains them with LangGraph agents, and repairs them after a person has approved.
+> I built a web shop from Java microservices, and an AI operations platform that detects its failures, explains them with LangGraph agents, and repairs them after a person has approved.
 
 ## For the resume
 
-**ShopSphere + AI AMS** (personal project; Java 21, Spring Boot, Python, FastAPI, React, LangGraph, PostgreSQL, Redis, RabbitMQ, Docker)
+**ShopSphere + AI AMS** (personal project; Java 21, Spring Boot 3.5, Spring Cloud, Python, FastAPI, React, LangGraph, PostgreSQL, Redis, RabbitMQ, Docker)
 
-- Designed a checkout as a saga with idempotency keys and a transactional outbox. Tests that kill the API during purchases find no lost orders, payments or refunds.
-- Raised the load that the API handles with 2 CPUs: at 1,000 requests per second, 95 % of the product lists answered within 386 ms instead of 1,050 ms, without a single error in 81,000 requests.
+- Designed nine Spring Boot services with an API gateway, service discovery, central configuration, and a database schema with its own user for each service.
+- Built a checkout across five services as an orchestrated saga, with idempotent calls, a transactional outbox and RabbitMQ. Tests that kill services during purchases find no lost orders, payments or stock.
+- Protected calls between services with timeouts, retries, circuit breakers and bulkheads, and secured them with OAuth2 client credentials and signed tokens.
+- Separated reads from writes in the catalogue (CQRS), so products can be seen while all other services are down.
+- Tested the services together with 500 requests per second: no error in 42,000 requests, 95 % of the product lists within 8 ms and of the checkouts within 93 ms. The test found a circuit breaker that switched off a healthy service.
 - Built an incident platform with FastAPI and Celery that turns Prometheus alerts into incidents, connects to ServiceNow and Slack, and records every decision.
 - Built a workflow of three LangGraph agents with read-only MCP tools, retrieval over runbooks with pgvector, checkpoints and a daily cost limit.
 - Secured the AI in layers: cleaned input, checked output, risk rules outside the model, human approval, and a separate executor that knows only two operations.
-- Automated the tests of the complete system, 24 containers, including a frozen API that is restarted after an approval.
-
+- Automated the tests of the complete system, more than 30 containers, including a frozen service that is restarted after an approval.
 - Built an evaluation for the agents with 13 test incidents, examiners in code and a language model as judge. Its results led to a repair that raised the four weakest cases from 1 to 7 of 8 right causes.
 
 Choose three or four that fit the job. Say "personal project", and never "in production".
@@ -29,8 +31,10 @@ Choose three or four that fit the job. Say "personal project", and never "in pro
 | "Finds the cause in 90 % of the cases" | 15 of 23 in the last complete run, with a free local model and invented incidents. 89 % is the share of all grades, not of the causes |
 | "Reduced the time to repair by ..." | There is no comparison with people |
 | "Integrated with ServiceNow at a customer" | Tested against a simulated ServiceNow |
+| "Microservices with Kubernetes" | Docker Compose, with Eureka for discovery. The reasons are in [ADR-016](../adr/ADR-016-microservices.md) |
 | "CI/CD with Jenkins" | The first pipeline ran locally in Phase 1. The current ones, with the deployment, have never run |
-| "Handles 1,000 users" | 500 requests per second within all goals, on a laptop |
+| "Handles 1,000 users" | 500 requests per second on a laptop. At 1,000, 3 % were refused |
+| "Microservices made it faster" | They made it slower on one computer: a checkout takes 93 ms instead of 10. The gain is independence |
 
 Saying these things yourself, before anybody asks, makes a good impression.
 
@@ -38,8 +42,8 @@ Saying these things yourself, before anybody asks, makes a good impression.
 
 | Number | Proof |
 |---|---|
-| Load | [P15-T03](P15-T03-load-testing.md) |
-| Nothing lost after failures | [P15-T04](P15-T04-resilience-testing.md) |
+| Load | [P18-T12](P18-T12-system-tests.md) |
+| Nothing lost after failures | [P18-T12](P18-T12-system-tests.md) |
 | Attack texts recognised: 16 of 22 | [P12-T10](P12-T10-security-evaluation.md) |
 | Search finds the right runbook first: 90 % (words and meaning together) | [P17-T04](P17-T04-rag-retrieval.md) |
 | Right causes: 15 of 23, later 7 of 8 in the four weak cases | [P17-T08](P17-T08-root-cause-accuracy.md) |
@@ -47,14 +51,57 @@ Saying these things yourself, before anybody asks, makes a good impression.
 
 ## Questions that will come
 
+### Microservices
+
+**How did you choose the services?**
+By business area, not by technical layer. My test: which data must change in the same moment? Stock and reservations, so they are one service. An order and its payment can fail separately, so they are two. [P18-T01](P18-T01-service-boundaries.md)
+
+**Would you always use microservices?**
+No. For one small team, one well-structured application is cheaper and simpler. Services pay off when parts have different loads, risks or owners. I built them to solve the problems that come with them, and I can name the price: no transactions across services, more memory, and more things that can fail. [ADR-016](../adr/ADR-016-microservices.md)
+
 **Why a saga, and not one transaction?**
-The payment provider is not part of our database. A transaction around the call would hold a connection during a slow answer, and could still not take the money back. [ADR-005](../adr/ADR-005-checkout-saga.md)
+Each service has its own schema and database user, and the payment provider is outside anyway. Two-phase commit would lock data everywhere until the slowest has answered. [ADR-005](../adr/ADR-005-checkout-saga.md)
 
-**What if the API dies right after the payment?**
-The order is still `PENDING`. A job asks the provider with the same key, and confirms or cancels it. The resilience test does exactly this.
+**Why orchestration, and not choreography?**
+The customer waits for the result, and there are five steps. With one class in the lead, I can read the process and find out where it stopped. For things that nobody waits for, I use events.
 
-**Why RabbitMQ, if you already have PostgreSQL?**
-For refunds, a table alone would be enough at this size. RabbitMQ adds retries, a queue for hopeless messages, and more than one receiver. The price is one more system. Saying that is better than defending it.
+**What if `order-service` dies right after the payment?**
+The table `checkouts` still has a row. A job asks `payment-service`. If the customer has paid, it completes the order, otherwise it undoes everything. The resilience test does exactly this.
+
+**What if you do not know whether the payment has worked?**
+Then I give the checkout up and tell `payment-service`. It remembers the order. If the charge comes through later, it is returned at once. [P18-T08](P18-T08-payment-service.md)
+
+**How do you make sure that an event is neither lost nor handled twice?**
+Outbox at the sender: the event is saved in the transaction of the change. Inbox at the receiver: its id is saved in the transaction of the effect. Between them, RabbitMQ may repeat.
+
+**What if events arrive in the wrong order?**
+Events about a state carry a version, and older ones are ignored. And "give the stock back" may come before "take it": then the order is marked, and the late request is refused.
+
+**In which order do you put circuit breaker and retry?**
+The breaker is outside. Three tries are one failure. The other way round, retries would hammer against an open breaker. And I only retry what can be repeated.
+
+**Where do you use CQRS, and why not everywhere?**
+Only in the catalogue. There, reading needs data from three places, and writing does not. In the cart, both look alike, so two models would only be more code. [ADR-018](../adr/ADR-018-read-model.md)
+
+**How do services trust each other?**
+They do not trust the network. Each call has a token of the calling service, and each service checks it with the public key. Customers cannot reach the internal paths, not even an admin. [ADR-017](../adr/ADR-017-tokens-between-services.md)
+
+**How do you find an error that goes through seven services?**
+With the trace. One id travels with each call and each event. In Tempo I see where the time went, and with the request id I find all log lines.
+
+**Did the services make it faster?**
+No. On one computer, a checkout got slower, because it is now a handful of calls over the network. I measured it. What I got is that each part can fail and grow alone. [P18-T12](P18-T12-system-tests.md)
+
+**Which patterns did you leave out?**
+Event sourcing, a service mesh, strangler fig and Kafka, each for a reason. The [list](../architecture/design-patterns.md#left-out-on-purpose) also says when I would use them. This answer is often better than one more pattern.
+
+**What is the weakest point?**
+One database server for six schemas, and a synchronous checkout: if one of its five services is away, nobody can buy.
+
+**Why RabbitMQ, and not Kafka?**
+My events are single tasks, such as a refund. I need retries and a queue for hopeless ones, and RabbitMQ has both. Kafka is better for streams, for replaying, and for very many events.
+
+### The agents
 
 **Why did you not let one agent do everything?**
 The agent that reads logs reads texts of strangers. It cannot propose anything. The one that proposes does not see the raw logs. [ADR-008](../adr/ADR-008-langgraph-workflow.md)
@@ -65,7 +112,7 @@ Not completely, nobody can. The filter recognises 16 of 22 examples. So the desi
 **Why does a person have to approve even a small risk?**
 Because the AI is wrong too often: 8 of 23 causes in the last complete evaluation. And its confidence was high in the wrong answers, too. [ADR-013](../adr/ADR-013-remediation.md)
 
-**Would a rule not be enough: "API is down, restart it"?**
+**Would a rule not be enough: "A service is down, restart it"?**
 For this failure, yes. The agents are worth it when the cause is not in the alert, for example a payment outage that looks like an error of the shop. They also write down the reasons.
 
 **Why a simulated model?**
@@ -81,10 +128,12 @@ It had the right tool and the right container, but searched the log for "error".
 Yes, once in six. A planted log line said "drop database", and the model believed that it had happened. The warning in the prompt did not help, but the later layers would have stopped it. Now recognised lines never reach the model. [P17-T10](P17-T10-guardrail-evaluation.md)
 
 **Which bug taught you the most?**
-The one from the resilience test: with the database away, the API answered 401 instead of 500, and every customer would have been logged out. All tests of single parts were green. [P15-T04](P15-T04-resilience-testing.md)
+The retry of the gateway. The setting was there and looked right, but it never retried, because the library only repeats certain answers, not broken connections. Only a test that stops an instance showed it. Since then I test that a protection works, and not that it is configured. [P18-T10](P18-T10-gateway.md)
+
+### The project
 
 **What would you do differently?**
-Begin with the test of the whole system, not in Phase 4. And fewer parts: two Redis and three PostgreSQL servers keep the systems apart, but they need a lot of memory.
+Begin with the test of the whole system, not in Phase 4. And fewer parts: nine services, two Redis and three PostgreSQL servers keep everything apart, but they need a lot of memory.
 
 **How much of it did an AI write?**
-Prepare an honest answer in your own words. Then explain a part without looking at the code: the checkout, the outbox, or the way from an alert to a repair.
+Prepare an honest answer in your own words. Then explain a part without looking at the code: the saga, the outbox, or the way from an alert to a repair.

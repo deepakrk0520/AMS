@@ -11,7 +11,7 @@ def test_the_ai_backend_finds_reads_and_analyses_an_incident(ai, operator, incid
     assert [incident["id"] for incident in ai.get("ai/incidents").json()] == [incident_id]
 
     context = ai.get(f"ai/incidents/{incident_id}/context").json()
-    assert context["service"]["name"] == "shopsphere-api"
+    assert context["service"]["name"] == "order-service"
     assert context["timeline"][0]["action"] == "incident.opened"
 
     assert ai.post(f"ai/incidents/{incident_id}/analyses", json=ANALYSIS).status_code == 201

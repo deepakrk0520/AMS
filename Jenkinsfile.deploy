@@ -41,7 +41,7 @@ stop: end all containers, to save money.''')
                     env.REGISTRY = "${params.AWS_ACCOUNT}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
                 }
                 // Building this image also tests the Terraform code.
-                sh 'docker build -t shopsphere-terraform infrastructure/terraform'
+                sh 'docker build -t shopsphere-terraform -f infrastructure/terraform/Dockerfile infrastructure'
             }
         }
 
@@ -79,7 +79,10 @@ stop: end all containers, to save money.''')
                         docker manifest inspect "$REGISTRY/shopsphere/$name:$VERSION" >/dev/null 2>&1 && return
                         docker buildx build --platform linux/arm64 --push -t "$REGISTRY/shopsphere/$name:$VERSION" "$@"
                     }
-                    push shopsphere-api backend/shopsphere-api
+                    for service in config-service discovery-service gateway identity-service catalog-service \
+                                   inventory-service cart-service order-service payment-service; do
+                        push "$service" --build-arg "SERVICE=$service" backend
+                    done
                     push shopsphere-web frontend/shopsphere-web
                     push ams-api        ai/ams-api
                     push ams-web        frontend/ams-web
@@ -94,8 +97,8 @@ stop: end all containers, to save money.''')
             steps {
                 withCredentials([file(credentialsId: 'shopsphere-tfvars', variable: 'TFVARS')]) {
                     sh '''
-                        docker run -d --name "$TF" --env-file aws.env --entrypoint sleep -w /terraform/app shopsphere-terraform 7200
-                        docker cp "$TFVARS" "$TF:/terraform/app/production.tfvars"
+                        docker run -d --name "$TF" --env-file aws.env --entrypoint sleep -w /infrastructure/terraform/app shopsphere-terraform 7200
+                        docker cp "$TFVARS" "$TF:/infrastructure/terraform/app/production.tfvars"
                         docker exec "$TF" terraform init -input=false -reconfigure -backend-config="bucket=shopsphere-terraform-$AWS_ACCOUNT"
                         case "$ACTION" in plan|deploy) running=true ;; *) running=false ;; esac
                         docker exec "$TF" terraform plan -input=false -no-color -out=plan -var-file=production.tfvars \
@@ -140,7 +143,8 @@ stop: end all containers, to save money.''')
             when { expression { params.ACTION == 'deploy' } }
             steps {
                 sh '''
-                    for service in api web ams-api ams-worker ams-web prometheus alertmanager; do
+                    for service in config-service discovery-service gateway identity-service catalog-service inventory-service \
+                                   cart-service order-service payment-service web ams-api ams-worker ams-web prometheus alertmanager; do
                         docker run --rm --env-file aws.env amazon/aws-cli:2.31.0 ecs wait services-stable --cluster shopsphere --services "$service"
                     done
                 '''

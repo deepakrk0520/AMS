@@ -16,7 +16,7 @@ FINISHED = {
     "description": "",
     "severity": "CRITICAL",
     "created_at": "2026-12-24T10:00:00Z",
-    "service": {"name": "shopsphere-api"},
+    "service": {"name": "order-service"},
     "alerts": [{"name": "PaymentProviderFailing", "summary": "Payments fail"}],
     "analyses": [{"possible_causes": [{"cause": "Outage at the provider"}]}],
     "notes": ["I called omar@example.com, the certificate was too old"],
@@ -35,7 +35,7 @@ class StubIncidents:
 @pytest.fixture
 def folder(tmp_path):
     (tmp_path / "redis.md").write_text("# RedisDown\n\n## Solutions\n\nStart it")
-    (tmp_path / "api.md").write_text("# ApiDown\n\n## Solutions\n\nStart it")
+    (tmp_path / "api.md").write_text("# ServiceDown\n\n## Solutions\n\nStart it")
     return tmp_path
 
 
@@ -66,7 +66,7 @@ def test_only_changes_are_saved(folder, knowledge):
     asyncio.run(ingestion.update(source))
     assert len(knowledge.saved) == 2
 
-    (folder / "api.md").write_text("# ApiDown\n\nNew text")
+    (folder / "api.md").write_text("# ServiceDown\n\nNew text")
     (folder / "redis.md").unlink()
     asyncio.run(ingestion.update(source))
     assert knowledge.saved[2:] == ["runbook/api"]

@@ -31,7 +31,7 @@
   ],
   "panels": [
     {
-      "title": "API",
+      "title": "Services",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -50,27 +50,13 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=\"shopsphere-api\"}",
+          "expr": "sum(up{job=\"shop\"}) / count(up{job=\"shop\"})",
           "legendFormat": ""
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
-                }
-              }
-            }
-          ]
+          "unit": "percentunit"
         },
         "overrides": []
       },

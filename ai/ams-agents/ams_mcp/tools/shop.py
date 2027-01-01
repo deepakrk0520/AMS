@@ -17,5 +17,7 @@ def add_shop_tools(server: MCPServer, database: ShopDatabase) -> None:
 
     @server.tool(annotations=READ_ONLY)
     async def waiting_events() -> Rows:
-        """List events, such as refunds, that the shop could not yet send to RabbitMQ. Shows the situation right now."""
+        """List events, such as cancelled orders, that the services of the shop could not yet send to RabbitMQ.
+
+        Shows the situation right now."""
         return await database.waiting_events()

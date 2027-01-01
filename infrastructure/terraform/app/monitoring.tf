@@ -43,12 +43,12 @@ locals {
     shop-errors = {
       text      = "The shop answers with errors (5xx)"
       namespace = "AWS/ApplicationELB", metric = "HTTPCode_Target_5XX_Count", statistic = "Sum", above = 20
-      of        = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.main["api"].arn_suffix }
+      of        = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.main["gateway"].arn_suffix }
     }
     shop-unreachable = {
       text      = "The load balancer finds no healthy container of the shop"
       namespace = "AWS/ApplicationELB", metric = "HealthyHostCount", statistic = "Minimum", below = 1
-      of        = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.main["api"].arn_suffix }
+      of        = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.main["gateway"].arn_suffix }
     }
   }
 }

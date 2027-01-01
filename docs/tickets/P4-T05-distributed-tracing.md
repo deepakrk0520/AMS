@@ -61,8 +61,8 @@ real requests.
 ## Verify
 
 ```bash
-cd backend/shopsphere-api
-./mvnw test -Dtest=TelemetryTest     # needs PostgreSQL, Redis and RabbitMQ
+cd backend
+./mvnw test -pl shopsphere-common,order-service -Dtest='*TelemetryTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## Known limits

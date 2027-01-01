@@ -6,7 +6,7 @@ from sqlalchemy.exc import DBAPIError
 def test_the_audit_log_shows_who_changed_what(admin, service_id):
     [entry] = admin.get("audit-logs", params={"entity_id": service_id}).json()["items"]
     assert (entry["actor"], entry["action"]) == ("admin@example.com", "service.created")
-    assert entry["details"]["name"] == "shopsphere-api"
+    assert entry["details"]["name"] == "order-service"
 
 
 def test_a_refused_change_leaves_no_trace(admin, service_id, incident_id):

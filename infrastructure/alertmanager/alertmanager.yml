@@ -14,3 +14,11 @@ receivers:
         http_config:
           authorization:
             credentials_file: /tmp/webhook-token
+
+# One broken part makes many services fail. Tell AMS about the cause, not about each consequence.
+# The price: a second, independent problem stays hidden until the first one is solved.
+inhibit_rules:
+  - source_matchers: ['alertname=~"ServiceDown|DatabaseDown"']
+    target_matchers: ['alertname=~"HighErrorRate|SlowResponses"']
+  - source_matchers: ['alertname="PaymentProviderFailing"']
+    target_matchers: ['alertname="HighErrorRate"']

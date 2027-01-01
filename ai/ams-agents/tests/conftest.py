@@ -54,7 +54,7 @@ PLAN = {
 CONTEXT = {
     "service": {
         "id": "s1",
-        "name": "shopsphere-api",
+        "name": "order-service",
         "description": "The shop",
         "owner": "Omar",
         "health_url": "http://api:8080",

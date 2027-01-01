@@ -8,7 +8,7 @@ Measure the whole system, including the business and not only the API process.
 
 | Source | Prometheus job | Examples |
 |---|---|---|
-| API | `shopsphere-api` | requests, JVM, SQL, business numbers |
+| Each service of the shop | `shop` | requests, JVM, SQL, business numbers |
 | PostgreSQL | `postgres` | connections, transactions, size |
 | Redis | `redis` | memory, commands |
 | RabbitMQ | `rabbitmq` | queues, memory |

@@ -28,8 +28,9 @@ let shopping = true
 /** The failures. Each one says how it starts and how it ends. */
 const failures = {
   1: {
-    name: 'The API freezes. AMS restarts it after your approval',
-    begin: () => compose('kill', '--signal', 'SIGSTOP', 'api'),
+    name: 'The product catalogue freezes. AMS restarts it after your approval',
+    service: 'catalog-service',
+    begin: () => compose('kill', '--signal', 'SIGSTOP', 'catalog-service'),
     async repair(incident, token) {
       const action = await eventually('a proposed action', async () =>
         amsSql(`SELECT id FROM proposed_actions WHERE incident_id = '${incident}' AND command IS NOT NULL`))
@@ -38,12 +39,13 @@ const failures = {
       const remediation = (condition) => async () =>
         amsSql(`SELECT status FROM remediations WHERE action_id = '${action}' AND ${condition}`)
       await eventually('your approval', remediation('true'), 1800)
-      say('Approved. The executor restarts the API')
+      say('Approved. The executor restarts catalog-service')
       say(`AMS has checked the result: ${await eventually('the check', remediation('finished_at IS NOT NULL'), 700)}`)
     },
   },
   2: {
     name: 'The payment provider fails. AMS explains it, and you repair it',
+    service: 'payment-service',
     begin: () => payments('PUT', '?seconds=1800'),
     async repair() {
       await pause('Press Enter to end the outage')
@@ -59,7 +61,7 @@ const pause = (text) => auto || terminal.question(`${text} `)
 
 /** A sign-in ends after 15 minutes, and people often talk longer. So each call signs in again. */
 async function payments(method, options = '') {
-  await simulator.call(method, `/admin/faults/PAYMENT_OUTAGE${options}`, { token: await simulator.adminToken() })
+  await simulator.call(method, `/admin/faults/payment-service/PAYMENT_OUTAGE${options}`, { token: await simulator.adminToken() })
 }
 
 async function shop(shopper, products) {
@@ -74,13 +76,14 @@ async function shop(shopper, products) {
   }
 }
 
-async function demonstrate({ name, begin, repair }, token) {
+async function demonstrate({ name, service, begin, repair }, token) {
   console.log(`\n${name}\n`)
   began = Date.now()
   await begin()
   say('Broken')
   const incident = await eventually('an incident', async () =>
-    amsSql("SELECT id FROM incidents WHERE status IN ('OPEN', 'INVESTIGATING') LIMIT 1"), 300)
+    amsSql(`SELECT i.id FROM incidents i JOIN services s ON s.id = i.service_id
+      WHERE s.name = '${service}' AND i.status IN ('OPEN', 'INVESTIGATING')`), 300)
   say(`Prometheus has noticed it, and AMS has opened an incident: ${web}/incidents/${incident}`)
   await eventually('a diagnosis', async () => amsSql(`SELECT id FROM analyses WHERE incident_id = '${incident}'`), 600)
   say(`The agents have a diagnosis: ${web}/incidents/${incident}/diagnosis`)

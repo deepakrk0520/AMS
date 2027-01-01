@@ -16,7 +16,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "Application health",
+      "title": "Services up",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -34,28 +34,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=\"shopsphere-api\"}",
+          "expr": "sum(up{job=\"shop\",service=~\"$service\"}) / count(up{job=\"shop\",service=~\"$service\"})",
           "legendFormat": "up",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
-                }
-              }
-            }
-          ],
+          "unit": "percentunit",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -80,7 +66,7 @@
           ]
         }
       },
-      "description": "Prometheus scrape of /actuator/prometheus succeeded (1) or failed (0)."
+      "description": "Share of the services that Prometheus can reach."
     },
     {
       "id": 2,
@@ -102,7 +88,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count{application=\"shopsphere-api\"}[1m]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"shop\",service=~\"$service\"}[1m]))",
           "legendFormat": "req/s",
           "refId": "A"
         }
@@ -141,7 +127,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count{application=\"shopsphere-api\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application=\"shopsphere-api\"}[5m])),0.001)",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"shop\",service=~\"$service\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"shop\",service=~\"$service\"}[5m])),0.001)",
           "legendFormat": "5xx",
           "refId": "A"
         }
@@ -197,7 +183,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"shopsphere-api\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"shop\",service=~\"$service\"}[5m])))",
           "legendFormat": "p95",
           "refId": "A"
         }
@@ -236,7 +222,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"shopsphere-api\"}[1m]))",
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{job=\"shop\",service=~\"$service\"}[1m]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -269,7 +255,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"shopsphere-api\"}[5m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"shop\",service=~\"$service\"}[5m])))",
           "legendFormat": "p50",
           "refId": "A"
         },
@@ -278,7 +264,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"shopsphere-api\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"shop\",service=~\"$service\"}[5m])))",
           "legendFormat": "p95",
           "refId": "B"
         },
@@ -287,7 +273,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"shopsphere-api\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"shop\",service=~\"$service\"}[5m])))",
           "legendFormat": "p99",
           "refId": "C"
         }
@@ -320,7 +306,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count{application=\"shopsphere-api\",status=~\"4..\"}[1m]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"shop\",service=~\"$service\",status=~\"4..\"}[1m]))",
           "legendFormat": "4xx",
           "refId": "A"
         },
@@ -329,7 +315,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count{application=\"shopsphere-api\",status=~\"5..\"}[1m]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"shop\",service=~\"$service\",status=~\"5..\"}[1m]))",
           "legendFormat": "5xx",
           "refId": "B"
         }
@@ -344,7 +330,7 @@
     },
     {
       "id": 8,
-      "title": "JVM heap usage",
+      "title": "JVM heap usage by service",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -362,32 +348,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(jvm_memory_used_bytes{application=\"shopsphere-api\",area=\"heap\"})",
-          "legendFormat": "used",
+          "expr": "sum by (service) (jvm_memory_used_bytes{job=\"shop\",service=~\"$service\",area=\"heap\"}) / sum by (service) (jvm_memory_max_bytes{job=\"shop\",service=~\"$service\",area=\"heap\"})",
+          "legendFormat": "{{service}}",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(jvm_memory_committed_bytes{application=\"shopsphere-api\",area=\"heap\"})",
-          "legendFormat": "committed",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(jvm_memory_max_bytes{application=\"shopsphere-api\",area=\"heap\"})",
-          "legendFormat": "max",
-          "refId": "C"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes"
+          "unit": "percentunit"
         },
         "overrides": []
       },
@@ -413,7 +381,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (area) (jvm_memory_used_bytes{application=\"shopsphere-api\"})",
+          "expr": "sum by (area) (jvm_memory_used_bytes{job=\"shop\",service=~\"$service\"})",
           "legendFormat": "{{area}}",
           "refId": "A"
         }
@@ -446,27 +414,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "jvm_threads_live_threads{application=\"shopsphere-api\"}",
-          "legendFormat": "live",
+          "expr": "jvm_threads_live_threads{job=\"shop\",service=~\"$service\"}",
+          "legendFormat": "{{service}}",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "jvm_threads_daemon_threads{application=\"shopsphere-api\"}",
-          "legendFormat": "daemon",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "jvm_threads_peak_threads{application=\"shopsphere-api\"}",
-          "legendFormat": "peak",
-          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -477,7 +427,7 @@
     },
     {
       "id": 11,
-      "title": "DB connection pool",
+      "title": "DB connections in use, by service",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -495,8 +445,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "hikaricp_connections_active{application=\"shopsphere-api\"}",
-          "legendFormat": "active",
+          "expr": "hikaricp_connections_active{job=\"shop\",service=~\"$service\"}",
+          "legendFormat": "{{service}}",
           "refId": "A"
         },
         {
@@ -504,27 +454,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "hikaricp_connections_idle{application=\"shopsphere-api\"}",
-          "legendFormat": "idle",
+          "expr": "sum(hikaricp_connections_pending{job=\"shop\",service=~\"$service\"})",
+          "legendFormat": "waiting (all)",
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "hikaricp_connections_pending{application=\"shopsphere-api\"}",
-          "legendFormat": "pending",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "hikaricp_connections_max{application=\"shopsphere-api\"}",
-          "legendFormat": "max",
-          "refId": "D"
         }
       ],
       "fieldConfig": {
@@ -553,8 +485,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(hikaricp_connections_acquire_seconds_sum{application=\"shopsphere-api\"}[5m]) / clamp_min(rate(hikaricp_connections_acquire_seconds_count{application=\"shopsphere-api\"}[5m]),0.001)",
-          "legendFormat": "acquire",
+          "expr": "rate(hikaricp_connections_acquire_seconds_sum{job=\"shop\",service=~\"$service\"}[5m]) / clamp_min(rate(hikaricp_connections_acquire_seconds_count{job=\"shop\",service=~\"$service\"}[5m]),0.001)",
+          "legendFormat": "{{service}}",
           "refId": "A"
         }
       ],
@@ -568,7 +500,34 @@
     }
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{job=\"shop\"}, service)",
+          "refId": "service"
+        },
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
   },
   "annotations": {
     "list": []

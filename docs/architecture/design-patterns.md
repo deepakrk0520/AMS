@@ -4,23 +4,44 @@ Which patterns this project uses, which problem each one solves here, what else 
 costs. A pattern without a problem is only decoration, so the end of this page also lists patterns that
 were left out on purpose.
 
-`SHOP` stands for `backend/shopsphere-api/src/main/java/com/shopsphere/api`.
+The names in the column "Where" are folders in `backend`. `common` is `backend/shopsphere-common`.
 
 ## Overview
 
+**Microservices**
+
 | Pattern | Kind | Where |
 |---|---|---|
-| [Saga](#saga) | Distributed systems | `SHOP/checkout` |
-| [Idempotency key](#idempotency-key) | Distributed systems | `SHOP/checkout`, `SHOP/payment` |
-| [Transactional Outbox](#transactional-outbox) | Messaging | `SHOP/messaging` |
-| [Publish-Subscribe, Idempotent Consumer, Dead Letter Queue](#publish-subscribe-idempotent-consumer-dead-letter-queue) | Messaging | `SHOP/messaging`, `SHOP/payment` |
-| [Circuit Breaker and Retry](#circuit-breaker-and-retry) | Resilience | `SHOP/payment`, `ai/ams-agents` |
-| [Adapter, Ports and Adapters](#adapter-ports-and-adapters) | Structure | `SHOP/payment`, `ai/ams-agents` |
-| [Decorator](#decorator) | Structure | `SHOP/payment`, `SHOP/fault`, `ai/ams-agents` |
-| [Observer (domain events)](#observer-domain-events) | Behaviour | `ai/ams-api`, `SHOP/product`, `SHOP/observability` |
-| [State machine](#state-machine) | Behaviour | `SHOP/order/OrderStatus`, `ai/ams-api/ams/incidents/models.py` |
-| [Cache-Aside](#cache-aside) | Data | `SHOP/product`, `SHOP/cache` |
-| [Pessimistic, optimistic and atomic updates](#pessimistic-optimistic-and-atomic-updates) | Data | `SHOP/cart`, `SHOP/order`, `SHOP/inventory` |
+| [Decomposition by business area](#microservices-and-their-borders) | Borders | `backend/*-service` |
+| [Database per service](#database-per-service) | Data | `infrastructure/docker/create-service-schemas.sh` |
+| [API gateway, gateway aggregation](#api-gateway-and-aggregation) | Entry | `gateway` |
+| [Service discovery, client-side load balancing](#service-discovery-and-load-balancing) | Communication | `discovery-service`, `common/client` |
+| [Externalized configuration](#externalized-configuration) | Operation | `config-service` |
+| [Saga](#saga) | Data | `order-service/checkout` |
+| [Transactional outbox](#transactional-outbox) | Messaging | `common/events` |
+| [Publish-subscribe, competing consumers, tolerant reader](#publish-subscribe) | Messaging | `common/events` |
+| [Idempotent consumer (inbox), dead letter queue](#idempotent-consumer-and-dead-letter-queue) | Messaging | `common/events` |
+| [Idempotency key](#idempotency-key) | Communication | `order-service`, `payment-service` |
+| [CQRS with a read model](#cqrs) | Data | `catalog-service/view` |
+| [Event-carried state transfer](#event-carried-state-transfer) | Data | `cart-service`, `inventory-service` |
+| [Timeout, retry, circuit breaker, bulkhead](#timeout-retry-circuit-breaker-bulkhead) | Resilience | `common/client`, `gateway`, `payment-service` |
+| [Graceful degradation](#graceful-degradation) | Resilience | all |
+| [Rate limiting](#rate-limiting) | Resilience | `gateway` |
+| [Access token, zero trust, client credentials](#tokens-and-zero-trust) | Security | `identity-service`, `common/security` |
+| [Tracing, log aggregation, metrics, health check](#observability-patterns) | Operation | `common/observability`, `infrastructure` |
+| [Service chassis](#service-chassis) | Structure | `common` |
+
+**Inside a program**
+
+| Pattern | Kind | Where |
+|---|---|---|
+| [Adapter, Ports and Adapters](#adapter-ports-and-adapters) | Structure | `payment-service`, `ai/ams-agents` |
+| [Decorator](#decorator) | Structure | `payment-service`, `ai/ams-agents` |
+| [Remote proxy](#remote-proxy) | Structure | `common/client` |
+| [Observer (domain events)](#observer-domain-events) | Behaviour | `ai/ams-api`, `catalog-service`, `order-service` |
+| [State machine](#state-machine) | Behaviour | `order-service/order/OrderStatus`, `ai/ams-api/ams/incidents/models.py` |
+| [Cache-Aside](#cache-aside) | Data | `catalog-service` |
+| [Pessimistic, optimistic and atomic updates](#pessimistic-optimistic-and-atomic-updates) | Data | `cart-service`, `order-service`, `inventory-service` |
 | [Repository, Unit of Work](#repository-and-unit-of-work) | Data | both backends |
 | [Polling Consumer](#polling-consumer) | Messaging | `ai/ams-agents/ams_ai/watcher.py` |
 | [Composition Root, Dependency Injection, Factory](#composition-root-dependency-injection-factory) | Structure | all backends |
@@ -32,100 +53,231 @@ were left out on purpose.
 | [Agent patterns](#agent-patterns) | AI | `ai/ams-agents/ams_ai/workflow.py`, `ai/ams-agents/ams_ai/agents` |
 | [Provider, custom hooks, Error Boundary](#react-patterns) | Frontend | both React apps |
 
+## Microservices and their borders
+
+**Problem.** Selling has parts with different loads, risks and owners. In one program, they share one fate.
+
+**Solution.** Six services, cut by business area. The test for a border: data that must change in the same moment stays together. Stock and reservations
+are one service. An order and its payment are two, because a payment can fail on its own.
+
+**Alternatives.** One application with clear modules is the better start for a small team. Cutting by technical layer (one service for the database, one for rules)
+is the classic mistake: every change then touches every service.
+
+**Trade-off.** Method calls become network calls, and transactions become sagas. Most patterns on this page exist only to pay for this decision. [ADR-016](../adr/ADR-016-microservices.md)
+
+## Database per service
+
+**Problem.** If two services use the same table, neither can change it alone. They look separate, but are one program (a *distributed monolith*).
+
+**Solution.** Each service has its own schema **and its own database user**. A rule that only stands in a document gets broken on the first stressful day. Here
+PostgreSQL refuses.
+
+**Alternatives.** An own server for each service also separates load and failures. It costs more, and is only a change of `DB_HOST`.
+
+**Trade-offs.** No joins and no foreign keys across services. All six depend on one server.
+
+## API gateway and aggregation
+
+**Problem.** A browser should not know nine addresses. And each service would need its own limits, CORS rules and session checks.
+
+**Solution.** `Routes` maps paths to services. Paths under `/internal` have no route, so from outside they do not exist. For the order page, the gateway asks
+`order-service` and `payment-service` and returns one answer (`OrderDetailsHandler`). If the payment is missing, the rest still comes.
+
+**Alternatives.** nginx can route, but does not know our tokens or the registry. GraphQL lets the pages choose their fields, which is too much for one combined page.
+
+**Trade-offs.** One more hop for each request, and a place that everybody needs. So it has no database and no business rules, and can run several times.
+
+## Service discovery and load balancing
+
+**Problem.** Instances come and go, and their addresses change.
+
+**Solution.** Each instance reports to `discovery-service` (Eureka) every five seconds. Callers fetch the list and choose an instance themselves
+(*client-side load balancing*). There is no load balancer in the middle that could fail. Each caller keeps the list, so the registry may be away for a while.
+
+**Alternatives.** DNS of Docker or Kubernetes: no extra program, but it also returns instances that have just stopped. In Kubernetes I would use its services instead.
+
+**Trade-off.** For up to 15 seconds, the list can contain a dead instance. The retry bridges that.
+
+## Externalized configuration
+
+**Problem.** The same program must run on a laptop and on AWS. And nine copies of the same 80 settings drift apart.
+
+**Solution.** `config-service` has one common file and one for each service, in Git. Differences and secrets are environment variables, filled in by the service
+itself. So no secret passes through `config-service`.
+
+**Alternatives.** Only environment variables: too many. Consul or AWS Parameter Store: good, and one more system.
+
+**Trade-off.** Nothing starts without it. So services wait and try again at the start, and never ask again afterwards.
+
 ## Saga
 
-**Problem.** A checkout changes our database and takes money at a payment provider. A database rollback
-cannot undo a charge. In the first version, the payment ran inside the transaction: if saving failed after
-the charge, the customer had paid for an order that did not exist. A slow provider also kept a database
-connection and row locks busy.
+**Problem.** A checkout reserves stock in one service, takes money in another and saves an order in a third. No transaction covers them.
 
-**Solution.** Three separate steps, led by `CheckoutService` (orchestration):
+**Solution.** `CheckoutService` leads the steps (*orchestration*):
 
-```
-1. database   order PENDING, take stock, empty cart
-2. provider   charge
-3. database   order PAID, store payment
-              or, after a failure: order PAYMENT_FAILED, return stock, refill cart, cancel the charge
-```
+| Step | If it fails later |
+|---|---|
+| Note the running checkout in the table `checkouts` | delete the note |
+| Read cart, prices, address | nothing to undo |
+| Reserve the stock | `checkout.failed`: inventory returns it |
+| Save the order as `PENDING` | it becomes `PAYMENT_FAILED` |
+| **Charge: the point of no return** | `checkout.failed`: payment returns it |
+| Empty the cart, order `PAID` | not undone, but repeated until it works |
 
-The second form of step 3 is the *compensation*. If the API stops in between, `CheckoutRecovery` finds
-orders that are `PENDING` for more than five minutes and compensates them.
+The table `checkouts` is the memory of the saga. Whoever deletes the row decides how the checkout ends, so a slow request and `CheckoutRecovery` cannot both win.
 
-**Alternatives**
+**The hard case.** The answer to the charge is lost. Has the customer paid? We do not know. We undo the checkout, and `payment-service` notes that this order was
+given up. If the charge arrives after that, it is returned at once.
 
-- *One transaction around everything:* simplest, but wrong as soon as a real provider is involved.
-- *Two-phase commit (XA):* payment providers do not support it.
-- *Choreography* (each module reacts to events, nobody leads): less coupling, but nobody can read the
-  whole process in one place. With three steps, a leader is easier to understand.
+**Alternatives.** Choreography, two-phase commit, a workflow engine: [ADR-005](../adr/ADR-005-checkout-saga.md).
 
-**Trade-offs.** For a moment, others can see a `PENDING` order and reduced stock: the steps are not
-isolated from each other. Every step needs a compensation that must itself be safe to repeat.
+**Trade-off.** The steps are not isolated. For a moment, stock is missing for an order that may still fail.
+
+## Transactional outbox
+
+**Problem.** Cancelling an order changes the database and must send an event. If we save first, a crash loses the event. If we send first, the
+saving may fail. This is the *dual write* problem.
+
+**Solution.** `Outbox` writes the event into `outbox_messages`, in the transaction of the change. `OutboxRelay` sends it right after the commit, and a job every second
+catches what was left. A row counts as sent only after RabbitMQ has confirmed it. `FOR UPDATE SKIP LOCKED` lets several instances work side by side.
+
+**Alternatives.** *Change data capture* (Debezium) reads the log of the database: no polling, but one more system to run. *Spring Modulith* has a ready version.
+
+**Trade-offs.** An event can arrive twice, and out of order.
+
+## Publish-subscribe
+
+**Problem.** `order-service` should not know who is interested in a cancelled order.
+
+**Solution.** Every event goes to one *topic exchange*. Each service has one queue and chooses its events. All instances of a service share the queue, so one of them
+gets the event (*competing consumers*). Each receiver declares only the fields that it needs and ignores the others (*tolerant reader*), so a sender can add fields
+without asking.
+
+**Alternatives.** Direct calls: simple, but the sender waits for everybody. Kafka keeps all events and can replay them, which is right for streams and very many
+events. RabbitMQ has retries and single acknowledgement built in, which fits tasks like a refund.
+
+**Trade-off.** "What happens after a cancellation?" has no answer in one place. The table in [Backend architecture](backend-architecture.md#calls-and-events) gives it.
+
+## Idempotent consumer and dead letter queue
+
+**Problem.** A repeated event must not return the money twice. And an event that always fails must not block the others.
+
+**Solution.** `Inbox` stores the id of each event in the transaction of its effect. The second time, the id is already there. An event that fails is judged by the
+reason: a temporary problem sends it to a *retry queue* and back after 30 seconds, anything else to the *dead letter queue* `shopsphere.<service>.failed`, where an
+alert calls a person.
+
+**Alternative.** Making each action naturally repeatable (`set status = X`). Used where possible, but "add 5 to the stock" is not.
+
+**Trade-off.** One more row for each event. They are deleted after 30 days.
 
 ## Idempotency key
 
-**Problem.** The answer to a checkout gets lost, and the browser sends it again. The customer must not
-pay twice.
+**Problem.** The answer to a checkout gets lost, and the browser sends it again. The customer must not pay twice.
 
-**Solution.** The client sends an `Idempotency-Key`. The database allows it once per customer; a
-repetition returns the first order. Towards the provider, the order id has the same role, which is
-what makes *Retry* safe there. After a failed payment, the order gives the key back, so the customer can
-try another card.
+**Solution.** The client sends an `Idempotency-Key`. The database allows it once for each customer, and a repetition returns the first order. Between the services, the id
+of the order has the same role: `PUT /internal/payments/{orderId}` can be sent as often as needed. This is what makes a *retry* safe.
 
 **Trade-off.** The client has to cooperate: a new key for each purchase, the same key for each repetition.
 
-## Transactional Outbox
+## CQRS
 
-**Problem.** Cancelling an order changes the database and must lead to a refund. Two systems again:
-if we save first and then send a message, a crash in between loses the refund. If we send first, the save
-may fail afterwards. This is the *dual write* problem.
+**Problem.** A product list needs product, category and stock, sorted and searchable. The stock is in another service.
 
-**Solution.** `Outbox` writes the event into the table `outbox_messages`, in the same transaction as the
-change. `OutboxRelay` sends waiting events to RabbitMQ every second and marks them only after RabbitMQ has
-confirmed. If RabbitMQ is down, events wait, the shop keeps working, and an alert fires after five minutes.
-Several instances of the API can run: `FOR UPDATE SKIP LOCKED` gives each one different rows.
+**Solution.** In `catalog-service`, commands change normalized tables, and queries read `product_views`, one complete row for each product. `ProductViews` keeps it up to
+date: for its own data in the same transaction, for the stock by event.
 
-**Alternatives**
+**Why only here.** In the other services, reading and writing look alike. There, two models would be more code without a use. [ADR-018](../adr/ADR-018-read-model.md)
 
-- *Change data capture (Debezium)* reads the database log: no polling, but one more system to run.
-- *Spring Modulith* contains a ready-made version. 100 lines of our own show how it works.
+**Trade-off.** "In stock" can be a moment old. The reservation decides.
 
-**Trade-offs.** An event can arrive twice (*at least once*), so consumers must cope with that. Events are
-up to a second late. The order of events is not guaranteed when several instances send.
+## Event-carried state transfer
 
-## Publish-Subscribe, Idempotent Consumer, Dead Letter Queue
+**Problem.** The cart shows names and prices. If it asked `catalog-service` each time, it would be slow, and down whenever the catalogue is.
 
-**Problem.** The order module should not know who reacts to an event, repeated messages must do no harm,
-and a message that always fails must not block the others.
+**Solution.** `product.changed` contains the whole product. Cart and inventory keep a copy of the fields they need. A version number keeps old events from overwriting
+new data.
 
-**Solution**
+**Trade-off.** Two truths for a moment. So the checkout uses the price of the catalogue, and the cart shows the copy.
 
-- All events go to one *topic exchange*. A consumer has its own queue and picks its event types. The
-  payment module takes `order.cancelled` and `order.payment-failed`. `order.placed` has no consumer yet;
-  it is the connection point for AI AMS that ADR-002 describes.
-- `PaymentService.refund` acts only while the payment is `REFUND_PENDING`. The second message finds
-  `REFUNDED` and does nothing.
-- A message that fails is judged by the reason. A temporary problem, such as an outage of the provider, sends it
-  to a *retry queue*, which returns it after 30 seconds, for as long as the outage lasts. Anything else, such as an
-  unknown order, goes to the *dead letter queue* `shopsphere.payments.failed`, where a person looks at it.
+## Timeout, retry, circuit breaker, bulkhead
 
-**Trade-off.** A cancelled order is refunded a moment later, not at once. The API shows this honestly as
-`REFUND_PENDING`. *(Eventual consistency.)*
+**Problem.** One slow service makes its callers slow, and then their callers, until everything stands still (*cascading failure*).
 
-## Circuit Breaker and Retry
+**Solution.** Each call goes through four layers, from outside to inside:
 
-**Problem.** When a provider is down, every request waits for it. Requests pile up until the whole shop
-stands still, and the provider gets no peace to recover.
+| Layer | Setting | Protects against |
+|---|---|---|
+| Bulkhead | 50 calls at once for each service (200 in the gateway) | one slow service taking all threads |
+| Circuit breaker | opens if half of the last 20 calls failed, tries again after 10 s | waiting for somebody who is away |
+| Retry | 3 tries, with growing and slightly random pauses | a lost packet, an instance that has just stopped |
+| Timeout | 1 s to connect, 4 s for the answer | waiting forever |
 
-**Solution.** *Retry* bridges short disturbances: three tries with growing, slightly random pauses. The
-*Circuit Breaker* handles long ones: when half of the last 20 calls failed, it opens for ten seconds, and
-requests fail at once. Then three test calls decide whether it closes. The shop uses Resilience4j; the AI
-backend has 40 readable lines of its own.
+**Why the breaker is outside of the retry.** Three tries count as one failure. The other way round, retries would hammer against an open breaker.
 
-**Why the breaker is outside of the retry.** Three tries of one purchase count as one failure. The other way
-round, retries would hammer against an open breaker.
+**Retries need care.** Only calls that can be repeated are retried. The gateway repeats only reads, and only after a broken connection. A slow service is not asked
+again, because more requests would make it slower.
 
-**Trade-offs.** After the provider has recovered, purchases still fail for up to ten seconds. Retry is only
-allowed because the calls are idempotent. Each instance of the API has its own breaker.
+**What a test found.** The retry filter of Spring Cloud Gateway MVC looked right in the code and did nothing: it repeats answers with certain statuses, not broken
+connections. A test that counted the tries showed it, and `RetryReads` replaced it.
+
+**What the load test found.** In the gateway, a full bulkhead counted as a failure of the service. So a short rush opened the circuit breaker of a healthy service, and everybody was
+refused for ten seconds. Two protections, each of them right, did harm together.
+
+**Trade-offs.** After a recovery, requests still fail for up to ten seconds. Each instance has its own breaker.
+
+## Graceful degradation
+
+**Problem.** What happens if something is missing? "Error 500" is the worst answer.
+
+| Missing | What still works |
+|---|---|
+| Redis | Shopping. Slower, and without limits for requests and logins. Only a logout is refused, because nobody may believe that it has worked |
+| RabbitMQ | Everything. Events wait in the database |
+| `cart-service`, `payment-service` or `inventory-service` | Looking at products and orders. No checkout |
+| `payment-service` on the order page | The order, with the note that the payment is not available |
+| `config-service`, `discovery-service` | Everything that already runs |
+
+**Trade-off.** Somebody has to decide for each part whether it may be missing. Without a rate limit for a while: yes. Without checking the stock: no.
+
+## Rate limiting
+
+**Problem.** One broken program in a loop must not use up the shop for all others.
+
+**Solution.** The gateway counts requests for each user, or for each address without a login, and answers 429 above 600 per minute. The counter is in Redis, so all
+instances share it. nginx also slows down password guessing.
+
+**Alternative.** *Token bucket* is smoother. Counting by the minute allows twice the limit at the change of a minute, and is easy to understand.
+
+## Tokens and zero trust
+
+**Problem.** Who is calling? And can one hijacked service pretend to be a customer?
+
+**Solution.** `identity-service` signs tokens with a private key. Each service checks them with the public key, and trusts nobody only because of the network. Services
+have their own tokens with the scope `internal`. [ADR-017](../adr/ADR-017-tokens-between-services.md)
+
+**Trade-off.** A signed token cannot be called back. So it lives 15 minutes, and the gateway knows which sessions were ended.
+
+## Observability patterns
+
+| Pattern | Problem | Solution |
+|---|---|---|
+| Distributed tracing | One click goes through seven programs. Where is the time lost? | One trace id travels with every call **and every event**, and Tempo shows the whole way |
+| Correlation id | A customer reports an error | `X-Request-Id` is in the answer and in the log of each service |
+| Log aggregation | Nine logs | Alloy collects them, Loki searches them |
+| Metrics | Is it getting worse? | Each service reports to Prometheus, with the label `service` |
+| Health check | Is it ready? | `/actuator/health`. Redis and RabbitMQ do not count, because a restart would not bring them back |
+
+**Alerts need care, too.** If the payment fails, `order-service` also shows errors. Alertmanager holds such consequences back, so people see the cause
+(`inhibit_rules`).
+
+## Service chassis
+
+**Problem.** Nine services need the same errors, security, logs and events.
+
+**Solution.** `shopsphere-common` contains them as Spring auto-configuration. A service adds the dependency and has them.
+
+**Trade-off.** A change there means building all services again. So it contains only technology. Product, order and price are never in it: each service has its own small
+`Product` with the fields that it needs.
 
 ## Adapter, Ports and Adapters
 
@@ -158,14 +310,23 @@ outages test the real breaker.
 **Trade-off.** The order matters and is visible only where the parts are put together
 (`PaymentGatewayConfig`, `app.py`). In the AI backend, LangChain calls these classes as *middleware* around each question.
 
+## Remote proxy
+
+**Problem.** HTTP code between the lines hides what a checkout does.
+
+**Solution.** `PaymentClient` is only an interface. Spring creates the class behind it, and `ServiceClients` adds discovery, token, timeouts and the other layers. The saga reads
+like normal code: `payments.charge(orderId, ...)`.
+
+**Trade-off.** It looks like a local call, and is not. So each caller must think about failure, as `CheckoutService` does.
+
 ## Observer (domain events)
 
 **Problem.** When an incident opens, the audit log and the notifications need to know. If the incident code
 calls both, it changes again with every new listener, such as ServiceNow in Phase 11.
 
 **Solution.** In AMS, services call `publish(session, Event(...))`. The audit log subscribes to everything,
-the notifications to some events. In the shop, Spring's event mechanism does the same: a new product gets
-its stock record, and the metrics count orders after the commit.
+the notifications to some events. In the shop, Spring's event mechanism does the same inside
+one service: a changed product leaves the cache, and the metrics count orders after the commit.
 
 **Difference to the outbox.** These subscribers run *inside* the same transaction: either all is saved or
 nothing. The outbox is for listeners *outside* of the application.
@@ -187,9 +348,8 @@ differently. Here only the allowed changes differ, so a `switch` is clearer.
 
 **Problem.** Product pages are read far more often than products change.
 
-**Solution.** `ProductService.get` asks Redis first and the database second. Methods that change a product or its
-category remove the entry, but only after the database change is saved. Prices in a checkout always come from
-the database.
+**Solution.** `ShopProductService.get` asks Redis first and the database second. `ProductCache` removes a changed
+product, but only after the database change is saved. Prices in a checkout always come from the database.
 
 **Alternatives.** *Write-through* would also fill the cache with products nobody looks at. A cache inside the
 application is faster, but each instance would have different contents.
@@ -228,7 +388,7 @@ cannot lose anything, and needs no second system. Price: up to 15 seconds of del
 ## Composition Root, Dependency Injection, Factory
 
 Classes receive their partners in the constructor and never create them. One place connects them: Spring in
-the shop, `app.py` in the AI backend. `create_app` is a *factory*, so tests can build the same application
+the services of the shop, `app.py` in the AI backend. `create_app` is a *factory*, so tests can build the same application
 with simulated connections.
 
 ## Agent patterns
@@ -347,12 +507,16 @@ easier to follow.
 
 ## Left out on purpose
 
-| Pattern | Why not |
+| Pattern | Why not, and when I would use it |
 |---|---|
-| Microservices for the shop | One team and one database. The modules have clear borders and could be split later. The checkout already uses a saga and events |
-| CQRS, Event Sourcing | Reading and writing need no different models here. The audit log answers "who did what" |
-| Abstract Factory, Singleton, Builder | Spring, Python modules and records already do this |
-| API Gateway | nginx passes requests on. On AWS, the load balancer does it |
+| Event sourcing | Nobody needs to know every earlier state of a product or an order, and replaying events makes each change of their form difficult. For bank accounts, yes |
+| Service mesh, sidecar (Istio, Envoy) | It moves retries, mTLS and metrics out of the code. For nine services in one language, the library does that with far less to operate. For fifty services in five languages, yes |
+| Strangler fig | A way to replace an old system step by step while customers use it. There were no customers, so there was nothing to protect |
+| Kafka | Strong for streams, replays and very many events. Here, single tasks with retries matter more |
+| Backend for frontend | One gateway for each kind of client. There is only one client |
+| Choreographed saga, two-phase commit | Compared in [ADR-005](../adr/ADR-005-checkout-saga.md) |
+| Consumer-driven contract tests (Pact) | They protect teams from each other. Here the system test starts the real services together |
+| Abstract factory, singleton, builder | Spring, Python modules and records already do this |
 
 ## What is still missing for production
 

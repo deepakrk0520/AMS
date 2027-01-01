@@ -22,6 +22,12 @@ test('search, category and sorting are sent to the backend', async () => {
   await expect.poll(() => query).toEqual({ search: 'head', categoryId: 'cat1', sort: 'price,asc' })
 })
 
+test('a product without stock is marked', async () => {
+  server.use(http.get(url('/products'), () => HttpResponse.json(pageOf({ ...headphones, inStock: false }))))
+  openApp('/')
+  expect(await screen.findByText('Out of stock')).toBeVisible()
+})
+
 test('the next page can be opened', async () => {
   server.use(
     http.get(url('/products'), ({ request }) => {

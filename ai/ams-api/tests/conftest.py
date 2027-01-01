@@ -117,7 +117,7 @@ def ai():
 
 @pytest.fixture
 def service_id(admin) -> str:
-    return admin.post("services", json={"name": "shopsphere-api"}).json()["id"]
+    return admin.post("services", json={"name": "order-service"}).json()["id"]
 
 
 @pytest.fixture

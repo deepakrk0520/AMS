@@ -45,7 +45,16 @@ class Settings(BaseSettings):
     executor_url: str = "http://localhost:8003"
     executor_key: str = Field("", pattern="^$|^.{32,}$")
     # The services that AMS may change. The executor has a list of its own.
-    remediation_targets: list[str] = ["shopsphere-api", "shopsphere-web"]
+    remediation_targets: list[str] = [
+        "gateway",
+        "identity-service",
+        "catalog-service",
+        "inventory-service",
+        "cart-service",
+        "order-service",
+        "payment-service",
+        "shopsphere-web",
+    ]
 
     @model_validator(mode="after")
     def credentials_are_complete(self) -> Self:

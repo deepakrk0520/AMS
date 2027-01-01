@@ -14,12 +14,20 @@ from testcontainers.community.postgres import PostgresContainer
 from ams_mcp.adapters.shop_database import PostgresShopDatabase, create_pool
 
 ROOT = Path("../..")  # the tests start in ai/ams-agents
-MIGRATIONS = ROOT / "backend/shopsphere-api/src/main/resources/db/migration"
+BACKEND = ROOT / "backend"
+# The services with an outbox, and their schemas. Flyway uses the user of the service in the same way.
+SERVICES = {
+    "catalog-service": "catalog",
+    "inventory-service": "inventory",
+    "cart-service": "cart",
+    "order-service": "orders",
+    "payment-service": "payment",
+}
 NOW = datetime.now(UTC)
 START, END = NOW - timedelta(hours=1), NOW
 
 pytestmark = pytest.mark.skipif(
-    not MIGRATIONS.exists() or "TEST_DATABASE_URL" in os.environ,
+    not BACKEND.exists() or "TEST_DATABASE_URL" in os.environ,
     reason="Needs Docker and the migrations of the shop, so it does not run in the Docker image",
 )
 
@@ -27,19 +35,31 @@ pytestmark = pytest.mark.skipif(
 @pytest.fixture(scope="module")
 def owner():
     """The address of a database with the tables of the shop, for the user who may do everything."""
-    script = ROOT / "infrastructure/docker/create-mcp-user.sh"
     with PostgresContainer("postgres:16-alpine", driver=None) as postgres:
         url = postgres.get_connection_url()
-        with psycopg.connect(url) as connection:
-            for file in sorted(MIGRATIONS.glob("V*.sql"), key=lambda file: int(file.name[1:].partition("__")[0])):
-                connection.execute(file.read_text())
         container = postgres.get_wrapped_container().id
         environment = [f"PGUSER={postgres.username}", f"PGDATABASE={postgres.dbname}", "MCP_DB_PASSWORD=secret"]
         options = [part for variable in environment for part in ("-e", variable)]
-        for _ in range(2):  # the second time must not fail
+
+        def run(script):
             command = ["docker", "exec", "-i", *options, container, "sh"]
-            subprocess.run(command, input=script.read_bytes(), check=True)
+            for _ in range(2):  # the second time must not fail
+                subprocess.run(command, input=(ROOT / "infrastructure/docker" / script).read_bytes(), check=True)
+
+        run("create-service-schemas.sh")
+        for service, schema in SERVICES.items():
+            migrate(psycopg.conninfo.make_conninfo(url, user=service, password="change-me"), service, schema)
+        run("create-mcp-user.sh")
         yield url
+
+
+def migrate(address, service, schema):
+    common = BACKEND / "shopsphere-common/src/main/resources/db/common/V0_1__events.sql"
+    own = BACKEND / service / "src/main/resources/db/migration"
+    with psycopg.connect(address) as connection:
+        connection.execute(f"SET search_path = {schema}")
+        for file in [common, *own.glob("V*.sql")]:
+            connection.execute(file.read_text().replace("${flyway:defaultSchema}", schema))
 
 
 @pytest.fixture
@@ -55,10 +75,9 @@ def ask(owner):
 
 def test_orders_are_compared_with_the_time_before(owner, ask):
     with psycopg.connect(owner) as connection:
-        connection.execute("SET session_replication_role = replica")  # without customers
         for minutes, status in [(10, "PAYMENT_FAILED"), (20, "PAYMENT_FAILED"), (70, "PAID"), (900, "PAID")]:
             connection.execute(
-                """INSERT INTO orders (id, customer_id, status, total, line1, city, state, postal_code, country,
+                """INSERT INTO orders.orders (id, customer_id, status, total, line1, city, state, postal_code, country,
                                        created_at, updated_at, version)
                    VALUES (gen_random_uuid(), gen_random_uuid(), %s, 1, '', '', '', '', '', %s, now(), 0)""",
                 [status, NOW - timedelta(minutes=minutes)],
@@ -72,12 +91,12 @@ def test_orders_are_compared_with_the_time_before(owner, ask):
 def test_waiting_events(owner, ask):
     with psycopg.connect(owner) as connection:
         connection.execute(
-            """INSERT INTO outbox_messages VALUES
-               (gen_random_uuid(), 'refund', '{}', now() - interval '5 minutes', NULL),
-               (gen_random_uuid(), 'refund', '{}', now(), now())"""
+            """INSERT INTO orders.outbox_messages (id, type, payload, created_at, published_at) VALUES
+               (gen_random_uuid(), 'order.cancelled', '{}', now() - interval '5 minutes', NULL),
+               (gen_random_uuid(), 'order.cancelled', '{}', now(), now())"""
         )
     [events] = ask(lambda database: database.waiting_events())
-    assert (events["type"], events["waiting"]) == ("refund", 1)
+    assert (events["service"], events["type"], events["waiting"]) == ("order-service", "order.cancelled", 1)
     assert events["oldest_seconds"] >= 300
 
 
@@ -85,12 +104,12 @@ def test_the_holder_of_a_lock_is_found_without_values_from_its_statement(owner, 
     holder = psycopg.connect(owner, application_name="nightly-report")
     waiting = psycopg.connect(owner)
     with holder, waiting:
-        holder.execute("LOCK TABLE products; SELECT 'ada@example.com'")
+        holder.execute("LOCK TABLE catalog.products; SELECT 'ada@example.com'")
         with pytest.raises(psycopg.errors.QueryCanceled):
             waiting.execute("SET statement_timeout = '3s'")
 
             async def look(database):
-                blocked = asyncio.to_thread(waiting.execute, "SELECT count(*) FROM products")
+                blocked = asyncio.to_thread(waiting.execute, "SELECT count(*) FROM catalog.products")
                 query = asyncio.create_task(blocked)
                 await asyncio.sleep(1)
                 look.found = await database.blockers()
@@ -108,10 +127,11 @@ def test_the_holder_of_a_lock_is_found_without_values_from_its_statement(owner, 
 
 def test_connections_and_tables(ask):
     assert ask(lambda database: database.connections())[0]["max_connections"] == 100
-    assert "orders" in [table["table_name"] for table in ask(lambda database: database.tables())]
+    tables = ask(lambda database: database.tables())
+    assert ("orders", "orders") in [(table["schema"], table["table_name"]) for table in tables]
 
 
-@pytest.mark.parametrize("sql", ["SELECT * FROM users", "SELECT * FROM orders", "CREATE TABLE x (id int)"])
+@pytest.mark.parametrize("sql", ["SELECT * FROM orders.orders", "SELECT * FROM cart.carts", "CREATE TABLE x (id int)"])
 def test_the_user_can_do_nothing_else(ask, sql):
     with pytest.raises((psycopg.errors.InsufficientPrivilege, psycopg.errors.ReadOnlySqlTransaction)):
         ask(lambda database: database.query(sql))

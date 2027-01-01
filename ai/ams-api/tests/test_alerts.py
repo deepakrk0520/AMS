@@ -4,7 +4,7 @@ START = "2026-12-31T10:00:00Z"
 NOT_ENDED = "0001-01-01T00:00:00Z"
 
 
-def alert(name="SlowResponses", status="firing", severity="warning", service="shopsphere-api", starts_at=START):
+def alert(name="SlowResponses", status="firing", severity="warning", service="order-service", starts_at=START):
     """One alert in the format of Alertmanager."""
     return {
         "status": status,
@@ -31,7 +31,7 @@ def test_an_alert_opens_an_incident_and_registers_its_service(alertmanager, view
     [incident] = incidents(viewer)
     assert incident["title"] == "SlowResponses: SlowResponses happened"
     assert (incident["status"], incident["severity"]) == ("OPEN", "WARNING")
-    assert incident["service"]["name"] == "shopsphere-api"
+    assert incident["service"]["name"] == "order-service"
 
 
 def test_repeated_messages_change_nothing(alertmanager, viewer):
@@ -49,8 +49,8 @@ def test_alerts_of_one_service_share_an_incident(alertmanager, viewer):
         alert("RedisDown", service="redis"),
     )
     found = {incident["service"]["name"]: incident for incident in incidents(viewer)}
-    assert found.keys() == {"shopsphere-api", "redis"}
-    assert found["shopsphere-api"]["severity"] == "CRITICAL"
+    assert found.keys() == {"order-service", "redis"}
+    assert found["order-service"]["severity"] == "CRITICAL"
 
 
 def test_the_incident_ends_with_its_last_alert(alertmanager, viewer):

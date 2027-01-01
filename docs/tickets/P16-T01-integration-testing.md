@@ -8,13 +8,13 @@ Know that all parts work **together**, and which test proves what.
 
 | Level | Tests | Real | Time |
 |---|---|---|---|
-| Shop | 176 | API, PostgreSQL, Redis, RabbitMQ | 1 minute |
+| Services of the shop | 256 | Each service alone, with PostgreSQL, Redis, RabbitMQ. The others are simulated | 1 minute |
 | AMS | 259 | API, PostgreSQL, Redis | 1 minute |
 | Agents and MCP server | 144 | The graph, PostgreSQL with pgvector. The model is simulated | seconds |
-| Pages of the shop and of AMS | 27 and 39 | The pages. The API is simulated | seconds |
-| Terraform | 6 | Nothing on AWS | seconds |
-| **Whole system** | 14 | All containers. Simulated: OpenAI, ServiceNow, chat | 12 minutes |
-| Resilience | 7 | All containers, some of them killed | 6 minutes |
+| Pages of the shop and of AMS | 29 and 39 | The pages. The API is simulated | seconds |
+| Terraform | 7 | Nothing on AWS | seconds |
+| **Whole system** | 14 | All containers. Simulated: OpenAI, ServiceNow, chat | 16 minutes |
+| Resilience | 13 | The shop and AMS, some parts killed | 9 minutes |
 | Load | 1 script | The shop | 2 minutes |
 | Evaluation of the AI | [P15-T06](P15-T06-ai-response-quality.md) | Free part without a model | seconds |
 
@@ -49,6 +49,8 @@ node --test tests/resilience/resilience.test.mjs
 One after the other, because both use the Compose project `shopsphere-test`. Each one builds everything, starts its own containers with new passwords, and removes them.
 
 ## Results
+
+The current results, with the microservices: [P18-T12](P18-T12-system-tests.md). The first ones:
 
 All tests passed on 2026-12-31, on a MacBook with 24 GB. The two large ones: 14 of 14 in 12 minutes, 7 of 7 in 6 minutes.
 

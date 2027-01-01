@@ -2,10 +2,12 @@
 
 ## Symptoms
 
-The alert `DatabaseDown` fires, and `pg_up` is 0. Nearly every request of the shop fails with 500. `ApiDown`, `HighErrorRate` and
+The alert `DatabaseDown` fires, and `pg_up` is 0. Nearly every request of the shop fails with 500. `ServiceDown`, `HighErrorRate` and
 `DatabasePoolExhausted` often follow as consequences.
 
 ## Checks
+
+All services use the same PostgreSQL server, each with its own schema, so all of them are affected.
 
 1. Is the container `postgres` running and healthy? `docker compose ps postgres`
 2. Search the logs of `postgres` for `PANIC`, `FATAL` and `No space left on device`.

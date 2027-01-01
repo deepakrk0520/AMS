@@ -62,7 +62,7 @@ test('an admin adds a service', async () => {
   await user.type(screen.getByLabelText(/^Name/), 'redis')
   await user.type(screen.getByLabelText(/^Depends on/), 'postgres, api')
   await user.click(screen.getByRole('button', { name: 'Save service' }))
-  expect(await screen.findByRole('heading', { name: /shopsphere-api/ })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: /order-service/ })).toBeVisible()
 })
 
 test('reading notifications clears the number in the menu', async () => {
@@ -99,7 +99,7 @@ test('the audit log can be searched by person', async () => {
 test('pages load new data by themselves', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   openAppAs(operator, '/services')
-  await screen.findByRole('link', { name: 'shopsphere-api' })
+  await screen.findByRole('link', { name: 'order-service' })
   server.use(http.get(url('/services'), () => HttpResponse.json(pageOf({ ...shopApi, name: 'redis' }))))
   await act(() => vi.advanceTimersByTimeAsync(30_000))
   expect(await screen.findByRole('link', { name: 'redis' })).toBeVisible()
@@ -183,12 +183,12 @@ test('the remediation page shows results and patterns', async () => {
     http.get(url('/remediations'), () => HttpResponse.json(pageOf(done))),
     http.get(url('/remediations/report'), () => HttpResponse.json({
       enabled: true,
-      results: [{ kind: 'RESTART', target: 'shopsphere-api', status: 'SUCCEEDED', count: 3, average_seconds: 90 }],
-      patterns: [{ service: 'shopsphere-api', alert: 'ApiDown', incidents: 4, last_at: '2026-12-31T10:00:00Z' }],
+      results: [{ kind: 'RESTART', target: 'order-service', status: 'SUCCEEDED', count: 3, average_seconds: 90 }],
+      patterns: [{ service: 'order-service', alert: 'ServiceDown', incidents: 4, last_at: '2026-12-31T10:00:00Z' }],
     })),
   )
   openAppAs(viewer, '/remediation')
-  expect(await screen.findByText(/shopsphere-api: 3 ×/)).toHaveTextContent('after 90 seconds')
-  expect(screen.getByText(/ApiDown at shopsphere-api: 4 incidents/)).toBeVisible()
+  expect(await screen.findByText(/order-service: 3 ×/)).toHaveTextContent('after 90 seconds')
+  expect(screen.getByText(/ServiceDown at order-service: 4 incidents/)).toBeVisible()
   expect(screen.getByText('Rolled back')).toBeVisible()
 })

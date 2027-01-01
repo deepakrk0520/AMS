@@ -14,15 +14,29 @@ alerting:
 
 # DNS knows the address of every container, so each one is asked, also if there are several.
 scrape_configs:
-  - job_name: shopsphere-api
+  - job_name: shop
     metrics_path: /actuator/prometheus
     basic_auth:
       username: prometheus
       password_file: /tmp/actuator-password
     dns_sd_configs:
-      - names: ["api.shopsphere.internal"]
+      - names:
+          - config-service.shopsphere.internal
+          - discovery-service.shopsphere.internal
+          - gateway.shopsphere.internal
+          - identity-service.shopsphere.internal
+          - catalog-service.shopsphere.internal
+          - inventory-service.shopsphere.internal
+          - cart-service.shopsphere.internal
+          - order-service.shopsphere.internal
+          - payment-service.shopsphere.internal
         type: A
         port: 8080
+    # "order-service.shopsphere.internal" becomes the label service="order-service", which the alerts use.
+    relabel_configs:
+      - source_labels: [__meta_dns_name]
+        regex: ([^.]+)[.].+
+        target_label: service
 
   - job_name: ams-api
     dns_sd_configs:

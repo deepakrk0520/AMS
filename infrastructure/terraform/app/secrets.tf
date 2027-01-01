@@ -3,11 +3,17 @@
 
 ephemeral "random_password" "new" {
   for_each = toset([
-    "db_shopsphere", "db_ams", "db_ams_ai", "db_ams_mcp", "redis",
-    "shop_jwt", "actuator", "ams_jwt", "alert_webhook", "ams_ai_key", "ams_mcp_key",
+    "db_identity", "db_catalog", "db_inventory", "db_cart", "db_order", "db_payment", "db_ams", "db_ams_ai", "db_ams_mcp", "redis",
+    "order_service", "actuator", "ams_jwt", "alert_webhook", "ams_ai_key", "ams_mcp_key",
   ])
   length  = 48
   special = false # they become part of addresses
+}
+
+# The key with which identity-service signs the tokens. The others get only the public half, over HTTP.
+ephemeral "tls_private_key" "jwt" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
 }
 
 resource "random_password" "monitoring" {
@@ -17,18 +23,57 @@ resource "random_password" "monitoring" {
 }
 
 locals {
-  new       = { for name, password in ephemeral.random_password.new : name => password.result }
-  db_url    = "${aws_db_instance.main.address}:5432"
-  redis_tls = "rediss://:${local.new.redis}@${aws_elasticache_replication_group.main.primary_endpoint_address}:6379"
+  new = { for name, password in ephemeral.random_password.new : name => password.result }
+  # Base64 without the first and the last line of the PEM format
+  jwt_private_key = replace(replace(ephemeral.tls_private_key.jwt.private_key_pem_pkcs8, "/-----[A-Z ]+-----/", ""), "\n", "")
+  db_url          = "${aws_db_instance.main.address}:5432"
+  redis_tls       = "rediss://:${local.new.redis}@${aws_elasticache_replication_group.main.primary_endpoint_address}:6379"
 
   # One secret per program, and each program can read only its own.
   secrets = {
-    api = {
-      DB_PASSWORD                = local.new.db_shopsphere
-      JWT_SECRET                 = local.new.shop_jwt
+    config-service = {
+      ACTUATOR_PASSWORD = local.new.actuator
+    }
+    discovery-service = {
+      ACTUATOR_PASSWORD = local.new.actuator
+    }
+    gateway = {
+      ACTUATOR_PASSWORD          = local.new.actuator
+      SPRING_DATA_REDIS_PASSWORD = local.new.redis
+    }
+    identity-service = {
+      DB_PASSWORD                = local.new.db_identity
+      JWT_PRIVATE_KEY            = local.jwt_private_key
+      ORDER_SERVICE_SECRET       = local.new.order_service
+      ACTUATOR_PASSWORD          = local.new.actuator
+      SPRING_DATA_REDIS_PASSWORD = local.new.redis
+    }
+    catalog-service = {
+      DB_PASSWORD                = local.new.db_catalog
       ACTUATOR_PASSWORD          = local.new.actuator
       SPRING_DATA_REDIS_PASSWORD = local.new.redis
       RABBITMQ_DEFAULT_PASS      = random_password.rabbitmq.result
+    }
+    inventory-service = {
+      DB_PASSWORD           = local.new.db_inventory
+      ACTUATOR_PASSWORD     = local.new.actuator
+      RABBITMQ_DEFAULT_PASS = random_password.rabbitmq.result
+    }
+    cart-service = {
+      DB_PASSWORD           = local.new.db_cart
+      ACTUATOR_PASSWORD     = local.new.actuator
+      RABBITMQ_DEFAULT_PASS = random_password.rabbitmq.result
+    }
+    order-service = {
+      DB_PASSWORD           = local.new.db_order
+      ORDER_SERVICE_SECRET  = local.new.order_service
+      ACTUATOR_PASSWORD     = local.new.actuator
+      RABBITMQ_DEFAULT_PASS = random_password.rabbitmq.result
+    }
+    payment-service = {
+      DB_PASSWORD           = local.new.db_payment
+      ACTUATOR_PASSWORD     = local.new.actuator
+      RABBITMQ_DEFAULT_PASS = random_password.rabbitmq.result
     }
     ams = {
       AMS_DATABASE_URL        = "postgresql+psycopg://ams:${local.new.db_ams}@${local.db_url}/ams?sslmode=require"
@@ -50,10 +95,15 @@ locals {
     alertmanager = { AMS_ALERT_WEBHOOK_TOKEN = local.new.alert_webhook }
     prometheus   = { ACTUATOR_PASSWORD = local.new.actuator }
     database-setup = {
-      SHOPSPHERE_PASSWORD = local.new.db_shopsphere
-      AMS_PASSWORD        = local.new.db_ams
-      AMS_AI_PASSWORD     = local.new.db_ams_ai
-      AMS_MCP_PASSWORD    = local.new.db_ams_mcp
+      IDENTITY_DB_PASSWORD  = local.new.db_identity
+      CATALOG_DB_PASSWORD   = local.new.db_catalog
+      INVENTORY_DB_PASSWORD = local.new.db_inventory
+      CART_DB_PASSWORD      = local.new.db_cart
+      ORDER_DB_PASSWORD     = local.new.db_order
+      PAYMENT_DB_PASSWORD   = local.new.db_payment
+      AMS_PASSWORD          = local.new.db_ams
+      AMS_AI_PASSWORD       = local.new.db_ams_ai
+      AMS_MCP_PASSWORD      = local.new.db_ams_mcp
     }
   }
 
@@ -65,13 +115,21 @@ locals {
   }
   # Names only, written out, because Terraform must not loop over ephemeral values.
   secret_keys = {
-    api            = ["DB_PASSWORD", "JWT_SECRET", "ACTUATOR_PASSWORD", "SPRING_DATA_REDIS_PASSWORD", "RABBITMQ_DEFAULT_PASS"]
-    ams            = ["AMS_DATABASE_URL", "AMS_REDIS_URL", "AMS_JWT_SECRET", "AMS_ALERT_WEBHOOK_TOKEN", "AMS_AI_API_KEY", "AMS_MONITORING_TOKEN"]
-    ams-ai         = ["AI_DATABASE_URL", "AMS_AI_API_KEY", "AMS_MCP_API_KEY"]
-    ams-mcp        = ["MCP_DATABASE_URL", "AMS_MCP_API_KEY"]
-    alertmanager   = ["AMS_ALERT_WEBHOOK_TOKEN"]
-    prometheus     = ["ACTUATOR_PASSWORD"]
-    database-setup = ["SHOPSPHERE_PASSWORD", "AMS_PASSWORD", "AMS_AI_PASSWORD", "AMS_MCP_PASSWORD"]
+    config-service    = ["ACTUATOR_PASSWORD"]
+    discovery-service = ["ACTUATOR_PASSWORD"]
+    gateway           = ["ACTUATOR_PASSWORD", "SPRING_DATA_REDIS_PASSWORD"]
+    identity-service  = ["DB_PASSWORD", "JWT_PRIVATE_KEY", "ORDER_SERVICE_SECRET", "ACTUATOR_PASSWORD", "SPRING_DATA_REDIS_PASSWORD"]
+    catalog-service   = ["DB_PASSWORD", "ACTUATOR_PASSWORD", "SPRING_DATA_REDIS_PASSWORD", "RABBITMQ_DEFAULT_PASS"]
+    inventory-service = ["DB_PASSWORD", "ACTUATOR_PASSWORD", "RABBITMQ_DEFAULT_PASS"]
+    cart-service      = ["DB_PASSWORD", "ACTUATOR_PASSWORD", "RABBITMQ_DEFAULT_PASS"]
+    order-service     = ["DB_PASSWORD", "ORDER_SERVICE_SECRET", "ACTUATOR_PASSWORD", "RABBITMQ_DEFAULT_PASS"]
+    payment-service   = ["DB_PASSWORD", "ACTUATOR_PASSWORD", "RABBITMQ_DEFAULT_PASS"]
+    ams               = ["AMS_DATABASE_URL", "AMS_REDIS_URL", "AMS_JWT_SECRET", "AMS_ALERT_WEBHOOK_TOKEN", "AMS_AI_API_KEY", "AMS_MONITORING_TOKEN"]
+    ams-ai            = ["AI_DATABASE_URL", "AMS_AI_API_KEY", "AMS_MCP_API_KEY"]
+    ams-mcp           = ["MCP_DATABASE_URL", "AMS_MCP_API_KEY"]
+    alertmanager      = ["AMS_ALERT_WEBHOOK_TOKEN"]
+    prometheus        = ["ACTUATOR_PASSWORD"]
+    database-setup    = ["IDENTITY_DB_PASSWORD", "CATALOG_DB_PASSWORD", "INVENTORY_DB_PASSWORD", "CART_DB_PASSWORD", "ORDER_DB_PASSWORD", "PAYMENT_DB_PASSWORD", "AMS_PASSWORD", "AMS_AI_PASSWORD", "AMS_MCP_PASSWORD"]
   }
   secret_names = keys(local.secret_keys)
 }

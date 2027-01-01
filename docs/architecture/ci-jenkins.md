@@ -1,15 +1,15 @@
 # Jenkins CI (P1-T10)
 
 Continuous Integration for ShopSphere: on every push or pull request Jenkins
-builds and tests the backend and frontend, builds the backend Docker image and
+builds and tests the services and the frontends, builds the Docker images of the services and
 publishes test results. **CI only**: images are not pushed anywhere and nothing is deployed.
 
 ```
 GitHub ──webhook──► Jenkins (container, Compose profile "ci")
                       │  Jenkinsfile (repo root)
-                      ├─ Maven build + tests ──► throwaway PostgreSQL + Redis + RabbitMQ containers
+                      ├─ Maven build + tests of all services ──► Testcontainers
                       ├─ npm ci + vite build
-                      └─ docker build shopsphere-api:<commit>   (host Docker via socket)
+                      └─ docker build of each service   (host Docker via socket)
 ```
 
 ## Start Jenkins locally
@@ -48,19 +48,18 @@ Linux set `DOCKER_GID=$(stat -c %g /var/run/docker.sock)` in `.env`.
 | Stage | What it does |
 |---|---|
 | Checkout | `checkout scm`; prints branch, PR number, commit, author, message; sets `IMAGE_TAG` to the short commit hash |
-| Backend Build | `mvn -DskipTests package` in `backend/shopsphere-api` |
-| Backend Tests | starts throwaway `postgres:16-alpine` and `redis:7-alpine` containers on `shopsphere-network` (random password, unique names), runs `mvn test` against them, publishes JUnit reports; a test failure fails the build |
+| Backend Build and Tests | `mvn -T3 --fail-at-end verify` in `backend`: all modules, three at the same time. The tests start PostgreSQL, Redis and RabbitMQ by themselves (Testcontainers). A test failure fails the build |
 | Frontend Build | `npm ci` (falls back to `npm install` without a lockfile) and `npm run build` in `frontend/shopsphere-web` |
 | Frontend Tests | runs `npm test` only if a `test` script exists; otherwise logs that none is configured |
 | AMS Frontend | `npm ci`, build and tests in `frontend/ams-web` |
-| AMS Tests | builds the test images of `ai/ams-api` and `ai/ams-agents` and runs their tests with a throwaway PostgreSQL |
+| AMS Tests | builds the test images of `ai/ams-api` and `ai/ams-agents` and runs their tests with a throwaway PostgreSQL and Redis |
 | AI Evaluation | the free part of the evaluation: guardrails and search ([P15-T08](../tickets/P15-T08-evaluation-pipeline.md)) |
 | Terraform | checks the code for AWS with a simulated AWS |
-| Docker Build | builds `shopsphere-api:<commit>` and `shopsphere-api:ci-<build number>`; no push |
+| Docker Build | builds `shopsphere-<service>:<commit>` for all nine services; no push. They share the first stage of the Dockerfile, so Maven runs once |
 | Image Scan | Trivy; fails for critical security holes that have a fix. Exceptions are in `.trivyignore` |
 | Pipeline Summary | prints the result and the test report URL |
 
-Post actions: archive the backend jar (successful builds only), print a failure hint, and
+Post actions: archive the jars of the services (successful builds only), print a failure hint, and
 always remove the test containers and clean the workspace. The images
 of the frontends and of AMS are built by Docker Compose, not here.
 
@@ -69,9 +68,10 @@ Configuration (environment, all optional): `CI_NETWORK` (default
 repository: the test database password is generated per build and the only
 credentials Jenkins needs (GitHub, below) live in the Jenkins credential store.
 
-Builds use the same integration tests as local development: `ShopsphereApiApplicationTests`,
-`RedisCacheIntegrationTest` and `ObservabilityIntegrationTest` get PostgreSQL/Redis from
-the `DB_*` and `SPRING_DATA_REDIS_HOST` variables the pipeline sets.
+Jenkins and the containers of the tests are neighbours on the same Docker. So the tests reach them through `host.docker.internal`
+(`TESTCONTAINERS_HOST_OVERRIDE`). On Linux, set it to the address of the host.
+
+**This pipeline has not run since the services were split.** Each of its commands was tried on its own.
 
 ## Connect GitHub
 
@@ -99,7 +99,7 @@ Repository: `https://github.com/deepakrk0520/AMS`. The `Jenkinsfile` is at the r
 
 Open the job → *Scan Multibranch Pipeline Now* (or push a commit) → open the
 branch → *Build Now*. Test results: build page → *Test Result*; image:
-`docker image ls shopsphere-api`.
+`docker image ls 'shopsphere-*'`.
 
 To try the pipeline without GitHub, create a *Pipeline* job with *Pipeline
 script from SCM* → Git → any reachable repository URL containing the Jenkinsfile.

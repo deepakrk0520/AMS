@@ -1,10 +1,11 @@
 // Produces realistic telemetry for ShopSphere (P4-T07): shoppers and failures.
 //
 //   node --env-file=.env scripts/simulate.mjs traffic [minutes]
-//   node --env-file=.env scripts/simulate.mjs fault <type> [seconds]
-//   node --env-file=.env scripts/simulate.mjs stop <type>
+//   node --env-file=.env scripts/simulate.mjs fault <service> <type> [seconds]
+//   node --env-file=.env scripts/simulate.mjs stop <service> <type>
 //
-// Types: ERRORS, LATENCY, SLOW_DATABASE, PAYMENT_OUTAGE
+// Services: identity-, catalog-, inventory-, cart-, order- and payment-service
+// Types: ERRORS, LATENCY, SLOW_DATABASE, and PAYMENT_OUTAGE (only payment-service)
 // See docs/tickets/P4-T07-failure-simulation.md. Creates its own accounts and products (SIM-...).
 
 import { execFileSync } from 'node:child_process'
@@ -58,12 +59,12 @@ async function register(email) {
 export async function adminToken() {
   await register(ADMIN)
   execFileSync('docker', ['exec', POSTGRES, 'sh', '-c',
-    `psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE users SET role = 'ADMIN' WHERE email = '${ADMIN}'"`])
+    `psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE identity.users SET role = 'ADMIN' WHERE email = '${ADMIN}'"`])
   return signIn(ADMIN)
 }
 
 /** Creates a few products on the first run and fills up their stock on every run. */
-export async function prepareProducts(token) {
+export async function prepareProducts(token, stock = 1000) {
   let products = await simulatorProducts()
   if (products.length === 0) {
     const category = await call('POST', '/admin/categories', { token, body: { name: 'Simulator' } })
@@ -75,10 +76,17 @@ export async function prepareProducts(token) {
     }
     products = await simulatorProducts()
   }
-  for (const { id } of products) {
-    await call('POST', `/admin/inventory/${id}/adjustments`, { token, body: { change: 1000 } })
-  }
+  for (const { id } of products) await addStock(token, id, stock)
   return products
+}
+
+/** inventory-service hears about a new product a moment later, by event. Until then, it does not know it. */
+async function addStock(token, productId, change) {
+  const added = await call('POST', `/admin/inventory/${productId}/adjustments`, { token, body: { change } })
+  if (added.status === 404) {
+    await sleep(500)
+    await addStock(token, productId, change)
+  }
 }
 
 async function simulatorProducts() {
@@ -141,13 +149,13 @@ const commands = {
     console.log('Responses by status:', statusCounts)
   },
 
-  async fault(type, seconds = 120) {
-    const { status, data } = await call('PUT', `/admin/faults/${type}?seconds=${seconds}`, { token: await adminToken() })
+  async fault(service, type, seconds = 120) {
+    const { status, data } = await call('PUT', `/admin/faults/${service}/${type}?seconds=${seconds}`, { token: await adminToken() })
     console.log(status, data)
   },
 
-  async stop(type) {
-    const { status, data } = await call('DELETE', `/admin/faults/${type}`, { token: await adminToken() })
+  async stop(service, type) {
+    const { status, data } = await call('DELETE', `/admin/faults/${service}/${type}`, { token: await adminToken() })
     console.log(status, data)
   },
 }

@@ -13,4 +13,4 @@ datasources:
         spanStartTimeShift: -1m
         spanEndTimeShift: 1m
         customQuery: true
-        query: '{service="api"} |= "$${__trace.traceId}"'
+        query: '{service=~"gateway|.+-service"} |= "$${__trace.traceId}"'

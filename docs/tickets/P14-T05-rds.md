@@ -4,7 +4,7 @@
 
 | Database | Owner | Who else |
 |---|---|---|
-| `shopsphere` | `shopsphere` | `ams_mcp`, only reading the views for diagnosis |
+| `shopsphere`, with six schemas | one user for each service | `ams_mcp`, only reading the views for diagnosis |
 | `ams` | `ams` | nobody |
 | `ams_ai` | `ams_ai`, with pgvector | nobody |
 
@@ -15,7 +15,7 @@ down the shop.
 
 RDS creates an empty server. `files/database-setup.sh` creates the databases, the users and their rights. It runs as a container inside the network, because the database cannot be reached from outside. It can run as often as you like.
 
-The tables come from the programs themselves, as on the laptop: Flyway for the shop, Alembic for AMS.
+The schemas of the shop are made by the same script as on a laptop (`infrastructure/docker/create-service-schemas.sh`). The tables come from the programs themselves, as on the laptop: Flyway for the shop, Alembic for AMS.
 
 ## Safety
 

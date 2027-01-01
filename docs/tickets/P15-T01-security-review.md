@@ -64,7 +64,7 @@ Somebody with many addresses is not stopped by this. That needs a web applicatio
 
 ```bash
 node --test tests/infrastructure/infrastructure.test.mjs   # headers and 429
-cd backend/shopsphere-api && ./mvnw test -Dtest='ApiSecurityTest,SecurityIntegrationTest'
+cd backend && ./mvnw test -Dtest='EndpointRulesTest,TokenTest,GatewaySecurityTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## Known limits

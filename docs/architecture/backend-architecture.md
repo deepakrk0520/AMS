@@ -1,147 +1,131 @@
-# Backend Architecture
+# Backend Architecture of the Shop
 
-**Status: architectural standard.** This document defines the target
-architecture and rules for the ShopSphere Java/Spring Boot backend
-(`backend/`). It establishes standards for future implementation tickets.
-The section
-"Implemented modules" describes what exists since Phase 2.
+Nine programs in Java 21 with Spring Boot 3.5 and Spring Cloud 2025.0. Each one has one job and runs in its own container. Why it was cut this way: [ADR-016](../adr/ADR-016-microservices.md).
 
-## Technology baseline
+## The services
 
-- Java 21
-- Spring Boot
-- Maven
-
-## Domain module structure
-
-The backend is organized around business domains, not technical layers, at
-the top level:
-
-```
-backend/shopsphere-api/
-  product/
-  order/
-  inventory/
-  customer/
-  payment/
-```
-
-Each domain is expected to conceptually follow a consistent internal
-layering:
-
-```
-Controller
-    |
-    v
-Application Service
-    |
-    v
-Domain
-    |
-    v
-Repository
-    |
-    v
-Persistence
+```mermaid
+flowchart TB
+  web[web shop] --> gw[gateway]
+  gw --> identity & catalog & inventory & cart & order & payment
+  subgraph Services
+    identity[identity-service]
+    catalog[catalog-service]
+    inventory[inventory-service]
+    cart[cart-service]
+    order[order-service]
+    payment[payment-service]
+  end
+  order -- "1 cart, 5 empty it" --> cart
+  order -- "2 address" --> identity
+  order -- "2 prices" --> catalog
+  order -- "3 reserve stock" --> inventory
+  order -- "4 charge" --> payment
+  catalog & inventory & cart & order & payment <-- events --> mq[[RabbitMQ]]
+  config[config-service] -. settings .-> Services
+  discovery[discovery-service] -. addresses .-> gw & Services
 ```
 
-- **Controller** — HTTP boundary only: request/response mapping, input
-  validation, delegation to an application service.
-- **Application Service** — orchestrates a use case; coordinates domain
-  logic, repositories, and integrations.
-- **Domain** — business rules and invariants for the domain, free of
-  framework/HTTP/persistence concerns.
-- **Repository** — persistence access abstraction for the domain.
-- **Persistence** — the actual database mapping/storage concern.
+| Service | Job | Schema and database user | Works without |
+|---|---|---|---|
+| `gateway` | The only way in. Routes, rate limit, sessions that were ended, combined order page | none | any single service |
+| `identity-service` | Customers, addresses, login. Signs the tokens | `identity` | RabbitMQ, and Redis except for the logout |
+| `catalog-service` | Products and categories. A read model for shoppers | `catalog` | RabbitMQ, Redis, all other services |
+| `inventory-service` | Stock, and reservations for orders | `inventory` | RabbitMQ |
+| `cart-service` | One cart for each customer, with a copy of the product data | `cart` | all other services |
+| `order-service` | Orders. Leads the checkout | `orders` | RabbitMQ. For a checkout it needs the other five |
+| `payment-service` | Payments and refunds | `payment` | RabbitMQ |
+| `config-service` | The settings of all services, as files with a history in Git | none | |
+| `discovery-service` | Knows the address of each running instance (Eureka) | none | |
 
-`shopsphere-common` holds cross-domain shared code (e.g., common DTOs,
-utilities, error model). `shopsphere-security` holds authentication/
-authorization concerns used across domains.
+`shopsphere-common` is a library, not a service: errors, security, events, calls between services, logs. It contains **no business code**, because shared business code would tie the services together again.
 
-## Implemented modules (Phase 2)
+## Three rules
 
-All modules are packages under `com.shopsphere.api`. A module uses another one
-only through its service, or by listening to its event:
+1. **Only the owner touches a schema.** Each service has its own PostgreSQL user, and that user cannot even see the tables of the others. Whoever needs foreign data asks the service or keeps a copy.
+2. **A service calls another one only if it needs the answer now.** Only `order-service` does that, during a checkout. Everything else is an event.
+3. **Each service can be built, started, tested, changed and scaled alone.** Its tests simulate its neighbours.
 
-```
-checkout ---> cart, customer, order, inventory, payment
-order ------> customer, inventory, payment
-payment ----> (listens to order events from RabbitMQ)
-cart -------> customer, product
-inventory --> product   (listens to ProductCreated)
-customer ---> user
-```
+## Calls and events
 
-`order` and `checkout` publish events through `messaging`. There are no cycles. Each module holds its controller, service, repository,
-entities and request/response records in one package. Entities of `product` and
-`cart` are visible to the modules above them; API responses are always records.
+Calls between services go to paths under `/internal`. The gateway has no route to them, and the token must have the scope `internal`.
 
-| Module | Tables | Ticket |
+| Event | From | Who listens, and what it does |
 |---|---|---|
-| `product` | `categories`, `products` | [P2-T01](../tickets/P2-T01-product-category.md) |
-| `customer` | `users` (from P1-T06), `addresses` | [P2-T02](../tickets/P2-T02-customer-management.md) |
-| `inventory` | `inventory` | [P2-T03](../tickets/P2-T03-inventory-management.md) |
-| `cart` | `cart_items` | [P2-T04](../tickets/P2-T04-shopping-cart.md) |
-| `order` | `orders`, `order_items` | [P2-T05](../tickets/P2-T05-order-management.md) |
-| `checkout` | none | [P2-T06](../tickets/P2-T06-checkout-workflow.md) |
-| `payment` | `payments` | [P2-T07](../tickets/P2-T07-payment-simulation.md) |
-| `messaging` | `outbox_messages` | [ADR-006](../adr/ADR-006-transactional-outbox.md) |
+| `product.changed` | catalog | inventory and cart renew their copies of name, price and status |
+| `availability.changed` | inventory | catalog shows "Out of stock" |
+| `order.placed` | order | cart removes the items, if the direct call has failed |
+| `order.cancelled` | order | inventory returns the stock, payment returns the money |
+| `checkout.failed` | order | the same two: they undo what they have done |
 
-The patterns behind this are explained in [Design patterns](design-patterns.md).
+An event carries a version. An old event that arrives late cannot overwrite newer data.
 
-## Engineering rules
+## The way of a checkout
 
-1. **Controllers remain thin.** They validate input and delegate; they do
-   not contain business logic.
-2. **Business logic must not live in controllers.** It belongs in
-   application services and the domain layer.
-3. **Repositories handle persistence concerns.** No business logic in
-   repository implementations.
-4. **DTOs should be used at API boundaries.** Requests and responses are
-   modeled explicitly, not passed through as internal types.
-5. **Database entities should not automatically become API contracts.**
-   Entities and DTOs are mapped explicitly; a schema change should not
-   silently change the public API.
-6. **Business domains should have clear boundaries.** Domains
-   (`product`, `order`, `inventory`, `customer`, `payment`) do not reach
-   into each other's internals; cross-domain interaction happens through
-   well-defined interfaces or events, not direct calls into another
-   domain's internal classes.
-7. **Avoid giant service classes.** Split by use case/responsibility
-   rather than accumulating unrelated methods on one service.
-8. **Avoid unnecessary abstractions.** Do not introduce interfaces,
-   factories, or layers that have only one implementation and no
-   foreseeable need for a second.
-9. **Configuration must not be hardcoded.** Environment-specific values
-   (URLs, credentials, feature flags, limits) live in externalized
-   configuration, not in source code.
-10. **Cross-cutting concerns should be handled consistently.** Logging,
-    validation, exception handling, and auditing are implemented once
-    (e.g., via shared filters/interceptors/aspects in `shopsphere-common`)
-    and reused, not reimplemented per domain.
-11. **Errors must use a consistent API error model.** All domains return
-    errors in the same shape (e.g., code, message, correlation ID) so API
-    consumers handle failures uniformly.
-12. **APIs must be versioned.** See
-    [ADR-004](../adr/ADR-004-api-versioning.md) and
-    [`development-standards.md`](development-standards.md) section 12.
-13. **External integrations should be isolated behind interfaces/
-    adapters** where appropriate, so the domain and application layers do
-    not depend directly on a specific external client/SDK.
+```mermaid
+sequenceDiagram
+  participant O as order-service
+  participant C as cart
+  participant X as identity, catalog
+  participant I as inventory
+  participant P as payment
+  O->>O: note that a checkout is running
+  O->>C: items
+  O->>X: address, prices
+  O->>I: reserve stock
+  O->>O: save the order as PENDING
+  O->>P: charge
+  alt everything worked
+    O->>C: remove the items
+    O->>O: order PAID, event order.placed
+  else something failed
+    O->>O: order PAYMENT_FAILED, event checkout.failed
+    O-->>I: give the stock back
+    O-->>P: give the money back
+  end
+```
 
-## Testing expectations
+If `order-service` stops in the middle, `CheckoutRecovery` ends the checkout after five minutes. If the customer has paid, it completes the order, otherwise it undoes everything.
 
-- **Unit tests** — cover domain logic and application services in
-  isolation, with dependencies mocked/stubbed. Framework: JUnit + Mockito.
-- **Integration tests** — verify a domain's behavior across its real
-  layers (controller → service → domain → repository → persistence),
-  including actual database interaction where relevant.
-- **Testcontainers** — used for integration tests that need a real
-  PostgreSQL/Redis/RabbitMQ instance, rather than in-memory substitutes
-  that can mask real integration issues.
-- **API/integration testing** — controller-level tests validate request
-  contracts, status codes, and error responses against the standards in
-  [`development-standards.md`](development-standards.md).
+## Inside a service
 
-No test code, build files, or Java sources are created as part of this
-ticket; these are standards for later implementation tickets.
+```
+backend/
+  pom.xml               versions and settings for all modules
+  Dockerfile            one file for all services: --build-arg SERVICE=cart-service
+  shopsphere-common/    the library
+  order-service/
+    src/main/java/com/shopsphere/order/
+      checkout/         the saga
+      order/            the order itself
+      client/           calls to other services
+    src/main/resources/db/migration/   its tables (Flyway)
+  ...
+```
+
+Packages follow the business, not the technology: a feature has its controller, service, entities and records together. Most classes are not `public`, so Java itself keeps the borders.
+
+- Controllers check the input and pass it on.
+- API answers are records, never entities. So a changed table does not change the API.
+- All errors have one shape (`ApiError`), in every service.
+- No interface for a class that has only one version. `PaymentGateway` has several, so it is one.
+
+## Settings
+
+`backend/config-service/src/main/resources/service-config` has one file for all services and one for each. Values that differ between environments, and all secrets, come from environment variables: `${DB_PASSWORD}`. The service itself replaces them, so **config-service never sees a secret**.
+
+A service does not start without its settings. Once it runs, it does not need `config-service` any more.
+
+## Tests
+
+| Kind | What | Where |
+|---|---|---|
+| One service | Its real API, with a real PostgreSQL, Redis and RabbitMQ from Testcontainers. Its neighbours are simulated | `src/test` of each module |
+| Rules of the endpoints | Each endpoint is locked as it should be, and is in the [API document](../api/shopsphere-api.md) | `EndpointRulesTest` |
+| All together | [System, failures, load](../tickets/P18-T12-system-tests.md) | `tests/` |
+
+```bash
+cd backend && ./mvnw -T3 verify
+```
+
+More: [Design patterns](design-patterns.md), [all endpoints](../api/shopsphere-api.md), [tickets of phase 18](../tickets/README.md)

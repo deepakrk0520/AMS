@@ -4,6 +4,7 @@ terraform {
   required_version = "~> 1.17"
   required_providers {
     aws    = { source = "hashicorp/aws", version = "~> 6.75" }
+    tls    = { source = "hashicorp/tls", version = "~> 4.1" }
     random = { source = "hashicorp/random", version = "~> 3.7" }
   }
   # The name of the bucket comes with "terraform init -backend-config=bucket=...", because it contains the account.

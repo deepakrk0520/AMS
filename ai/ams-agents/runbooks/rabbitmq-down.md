@@ -2,8 +2,8 @@
 
 ## Symptoms
 
-The alert `RabbitMqDown` fires. Customers can still buy and cancel. Refunds are **delayed**, because the events for them
-wait in the table `outbox_messages`. `EventsNotDelivered` follows after about five minutes.
+The alert `RabbitMqDown` fires. Customers can still buy and cancel. Everything that services tell each other is **delayed**:
+refunds, released stock and new prices. The events wait in the table `outbox_messages` of each service. `EventsNotDelivered` follows after about five minutes.
 
 ## Checks
 
@@ -13,7 +13,7 @@ wait in the table `outbox_messages`. `EventsNotDelivered` follows after about fi
 
 ## Solutions
 
-- Start it with `docker compose start rabbitmq`. Risk: LOW. The API sends the waiting events by itself, and no refund is lost.
+- Start it with `docker compose start rabbitmq`. Risk: LOW. The services send the waiting events by themselves, and no refund is lost.
 - Memory or disk alarm: make space. RabbitMQ then continues by itself.
 
-Never empty the table `outbox_messages`, and never delete the queue `shopsphere.payments`. They contain refunds that customers are waiting for.
+Never empty a table `outbox_messages`, and never delete a queue `shopsphere.*`. They contain refunds that customers are waiting for.

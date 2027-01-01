@@ -61,7 +61,7 @@
       "id": 1
     },
     {
-      "title": "API warnings and errors",
+      "title": "Warnings and errors",
       "type": "timeseries",
       "datasource": {
         "type": "loki",
@@ -80,8 +80,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (level) (count_over_time({service=\"api\", level=~\"WARN|ERROR\"}[1m]))",
-          "legendFormat": "{{level}}"
+          "expr": "sum by (service, level) (count_over_time({service=~\"gateway|.+-service\", level=~\"WARN|ERROR\"}[1m]))",
+          "legendFormat": "{{service}} {{level}}"
         }
       ],
       "fieldConfig": {
@@ -91,7 +91,7 @@
       "id": 2
     },
     {
-      "title": "API warnings and errors",
+      "title": "Warnings and errors",
       "type": "logs",
       "datasource": {
         "type": "loki",
@@ -111,7 +111,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service=\"api\", level=~\"WARN|ERROR\"} | json logger=\"log.logger\", message=\"message\", traceId=\"traceId\", requestId=\"requestId\" | line_format \"{{.level}} {{.logger}}: {{.message}}\"",
+          "expr": "{service=~\"gateway|.+-service\", level=~\"WARN|ERROR\"} | json logger=\"log.logger\", message=\"message\", traceId=\"traceId\", requestId=\"requestId\" | line_format \"{{.service}} {{.level}} {{.logger}}: {{.message}}\"",
           "legendFormat": ""
         }
       ],

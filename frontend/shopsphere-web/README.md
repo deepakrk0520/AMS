@@ -14,7 +14,7 @@ npm run preview
 npm test                    # tests, no backend needed
 ```
 
-The backend must be running (`backend/shopsphere-api`, port 8080).
+The backend must be running. The pages talk only to the gateway (`backend/gateway`, port 8080).
 
 ## Configuration
 

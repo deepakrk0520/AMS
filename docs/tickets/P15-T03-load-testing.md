@@ -1,5 +1,7 @@
 # P15-T03 - Load and Performance Testing
 
+> The numbers on this page are from before the split into services. The current ones: [P18-T12](P18-T12-system-tests.md).
+
 ```bash
 node tests/load/run.mjs 500      # requests per second. Takes about 2 minutes
 ```

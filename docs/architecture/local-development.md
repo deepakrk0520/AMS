@@ -1,14 +1,9 @@
 # Local Development Infrastructure
 
-**Status: infrastructure foundation (P1-T03, P1-T04).** This document
-explains how to run ShopSphere's local infrastructure dependencies
-(PostgreSQL, Redis, RabbitMQ) via Docker Compose, and how the
-`shopsphere-api` backend connects to and manages its PostgreSQL schema via
-Flyway. It covers
-infrastructure and the database migration foundation only.
+The databases and the message broker on your own computer: how to start them, and who creates what in them.
 
 > **To start the system, read [Running it](../running.md).** This page keeps the details of the
-> database and message broker setup from Phase 1.
+> database and message broker.
 
 ## Prerequisites
 
@@ -97,9 +92,7 @@ production environment.
 
 ## Container-to-container communication
 
-Future application containers (ShopSphere backend, AI AMS services) that
-join `shopsphere-network` must connect to these services using their
-**Docker service name**, not `localhost`:
+Containers in `shopsphere-network` use the **Docker service name**, not `localhost`:
 
 ```text
 postgres:5432
@@ -111,100 +104,42 @@ rabbitmq:5672
 connecting from outside Docker (e.g., a local IDE or CLI tool running
 directly on the developer's machine).
 
-## Scope of this infrastructure
+## Who creates what?
 
-This Compose setup provisions PostgreSQL, Redis, and RabbitMQ as bare
-infrastructure only. It does not create any RabbitMQ exchanges/queues/
-bindings: `shopsphere-api` does that itself (`MessagingConfig`), per
-[`docs/architecture/ai-ams-architecture.md`](ai-ams-architecture.md) and
-[ADR-002](../adr/ADR-002-event-driven-architecture.md). The PostgreSQL
-database schema itself is versioned and managed by `shopsphere-api` via
-Flyway, described below.
-
-## shopsphere-api database connection (P1-T04)
-
-`backend/shopsphere-api` connects to the PostgreSQL container using
-environment-driven configuration (`backend/shopsphere-api/src/main/resources/application.properties`):
-
-| Variable | Purpose | Local default |
-|---|---|---|
-| `DB_HOST` | Database host | `localhost` (host machine) / `postgres` (once containerized) |
-| `DB_PORT` | Database port | `5432` |
-| `DB_NAME` | Database name | `shopsphere` |
-| `DB_USERNAME` | Database user | `shopsphere` |
-| `DB_PASSWORD` | Database password | `change-me` |
-
-These are distinct from the `POSTGRES_*` variables above: `POSTGRES_*`
-configure the container itself (via `docker-compose.yml`), while `DB_*`
-configure the application's JDBC connection to that container. No
-credentials are hardcoded in Java code or configuration files.
-
-To run the API against the Dockerized PostgreSQL from the host machine:
-
-```bash
-cd backend/shopsphere-api
-DB_HOST=localhost DB_PORT=5432 DB_NAME=shopsphere DB_USERNAME=shopsphere DB_PASSWORD=change-me \
-  ./mvnw spring-boot:run
-```
-
-(Or export the same variables from your `.env`.)
-
-### Flyway migrations
-
-- **Location:** `backend/shopsphere-api/src/main/resources/db/migration/`
-- **Naming convention:** `V<version>__<description>.sql` (e.g.
-  `V1__initial_schema.sql`, `V2__add_products_table.sql`). Version numbers
-  are sequential and never reused.
-- **Execution:** Flyway runs automatically on application startup, before
-  the application context finishes initializing. Pending migrations are
-  applied in version order; already-applied migrations are skipped.
-- **Immutability:** once a migration has been applied (recorded in
-  `flyway_schema_history`), its file must never be modified. A schema
-  change is always introduced as a new migration (`V2__...`, `V3__...`),
-  never by editing an existing one — Flyway detects checksum mismatches on
-  modified, already-applied migrations and will fail startup.
-
-### Verifying migration status
-
-Check applied migrations directly in PostgreSQL:
-
-```bash
-docker exec shopsphere-postgres psql -U shopsphere -d shopsphere \
-  -c "SELECT version, description, success FROM flyway_schema_history;"
-```
-
-Or check the application startup logs for lines from
-`org.flywaydb.core...`, which report the current schema version and any
-migrations applied on that run.
-
-## shopsphere-api application (P1-T05)
-
-`backend/shopsphere-api` is a Spring Boot 3.5 / Java 21 application (Web,
-Actuator, Data JPA, PostgreSQL, Flyway). It requires the PostgreSQL
-container (`docker compose up -d`) and the `DB_*` variables above. Tests
-include a context-startup test that connects to that PostgreSQL.
-
-```bash
-cd backend/shopsphere-api
-./mvnw clean verify          # build + tests
-./mvnw spring-boot:run       # start the application
-```
-
-| Setting | Value |
+| What | Who |
 |---|---|
-| Port | `8080` (override with `SERVER_PORT`) |
-| API health | `GET http://localhost:8080/api/v1/health` -> `{"status":"UP"}` |
-| Actuator health | `GET http://localhost:8080/actuator/health` (only `health` is exposed) |
+| The six schemas, and a database user for each service | `database-setup`, a container that runs `infrastructure/docker/create-service-schemas.sh` and ends |
+| The tables in a schema | the service itself, with Flyway, each time it starts |
+| Exchange and queues in RabbitMQ | each service its own (`common/events`) |
+| The read-only user for the agents | `mcp-database-user` |
 
-Errors from the API use one JSON shape: `timestamp`, `status`, `error`,
-`message`, `path`. Hibernate runs in `validate` mode; Flyway owns the
-schema. No security, caching, messaging or business functionality is
-implemented yet.
+## The database of a service
 
-## Redis from shopsphere-api
+| Variable | Purpose | Default |
+|---|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | where | `localhost`, `5432`, `shopsphere` |
+| `DB_PASSWORD` | the password of this service | `change-me` |
 
-The backend uses this Redis as a cache (P1-T08). See [redis-caching.md](redis-caching.md).
+The user has the name of the service, and the schema is in its settings (`app.database.schema`).
 
-## Monitoring and the API container
+Look into the database as the admin:
 
-Prometheus and Grafana start with the normal `docker compose up -d`. The API container is opt-in (`--profile app`). See [observability.md](observability.md).
+```bash
+docker compose exec postgres psql -U shopsphere -d shopsphere -c "SELECT status, count(*) FROM orders.orders GROUP BY status"
+```
+
+### Migrations
+
+- **Where:** `backend/<service>/src/main/resources/db/migration/`. The tables for events are the same everywhere: `shopsphere-common/src/main/resources/db/common/`.
+- **Name:** `V<number>__<what>.sql`. Each service counts for itself.
+- **When:** at the start of the service, each file once. `flyway_schema_history` in its schema remembers it.
+- **Never change a file that has run.** Add a new one. Flyway notices changes and stops the start.
+- Hibernate only checks that classes and tables fit (`validate`).
+
+### Data from before
+
+Older versions kept all tables in the schema `public`. The services do not use it, and nothing deletes it.
+
+## Running a service without a container
+
+See [Running it](../running.md#change-a-service).

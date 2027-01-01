@@ -9,7 +9,7 @@
 | Service | `restart: unless-stopped`, and more: it replaces broken tasks and updates them |
 | Fargate | AWS provides the computer. We never see it |
 
-## One module, nine programs
+## One module, 17 programs
 
 `modules/service` contains everything that a program needs: its log group, its two roles, its description and its service. `services.tf` is only a table with the differences.
 
@@ -25,11 +25,13 @@ The worker is an exception: it contains the clock, and two clocks would start ea
 
 Services find each other with DNS, for example `ams-api.shopsphere.internal`. The alternative, *Service Connect*, adds a proxy to each container and offers more metrics, but Prometheus would no longer see each container.
 
+The services of the shop use Eureka, as on a laptop ([P18-T03](P18-T03-discovery-configuration.md)). DNS only leads them to `discovery-service`, `config-service` and the public keys.
+
 ## The load balancer
 
 | Address | Goes to | For |
 |---|---|---|
-| `shop.<domain>/api/*` | api | everybody |
+| `shop.<domain>/api/*` | gateway | everybody |
 | `shop.<domain>/*` | web | everybody |
 | `ams.<domain>/api/v1/monitoring/events` | ams-api | everybody with the key |
 | `ams.<domain>/*` | ams-api, ams-web | allowed addresses only |

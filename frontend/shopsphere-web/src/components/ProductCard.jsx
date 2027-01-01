@@ -10,6 +10,7 @@ export default function ProductCard({ product }) {
         <span className="muted">{product.category.name}</span>
         <strong>{product.name}</strong>
         <span>{formatMoney(product.price)}</span>
+        {!product.inStock && <span className="muted">Out of stock</span>}
       </Link>
     </li>
   )

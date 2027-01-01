@@ -2,8 +2,9 @@
 
 ## Symptoms
 
-The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. The API
-logs `Redis cache get failed`. The limit for failed logins does not work during this time.
+The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. `catalog-service`
+logs `Redis cache get failed`. During this time there is no limit for failed logins (`identity-service`) and for requests (`gateway`),
+and a token stays valid after the logout until it expires.
 
 ## Checks
 
@@ -18,4 +19,4 @@ logs `Redis cache get failed`. The limit for failed logins does not work during 
 - It was stopped on purpose: ask who did it and why, before you start it.
 - It was killed because of memory: starting it helps for a short time only. Set `maxmemory` and `maxmemory-policy allkeys-lru`.
 
-This is a warning and not an emergency. Do not restart the API because of it.
+This is a warning and not an emergency. Do not restart any service because of it.

@@ -1,0 +1,10 @@
+package com.shopsphere.cart;
+
+import com.shopsphere.common.test.EndpointRules;
+
+class EndpointRulesTest extends EndpointRules {
+
+    EndpointRulesTest() {
+        super();
+    }
+}

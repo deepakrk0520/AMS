@@ -16,7 +16,7 @@ class ServiceStatus(StrEnum):
 
 
 class Service(Base):
-    """A system that AMS watches, for example shopsphere-api."""
+    """A system that AMS watches, for example order-service."""
 
     __tablename__ = "services"
 

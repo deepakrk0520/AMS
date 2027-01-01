@@ -15,7 +15,7 @@ Start everything that belongs to ShopSphere with one command.
 Add these values to `.env` once. An existing `.env` from Phase 1 does not have them:
 
 ```bash
-JWT_SECRET=<openssl rand -base64 48>
+ORDER_SERVICE_SECRET=<openssl rand -hex 32>
 ACTUATOR_PASSWORD=<openssl rand -base64 24>
 ```
 

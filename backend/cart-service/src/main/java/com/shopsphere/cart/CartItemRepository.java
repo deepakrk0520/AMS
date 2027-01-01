@@ -1,0 +1,20 @@
+package com.shopsphere.cart;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CartItemRepository extends JpaRepository<CartItem, UUID> {
+
+    @EntityGraph(attributePaths = "product")
+    List<CartItem> findByCustomerIdOrderByProductName(UUID customerId);
+
+    Optional<CartItem> findByCustomerIdAndProductId(UUID customerId, UUID productId);
+
+    void deleteByCustomerIdAndProductId(UUID customerId, UUID productId);
+
+    void deleteByCustomerId(UUID customerId);
+}

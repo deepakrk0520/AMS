@@ -12,12 +12,24 @@ It builds and starts everything, prints the addresses and a login, lets a simula
 
 | Failure | What it shows |
 |---|---|
-| 1. The API freezes | Detection, diagnosis, approval, automated repair, check |
+| 1. The product catalogue freezes | Detection, diagnosis, approval, automated repair, check |
 | 2. The payment provider fails | A diagnosis for something that AMS cannot repair, and a dangerous proposal that is blocked |
 
 `q` ends the demo and removes its containers and data. `--auto` approves by itself, to check the demo before showing it.
 
 ## How long it takes
+
+Measured with the microservices on 2027-01-01, with `--auto`, in seconds after the failure:
+
+| Step | Catalogue freezes | Payment outage |
+|---|---|---|
+| Incident is open | 100 | 97 |
+| Diagnosis is ready | 170 | 159 |
+| Repair checked, incident is resolved | 342 | 307, after the outage was ended by hand |
+
+The end comes later than before, because an alert about a service now stays for two minutes. This keeps its consequences from opening incidents of their own ([P18-T11](P18-T11-operations.md)).
+
+Before the services:
 
 Measured on 2026-12-31 on a MacBook with 24 GB, in seconds after the failure. The first number is with `--auto`, the second with a click in the browser:
 

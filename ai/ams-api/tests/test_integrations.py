@@ -237,7 +237,7 @@ def test_the_receiver_can_check_the_signature(others, incident_id):
 
     message = json.loads(request.content)
     assert message["type"] == "incident.opened"
-    assert message["data"]["incident"]["service"] == "shopsphere-api"
+    assert message["data"]["incident"]["service"] == "order-service"
 
 
 def test_the_signature_equals_the_example_of_the_standard():

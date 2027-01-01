@@ -1,5 +1,7 @@
 # P15-T04 - Resilience and Failure Testing
 
+> Since the split into services, the test breaks each service on its own. The current results: [P18-T12](P18-T12-system-tests.md).
+
 ## Idea
 
 The test breaks one part after the other **while people are shopping**, and then checks two things: what did the customers notice, and is anything lost?

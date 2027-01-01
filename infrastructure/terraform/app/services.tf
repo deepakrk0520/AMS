@@ -8,7 +8,7 @@ resource "aws_ecs_cluster" "main" {
   }
 }
 
-# Gives every service a name inside the network, for example api.shopsphere.internal.
+# Gives every service a name inside the network, for example ams-api.shopsphere.internal.
 resource "aws_service_discovery_private_dns_namespace" "main" {
   name = "${local.name}.internal"
   vpc  = aws_vpc.main.id
@@ -25,24 +25,42 @@ locals {
     AMS_REMEDIATION_ENABLED = "false"
   }
 
+  # The microservices of the shop (ADR-016). They find each other with discovery-service, as on a laptop.
+  shop_services = {
+    config-service    = {}
+    discovery-service = {}
+    gateway           = { CORS_ALLOWED_ORIGINS = "https://${local.shop_host}" }
+    identity-service  = {}
+    catalog-service   = {}
+    inventory-service = {}
+    cart-service      = {}
+    order-service     = {}
+    payment-service   = {}
+  }
+  shop = { for name, environment in local.shop_services : name => {
+    image   = name, port = 8080, size = [contains(["config-service", "discovery-service"], name) ? 256 : 512, 1024]
+    health  = ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+    secrets = lookup(local.secret_refs, name, {})
+    # Two registries would have to copy each other. If this one is away, every service still knows the last addresses.
+    single = name == "discovery-service"
+    environment = merge({
+      CONFIG_URL                        = "http://config-service.${local.internal}:8080"
+      DISCOVERY_URL                     = "http://discovery-service.${local.internal}:8080/eureka/"
+      IDENTITY_URL                      = "http://identity-service.${local.internal}:8080"
+      DB_HOST                           = aws_db_instance.main.address
+      SPRING_DATA_REDIS_HOST            = aws_elasticache_replication_group.main.primary_endpoint_address
+      SPRING_DATA_REDIS_SSL_ENABLED     = "true"
+      RABBITMQ_HOST                     = trimsuffix(trimprefix(aws_mq_broker.main.instances[0].endpoints[0], "amqps://"), ":5671")
+      RABBITMQ_AMQP_PORT                = "5671"
+      SPRING_RABBITMQ_SSL_ENABLED       = "true"
+      LOGGING_STRUCTURED_FORMAT_CONSOLE = "ecs"
+      LOGGING_FILE_NAME                 = ""
+      TRACING_SAMPLING                  = "0" # there is no Tempo here
+    }, environment)
+  } }
+
   # size: CPU (1024 is one core) and memory in MB
-  services = {
-    api = {
-      image   = "shopsphere-api", port = 8080, size = [512, 1024]
-      health  = ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
-      secrets = local.secret_refs.api
-      environment = {
-        DB_HOST                           = aws_db_instance.main.address
-        SPRING_DATA_REDIS_HOST            = aws_elasticache_replication_group.main.primary_endpoint_address
-        SPRING_DATA_REDIS_SSL_ENABLED     = "true"
-        RABBITMQ_HOST                     = trimsuffix(trimprefix(aws_mq_broker.main.instances[0].endpoints[0], "amqps://"), ":5671")
-        RABBITMQ_AMQP_PORT                = "5671"
-        SPRING_RABBITMQ_SSL_ENABLED       = "true"
-        CORS_ALLOWED_ORIGINS              = "https://${local.shop_host}"
-        LOGGING_STRUCTURED_FORMAT_CONSOLE = "ecs"
-        TRACING_SAMPLING                  = "0" # there is no Tempo here
-      }
-    }
+  services = merge(local.shop, {
     web = {
       image  = "shopsphere-web", port = 80, size = [256, 512]
       health = ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
@@ -93,7 +111,7 @@ locals {
         {
           Effect   = "Allow"
           Action   = ["logs:StartQuery"]
-          Resource = [for name in ["api", "web"] : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/${local.name}/${name}:*"]
+          Resource = [for name in concat(keys(local.shop_services), ["web"]) : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/${local.name}/${name}:*"]
         },
         # AWS cannot limit these two to a log group.
         { Effect = "Allow", Action = ["logs:DescribeLogGroups", "logs:GetQueryResults"], Resource = ["*"] },
@@ -109,7 +127,7 @@ locals {
       }
       single = true
     }
-  }
+  })
 }
 
 module "service" {
@@ -151,9 +169,14 @@ module "database_setup" {
   project = local.name
   region  = var.region
   image   = "public.ecr.aws/docker/library/postgres:16-alpine"
-  command = ["sh", "-c", file("${path.module}/files/database-setup.sh")]
-  cpu     = 256
-  memory  = 512
+  # The second script is the one that Docker Compose uses too: a schema and a user for each service of the shop.
+  command = ["sh", "-c", join("\n", [
+    file("${path.module}/files/database-setup.sh"),
+    "export PGDATABASE=shopsphere",
+    file("${path.module}/../../docker/create-service-schemas.sh"),
+  ])]
+  cpu    = 256
+  memory = 512
   environment = {
     PGHOST     = aws_db_instance.main.address
     PGDATABASE = "postgres"

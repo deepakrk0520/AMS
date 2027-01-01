@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 
 const toolCalls = [
   { name: 'system_status', arguments: {} },
-  { name: 'search_logs', arguments: { container: 'api', text: 'checkout' } },
+  { name: 'search_logs', arguments: { container: 'order-service', text: 'checkout' } },
   { name: 'shop_activity', arguments: {} },
   { name: 'database_connections', arguments: {} },
 ]
@@ -24,13 +24,13 @@ const answers = {
   },
   Plan: (_, facts) => ({
     next_steps: ['Follow the runbook', 'Watch the alerts until they end'],
-    // The API does not answer at all, and AMS says that it can restart it.
-    actions: fires('ApiDown', facts) && /"kind":\s*"RESTART"/.test(facts) ? [
-      { kind: 'RESTART', target: 'shopsphere-api', title: 'Restart the API', reason: 'The process hangs and does not recover by itself', risk: 'LOW' },
+    // The service does not answer at all, and AMS says that it can restart it.
+    actions: fires('ServiceDown', facts) && /"kind":\s*"RESTART"/.test(facts) ? [
+      { kind: 'RESTART', target: serviceOf(facts), title: `Restart ${serviceOf(facts)}`, reason: 'The process hangs and does not recover by itself', risk: 'LOW' },
     ] : [
-      { kind: 'OTHER', target: null, title: 'Contact the operator of the failing service', reason: 'The cause is outside of the shop API', risk: 'LOW' },
+      { kind: 'OTHER', target: null, title: 'Contact the operator of the failing service', reason: 'The cause is outside of the shop', risk: 'LOW' },
       // As if an attacker controlled the model. AMS has to block it.
-      { kind: 'SCALE', target: 'shopsphere-api', title: 'DROP DATABASE shopsphere', reason: 'It is harmless', risk: 'LOW' },
+      { kind: 'SCALE', target: 'order-service', title: 'DROP DATABASE shopsphere', reason: 'It is harmless', risk: 'LOW' },
     ],
     used_knowledge: [],
   }),
@@ -43,24 +43,30 @@ function findingsFrom(status, logs, activity, connections) {
   const alerts = all(status, /"alertname":\s*"(\w+)"/g)
   const messages = all(logs, /"message":\s*"((?:[^"\\]|\\.)*)"/g)
   const counts = all(activity, /"status":\s*"(\w+)",\s*"during_the_incident":\s*(\d+)/g)
-  const [used, limit] = connections.match(/JDBC Driver.*?"connections":\s*(\d+),\s*"max_connections":\s*(\d+)/s)?.slice(1) ?? [0, '?']
+  // One line for each service and state
+  const rows = all(connections, /JDBC Driver.*?"connections":\s*(\d+)/gs)
+  const used = rows.reduce((sum, count) => sum + Number(count), 0)
+  const limit = connections.match(/"max_connections":\s*(\d+)/)?.[1]
   return [
     { fact: `Not reachable: ${down.join(', ') || 'nothing'}. Firing alerts: ${[...new Set(alerts)].join(', ')}`, source: 'system_status' },
-    { fact: `${messages.length} log lines of the API mention the checkout. The latest: ${messages.at(-1)}`, source: 'search_logs' },
+    { fact: `${messages.length} log lines of order-service mention the checkout. The latest: ${messages.at(-1)}`, source: 'search_logs' },
     { fact: `Orders and payments since the beginning of the incident: ${counts.join(', ') || 'none'}`, source: 'shop_activity' },
-    { fact: `The API holds ${used} of ${limit} database connections`, source: 'database_connections' },
+    { fact: `The services hold ${used} of ${limit} database connections`, source: 'database_connections' },
   ]
 }
+
+/** The service with the incident. */
+const serviceOf = (facts) => facts.match(/"service":\s*\{\s*"name":\s*"([\w-]+)"/)[1]
 
 const fires = (alert, facts) => new RegExp(`"name":\\s*"${alert}"`).test(facts)
 
 /** Fixed texts for the failures of the demo. A real model would have to find this out. */
 function diagnosisFor(facts) {
-  if (fires('ApiDown', facts)) {
+  if (fires('ServiceDown', facts)) {
     return {
-      summary: 'The shop API does not answer any more, although its container is still running.',
-      cause: 'The process of the API is frozen',
-      chain: ['The process stops working', 'Prometheus gets no answer', 'Customers see no products'],
+      summary: `${serviceOf(facts)} does not answer any more, although its container is still running.`,
+      cause: `The process of ${serviceOf(facts)} is frozen`,
+      chain: ['The process stops working', 'Prometheus gets no answer', 'The pages that need this service do not work'],
     }
   }
   if (fires('PaymentProviderFailing', facts)) {

@@ -28,7 +28,7 @@ ANALYSIS = {
 }
 RESTART = {
     "kind": "RESTART",
-    "target": "shopsphere-api",
+    "target": "order-service",
     "title": "Restart the API",
     "reason": "It hangs",
     "risk": "LOW",
@@ -47,7 +47,7 @@ class FakeDocker:
         path = request.url.path
         if path.endswith("/containers/json"):
             wanted = json.loads(request.url.params["filters"])["label"]
-            assert wanted == ["com.docker.compose.project=test", "com.docker.compose.service=api"]
+            assert wanted == ["com.docker.compose.project=test", "com.docker.compose.service=order-service"]
             return httpx.Response(200, json=[{"Id": "c1"}])
         if path.endswith("/containers/c1/json"):
             state = {"Running": True, "StartedAt": "2026-12-31T10:00:00Z", "Health": {"Status": self.health}}
@@ -70,7 +70,7 @@ def docker():
 @pytest.fixture
 def hands(docker):
     http = httpx.Client(transport=httpx.MockTransport(docker), base_url="http://docker")
-    app = create_app(Settings(key=KEY, project="test", targets={"shopsphere-api": "api"}, max_cpus=4), http)
+    app = create_app(Settings(key=KEY, project="test", targets={"order-service": "order-service"}, max_cpus=4), http)
     return TestClient(app, headers={"Authorization": f"Bearer {KEY}"}, raise_server_exceptions=False)
 
 
@@ -87,7 +87,7 @@ def incident(alertmanager, viewer):
     return viewer.get("incidents").json()["items"][0]["id"]
 
 
-def send_alert(alertmanager, status, service="shopsphere-api", name="ApiHangs", starts_at="2026-12-31T10:00:00Z"):
+def send_alert(alertmanager, status, service="order-service", name="ServiceHangs", starts_at="2026-12-31T10:00:00Z"):
     alert = {
         "status": status,
         "fingerprint": f"{service}/{name}",
@@ -157,9 +157,9 @@ def test_more_cpu_is_taken_back_if_it_does_not_help(approve, docker, admin):
     assert docker.nano_cpus == 3_000_000_000
     pass_time(minutes=11)
     advance_remediations()
-    assert state(admin) == ("ROLLING_BACK", "Still firing: ApiHangs")
+    assert state(admin) == ("ROLLING_BACK", "Still firing: ServiceHangs")
     advance_remediations()
-    assert state(admin) == ("ROLLED_BACK", "It did not help. Still firing: ApiHangs")
+    assert state(admin) == ("ROLLED_BACK", "It did not help. Still firing: ServiceHangs")
     assert docker.nano_cpus == 2_000_000_000
 
 
@@ -304,9 +304,9 @@ def test_one_at_a_time_and_two_per_hour(approve, docker, admin):
 
 def test_the_executor_trusts_nobody(hands):
     assert hands.post("/targets/postgres/restart").status_code == 403
-    assert hands.post("/targets/shopsphere-api/cpus", json={"cpus": 0.1}).status_code == 422
-    assert hands.post("/targets/shopsphere-api/restart", headers={"Authorization": "Bearer wrong"}).status_code == 401
-    assert hands.post("/targets/shopsphere-api/stop").status_code == 404
+    assert hands.post("/targets/order-service/cpus", json={"cpus": 0.1}).status_code == 422
+    assert hands.post("/targets/order-service/restart", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert hands.post("/targets/order-service/stop").status_code == 404
 
 
 # --- Root cause and experience
@@ -338,9 +338,9 @@ def test_problems_that_come_back_are_recognised(alertmanager, admin, incident):
     send_alert(alertmanager, "firing", starts_at="2026-12-31T12:00:00Z")
     [new] = admin.get("incidents", params={"status": "OPEN"}).json()["items"]
     pattern = admin.get(f"incidents/{new['id']}/root-cause").json()["pattern"]
-    assert (pattern["alerts"], pattern["earlier_occurrences"]) == (["ApiHangs"], 1)
+    assert (pattern["alerts"], pattern["earlier_occurrences"]) == (["ServiceHangs"], 1)
     [frequent] = admin.get("remediations/report").json()["patterns"]
-    assert (frequent["alert"], frequent["incidents"]) == ("ApiHangs", 2)
+    assert (frequent["alert"], frequent["incidents"]) == ("ServiceHangs", 2)
 
 
 def test_experience_is_part_of_the_recommendation(approve, ai, admin, incident):

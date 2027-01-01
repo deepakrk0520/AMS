@@ -2,19 +2,20 @@
 
 ## Symptoms
 
-The alert `EventsNotDelivered` fires: `shopsphere_outbox_waiting` has been above 0 for five minutes. Cancelled orders stay in the payment
-status `REFUND_PENDING`.
+The alert `EventsNotDelivered` fires: `shopsphere_outbox_waiting` has been above 0 for five minutes. The services
+no longer hear from each other: refunds of cancelled orders are late, stock is not given back, and new prices do not reach the cart.
 
 ## Checks
 
 1. Is RabbitMQ down? If `RabbitMqDown` fires as well, solve that first.
-2. Can the API reach RabbitMQ? Search the logs of `api` for `RabbitMQ is not reachable`.
-3. Is it one event or all of them? `SELECT id, type, created_at FROM outbox_messages WHERE published_at IS NULL ORDER BY created_at LIMIT 10;`
+2. Can the service reach RabbitMQ? Search the logs of the service in the alert for `RabbitMQ is not reachable`.
+3. Is it one event or all of them? `SELECT id, type, created_at FROM <schema>.outbox_messages WHERE published_at IS NULL ORDER BY created_at LIMIT 10;`
 
 ## Solutions
 
 - RabbitMQ was down: start it. The events are sent within seconds.
-- Wrong user or password after a change: correct `RABBITMQ_*` and restart the API. Risk: MEDIUM.
+- Wrong user or password after a change: correct `RABBITMQ_*` and restart the service. Risk: MEDIUM.
 
-Refunds that wait in the queue `shopsphere.payments.failed` need a person: they failed for a reason that does not go away by itself. Read the
-error, solve it, and move the message back to `shopsphere.payments`.
+`EventsFailed` is a different alert: an event has arrived but could not be handled, and waits in the queue `shopsphere.<service>.failed`. That
+needs a person, because the reason does not go away by itself. Read the error in the logs of the service, solve it, and move the message back
+to `shopsphere.<service>`.

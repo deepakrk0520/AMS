@@ -36,6 +36,6 @@ A list of endpoints in a test becomes old: somebody adds an endpoint and forgets
 ## Verify
 
 ```bash
-cd backend/shopsphere-api && ./mvnw test -Dtest=ApiSecurityTest
+cd backend && ./mvnw test -Dtest=EndpointRulesTest -Dsurefire.failIfNoSpecifiedTests=false
 cd ai/ams-api && uv run pytest tests/test_api_security.py
 ```

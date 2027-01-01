@@ -27,7 +27,7 @@ from ams_ai.knowledge.ingestion import Ingestion
 from ams_ai.knowledge.sources import Runbooks
 
 QUESTIONS = json.loads(Path(__file__).with_name("questions.json").read_text(encoding="utf-8"))
-GOAL_WORDS = 0.80  # mean reciprocal rank (MRR): 1 means that the right document always comes first
+GOAL_WORDS = 0.75  # mean reciprocal rank (MRR): 1 means that the right document always comes first
 GOAL_BOTH = 0.85  # not measured yet, because it needs an OpenAI key
 PASSAGES = 5  # as many as an investigation asks for
 

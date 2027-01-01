@@ -9,13 +9,13 @@ export const operator = { ...viewer, id: 'u2', name: 'Omar', email: 'omar@exampl
 export const admin = { ...viewer, id: 'u3', name: 'Root', email: 'root@example.com', role: 'ADMIN' }
 
 export const shopApi = {
-  id: 's1', name: 'shopsphere-api', description: 'The shop', owner: 'Shop team',
+  id: 's1', name: 'order-service', description: 'The shop', owner: 'Shop team',
   depends_on: ['postgres'], health_url: 'http://api:8080/actuator/health', status: 'DOWN', last_checked_at: '2026-12-31T10:00:00Z',
 }
 
 export const incident = {
   id: 'i1', title: 'Payments fail', description: '', severity: 'CRITICAL', status: 'OPEN',
-  service: { id: 's1', name: 'shopsphere-api' }, assignee: null,
+  service: { id: 's1', name: 'order-service' }, assignee: null,
   created_at: '2026-12-31T10:00:00Z', resolved_at: null, analyses: [], ticket: null,
   alerts: [{
     id: 'al1', name: 'PaymentProviderFailing', summary: 'Payments are failing', severity: 'CRITICAL', status: 'FIRING',

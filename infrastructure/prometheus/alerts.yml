@@ -3,17 +3,19 @@
 groups:
   - name: availability
     rules:
-      - alert: ApiDown
-        expr: up{job="shopsphere-api"} == 0
+      - alert: ServiceDown
+        expr: up{job="shop"} == 0
         for: 1m
+        # Other services still count errors for two minutes. They must not look like a new problem.
+        keep_firing_for: 2m
         labels:
           severity: critical
-          service: shopsphere-api
         annotations:
-          summary: The API does not answer.
+          summary: "{{ $labels.service }} does not answer."
       - alert: DatabaseDown
         expr: pg_up == 0
         for: 1m
+        keep_firing_for: 2m
         labels:
           severity: critical
           service: postgres
@@ -36,52 +38,59 @@ groups:
         annotations:
           summary: RabbitMQ does not answer.
 
+  # These alerts get the label "service" from the metrics, so they name the service with the problem. The gateway is
+  # left out of the first two, because it only passes on what the others answer.
   - name: performance
     rules:
       - alert: HighErrorRate
         expr: >-
-          sum(rate(http_server_requests_seconds_count{status=~"5.."}[2m]))
-          / sum(rate(http_server_requests_seconds_count[2m])) > 0.05
-        for: 1m
+          sum by (service) (rate(http_server_requests_seconds_count{job="shop", service!="gateway", status=~"5.."}[2m]))
+          / sum by (service) (rate(http_server_requests_seconds_count{job="shop"}[2m])) > 0.05
+        # Longer than the alerts about causes, so that these come first and can hold this one back (alertmanager.yml).
+        for: 2m
         labels:
           severity: critical
-          service: shopsphere-api
         annotations:
-          summary: More than 5% of all requests fail.
+          summary: "More than 5% of all requests to {{ $labels.service }} fail."
       - alert: SlowResponses
         expr: >-
-          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[2m]))) > 1
-        for: 1m
+          histogram_quantile(0.95, sum by (service, le)
+          (rate(http_server_requests_seconds_bucket{job="shop", service!="gateway"}[2m]))) > 1
+        for: 2m
         labels:
           severity: warning
-          service: shopsphere-api
         annotations:
-          summary: 5% of all requests take longer than one second.
+          summary: "5% of all requests to {{ $labels.service }} take longer than one second."
       - alert: DatabasePoolExhausted
-        expr: hikaricp_connections_pending > 0
+        expr: sum by (service) (hikaricp_connections_pending) > 0
         for: 1m
         labels:
           severity: warning
-          service: shopsphere-api
         annotations:
-          summary: Requests are waiting for a database connection.
+          summary: "Requests to {{ $labels.service }} are waiting for a database connection."
       - alert: PaymentProviderFailing
         expr: >-
-          sum(rate(shopsphere_payment_charge_seconds_count{error!~"none|PaymentDeclinedException"}[2m])) > 0
+          sum by (service) (rate(shopsphere_payment_charge_seconds_count{error!~"none|PaymentDeclinedException"}[2m])) > 0
         for: 1m
         labels:
           severity: critical
-          service: shopsphere-api
         annotations:
           summary: Payments fail for technical reasons.
       - alert: EventsNotDelivered
-        expr: shopsphere_outbox_waiting > 0
+        expr: sum by (service) (shopsphere_outbox_waiting) > 0
         for: 5m
         labels:
           severity: warning
-          service: shopsphere-api
         annotations:
-          summary: Events such as refunds are waiting and do not reach RabbitMQ.
+          summary: "Events of {{ $labels.service }} are waiting and do not reach RabbitMQ."
+      - alert: EventsFailed
+        expr: sum by (queue) (rabbitmq_detailed_queue_messages_ready{queue=~"shopsphere.+failed"}) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: rabbitmq
+        annotations:
+          summary: "An event could not be handled. Somebody has to look at the queue {{ $labels.queue }}."
   - name: ai
     rules:
       - alert: AiBudgetAlmostSpent

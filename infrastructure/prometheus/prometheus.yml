@@ -13,19 +13,31 @@ alerting:
         - targets: ["alertmanager:9093"]
 
 scrape_configs:
-  - job_name: shopsphere-api
+  # The microservices of the shop. Runs only with "--profile app".
+  - job_name: shop
     metrics_path: /actuator/prometheus
-    # Credentials: user from ACTUATOR_USERNAME (fixed to "prometheus" here), password
-    # written to /tmp/actuator-password at container start from ACTUATOR_PASSWORD.
+    # The password is written to this file at container start, from ACTUATOR_PASSWORD.
     basic_auth:
       username: prometheus
       password_file: /tmp/actuator-password
+    # A fixed list and not the list of discovery-service: a service that has stopped disappears there, and then
+    # nobody would be told that it is missing.
     static_configs:
-      # "api" is the Compose service name; reachable only when the app runs
-      # in Compose (docker compose --profile app up -d).
-      - targets: ["api:8080"]
-        labels:
-          application: shopsphere-api
+      - targets:
+          - gateway:8080
+          - identity-service:8080
+          - catalog-service:8080
+          - inventory-service:8080
+          - cart-service:8080
+          - order-service:8080
+          - payment-service:8080
+          - config-service:8080
+          - discovery-service:8080
+    relabel_configs:
+      # The label "service", for example "cart-service". Alerts, logs and AMS use the same names.
+      - source_labels: [__address__]
+        regex: (.+):8080
+        target_label: service
 
   - job_name: postgres
     static_configs:
@@ -37,6 +49,14 @@ scrape_configs:
 
   # RabbitMQ has a built-in metrics plugin.
   - job_name: rabbitmq
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+
+  # How many messages are in each queue, for the alert about failed events.
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics]
     static_configs:
       - targets: ["rabbitmq:15692"]
 

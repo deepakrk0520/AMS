@@ -24,10 +24,12 @@ ServiceNow, the chat and OpenAI are optional. Instead of OpenAI, a free model on
 ```mermaid
 flowchart TB
   subgraph Shop
-    web[web<br/>React, nginx] --> api[api<br/>Spring Boot]
-    api --> pg[(postgres)]
-    api --> redis[(redis)]
+    web[web<br/>React, nginx] --> gw[gateway<br/>Spring Cloud]
+    gw --> api[six services<br/>Spring Boot]
+    api --> pg[(postgres<br/>six schemas)]
+    gw & api --> redis[(redis)]
     api <--> mq[[rabbitmq]]
+    gw & api -.-> plat[config-service<br/>discovery-service]
   end
   subgraph Telemetry
     prom[prometheus] --> am[alertmanager]
@@ -58,7 +60,8 @@ flowchart TB
 | Program | Job | Technology |
 |---|---|---|
 | `web`, `ams-web` | Pages, and passing API calls on | React, Vite, nginx |
-| `api` | Everything about selling | Java 21, Spring Boot 3.5 |
+| `gateway` and six services | Everything about selling: [Backend architecture](backend-architecture.md) | Java 21, Spring Boot 3.5, Spring Cloud |
+| `config-service`, `discovery-service` | Settings and addresses of the services | Spring Cloud Config, Eureka |
 | `ams-api` | Incidents, approvals, audit log | Python, FastAPI, SQLAlchemy |
 | `ams-worker` | Health checks, tickets, messages, repairs | Celery |
 | `ams-executor` | The only program that may change a container | FastAPI, very small |
@@ -69,7 +72,7 @@ flowchart TB
 
 ```mermaid
 sequenceDiagram
-  participant S as Shop API
+  participant S as Service of the shop
   participant P as Prometheus
   participant A as AMS
   participant G as Agents
@@ -93,8 +96,9 @@ sequenceDiagram
 
 | From, to | How | Why this way |
 |---|---|---|
-| Browser, API | REST | Somebody waits for the answer |
-| Inside the shop, for work that can wait (refunds) | RabbitMQ, with an outbox | The refund survives an outage of either side |
+| Browser, gateway, services | REST | Somebody waits for the answer |
+| Inside a checkout | REST, led by `order-service` | The customer waits for the result |
+| Between the services, for everything else | Events over RabbitMQ, with an outbox | Nothing is lost if either side is away |
 | Shop, AMS | Only telemetry: metrics, logs, traces | The shop needs no code for AMS. Any other application could be watched the same way |
 | Agents, tools | MCP | One place with rights, limits and a log |
 | AMS, agents | The agents ask AMS | AMS works without them, and does not need to know them |
@@ -105,7 +109,7 @@ sequenceDiagram
 
 | Database | Owner | Who else reads it |
 |---|---|---|
-| `postgres` | `api` | `ams-mcp`, with its own user, only through views without personal data |
+| `postgres` | Six services, each with its own schema and user. None can read the data of another | `ams-mcp`, with its own user, only through views without personal data |
 | `ams-postgres` | `ams-api`, `ams-worker` | nobody. The agents use the API |
 | `ams-ai-postgres` | `ams-ai` | nobody |
 
@@ -115,7 +119,8 @@ Nobody writes into the database of somebody else.
 
 | Zone | Trusted? | Consequence |
 |---|---|---|
-| Browser | no | The API checks everything again |
+| Browser | no | The services check everything again |
+| Services of the shop | a little | Each one checks each token itself, and has only its own secrets ([ADR-017](../adr/ADR-017-tokens-between-services.md)) |
 | Text in logs, alerts and comments | no | May contain orders to the model |
 | Language model | no | Can only read and propose |
 | AI backend | a little | AMS applies its own rules to each proposal |
@@ -128,11 +133,11 @@ More: [Guardrails](../tickets/P12-T01-guardrails-architecture.md), [ADR-013](../
 
 | Goal | How | Proof |
 |---|---|---|
-| No lost orders or payments | Saga, idempotency key, outbox | [Resilience tests](../tickets/P15-T04-resilience-testing.md) |
-| Fast | Indexes, cache | [Load tests](../tickets/P15-T03-load-testing.md) |
+| No lost orders or payments | Saga, idempotency key, outbox | [Resilience tests](../tickets/P18-T12-system-tests.md) |
+| Fast | Indexes, cache | [Load tests](../tickets/P18-T12-system-tests.md) |
 | Failures are noticed | Alerts, runbooks, agents | [Integration tests](../tickets/P16-T01-integration-testing.md) |
 | The AI does no harm | Five layers of guardrails, approval, audit log | [Security evaluation](../tickets/P12-T10-security-evaluation.md) |
-| Can be changed | Clear modules, ports and adapters, tests | [Design patterns](design-patterns.md) |
+| Can be changed | Services with clear borders, ports and adapters, tests | [Design patterns](design-patterns.md) |
 
 ## The decisions
 
@@ -152,6 +157,10 @@ More: [Guardrails](../tickets/P12-T01-guardrails-architecture.md), [ADR-013](../
 | [012](../adr/ADR-012-guardrails.md) | Rules in code, not in the prompt |
 | [013](../adr/ADR-013-remediation.md) | Repairs through a separate executor |
 | [014](../adr/ADR-014-aws.md) | ECS Fargate on AWS |
+| [015](../adr/ADR-015-evaluation.md) | How the agents are evaluated |
+| [016](../adr/ADR-016-microservices.md) | The shop consists of microservices |
+| [017](../adr/ADR-017-tokens-between-services.md) | Signed tokens, checked by each service |
+| [018](../adr/ADR-018-read-model.md) | A read model only for the catalogue |
 
 ## Where it runs
 

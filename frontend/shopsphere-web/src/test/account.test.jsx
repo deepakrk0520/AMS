@@ -1,8 +1,8 @@
-import { screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { openAppAs } from './renderApp.jsx'
-import { customer, pageOf, paidOrder, server, url } from './server.js'
+import { customer, detailsOf, pageOf, paidOrder, server, url } from './server.js'
 
 test('the order list links to the details', async () => {
   server.use(http.get(url('/orders'), () => HttpResponse.json(pageOf(paidOrder))))
@@ -16,24 +16,37 @@ test('the order list links to the details', async () => {
 })
 
 test('a paid order can be cancelled', async () => {
+  const cancelled = { ...paidOrder, status: 'CANCELLED' }
   server.use(
     http.post(url('/orders/o1/cancel'), () => {
       server.use(
-        http.get(url('/orders/o1/payment'), () => HttpResponse.json({ status: 'REFUNDED', reference: 'sim_1' })),
+        http.get(url('/orders/o1/details'), () => HttpResponse.json(detailsOf(cancelled))),
       )
-      return HttpResponse.json({ ...paidOrder, status: 'CANCELLED' })
+      return HttpResponse.json(cancelled)
     }),
   )
   const user = openAppAs(customer, '/orders/o1')
 
   await user.click(await screen.findByRole('button', { name: 'Cancel order' }))
 
-  expect(await screen.findByText('REFUNDED (sim_1)')).toBeVisible()
+  expect(await screen.findByText('The money is on its way back to you')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()
 })
 
+test('a returned payment is shown, and a missing one does not break the page', async () => {
+  const details = detailsOf({ ...paidOrder, status: 'CANCELLED' }, { status: 'REFUNDED', reference: 'sim_1' })
+  server.use(http.get(url('/orders/o1/details'), () => HttpResponse.json(details)))
+  openAppAs(customer, '/orders/o1')
+  expect(await screen.findByText('REFUNDED (sim_1)')).toBeVisible()
+
+  cleanup()
+  server.use(http.get(url('/orders/o1/details'), () => HttpResponse.json(detailsOf(paidOrder, null))))
+  openAppAs(customer, '/orders/o1')
+  expect(await screen.findByText('Not available at the moment')).toBeVisible()
+})
+
 test('a shipped order cannot be cancelled', async () => {
-  server.use(http.get(url('/orders/o1'), () => HttpResponse.json({ ...paidOrder, status: 'SHIPPED' })))
+  server.use(http.get(url('/orders/o1/details'), () => HttpResponse.json(detailsOf({ ...paidOrder, status: 'SHIPPED' }))))
   openAppAs(customer, '/orders/o1')
 
   expect(await screen.findByRole('list', { name: 'Order progress' })).toBeVisible()

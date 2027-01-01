@@ -1,6 +1,6 @@
 #!/bin/sh
 # Creates the database user of the MCP server, or changes its password (P10-T05). Can run as often as you like.
-# The user can read the views of migration V11 and the statistics of PostgreSQL, and nothing else.
+# The user can read the views diagnostic_* of each service and the statistics of PostgreSQL, and nothing else.
 psql -v ON_ERROR_STOP=1 -v password="$MCP_DB_PASSWORD" <<'SQL'
 SELECT 'CREATE ROLE shop_diagnostics NOLOGIN'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'shop_diagnostics') \gexec
