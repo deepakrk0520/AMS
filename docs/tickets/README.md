@@ -290,18 +290,18 @@ Phase 17 implemented. This was the last phase of the roadmap.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P18-T01 | Service Boundaries | `COMMIT` | [P18-T01](P18-T01-service-boundaries.md) |
-| P18-T02 | Shared Library (Service Chassis) | `COMMIT` | [P18-T02](P18-T02-service-chassis.md) |
-| P18-T03 | Service Discovery and Central Configuration | `COMMIT` | [P18-T03](P18-T03-discovery-configuration.md) |
-| P18-T04 | identity-service and Tokens | `COMMIT` | [P18-T04](P18-T04-identity-service.md) |
-| P18-T05 | catalog-service with a Read Model | `COMMIT` | [P18-T05](P18-T05-catalog-service.md) |
-| P18-T06 | inventory-service with Reservations | `COMMIT` | [P18-T06](P18-T06-inventory-service.md) |
-| P18-T07 | cart-service | `COMMIT` | [P18-T07](P18-T07-cart-service.md) |
-| P18-T08 | payment-service | `COMMIT` | [P18-T08](P18-T08-payment-service.md) |
-| P18-T09 | order-service and the Checkout Saga | `COMMIT` | [P18-T09](P18-T09-order-service.md) |
-| P18-T10 | Gateway | `COMMIT` | [P18-T10](P18-T10-gateway.md) |
-| P18-T11 | Monitoring and Repair of Many Services | `COMMIT` | [P18-T11](P18-T11-operations.md) |
-| P18-T12 | System, Failure and Load Tests | `COMMIT` | [P18-T12](P18-T12-system-tests.md) |
+| P18-T01 | Service Boundaries | `c49735e` | [P18-T01](P18-T01-service-boundaries.md) |
+| P18-T02 | Shared Library (Service Chassis) | `c49735e` | [P18-T02](P18-T02-service-chassis.md) |
+| P18-T03 | Service Discovery and Central Configuration | `c49735e` | [P18-T03](P18-T03-discovery-configuration.md) |
+| P18-T04 | identity-service and Tokens | `c49735e` | [P18-T04](P18-T04-identity-service.md) |
+| P18-T05 | catalog-service with a Read Model | `c49735e` | [P18-T05](P18-T05-catalog-service.md) |
+| P18-T06 | inventory-service with Reservations | `c49735e` | [P18-T06](P18-T06-inventory-service.md) |
+| P18-T07 | cart-service | `c49735e` | [P18-T07](P18-T07-cart-service.md) |
+| P18-T08 | payment-service | `c49735e` | [P18-T08](P18-T08-payment-service.md) |
+| P18-T09 | order-service and the Checkout Saga | `c49735e` | [P18-T09](P18-T09-order-service.md) |
+| P18-T10 | Gateway | `c49735e` | [P18-T10](P18-T10-gateway.md) |
+| P18-T11 | Monitoring and Repair of Many Services | `c49735e` | [P18-T11](P18-T11-operations.md) |
+| P18-T12 | System, Failure and Load Tests | `c49735e` | [P18-T12](P18-T12-system-tests.md) |
 
 Phase 18 implemented.
 
