@@ -322,12 +322,12 @@ Phase 19 implemented.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P20-T01 | Incidents of the New Services | `PENDING` | [P20-T01](P20-T01-evaluation-data.md) |
-| P20-T02 | Parallel Specialists and a Lead | `PENDING` | [P20-T02](P20-T02-parallel-specialists.md) |
-| P20-T03 | Traces of an Investigation | `PENDING` | [P20-T03](P20-T03-ai-tracing.md) |
-| P20-T04 | Reranking in the Knowledge Base | `PENDING` | [P20-T04](P20-T04-reranking.md) |
-| P20-T05 | A Second Model Stands In | `PENDING` | [P20-T05](P20-T05-model-fallback.md) |
-| P20-T06 | Measured Before and After | `PENDING` | [P20-T06](P20-T06-results.md) |
+| P20-T01 | Incidents of the New Services | `a754b7b` | [P20-T01](P20-T01-evaluation-data.md) |
+| P20-T02 | Parallel Specialists and a Lead | `a754b7b` | [P20-T02](P20-T02-parallel-specialists.md) |
+| P20-T03 | Traces of an Investigation | `a754b7b` | [P20-T03](P20-T03-ai-tracing.md) |
+| P20-T04 | Reranking in the Knowledge Base | `a754b7b` | [P20-T04](P20-T04-reranking.md) |
+| P20-T05 | A Second Model Stands In | `a754b7b` | [P20-T05](P20-T05-model-fallback.md) |
+| P20-T06 | Measured Before and After | `a754b7b` | [P20-T06](P20-T06-results.md) |
 
 Phase 20 implemented.
 
