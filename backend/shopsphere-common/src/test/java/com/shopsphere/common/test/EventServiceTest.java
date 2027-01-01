@@ -10,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import org.awaitility.core.ThrowingRunnable;
+import org.junit.jupiter.api.BeforeAll;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -27,6 +28,14 @@ public abstract class EventServiceTest extends ServiceTest {
     @Value("${app.messaging.queue}")
     protected String queue;
 
+    /** May do everything, unlike the login of this service. */
+    private static RabbitTemplate otherServices;
+
+    @BeforeAll
+    static void connect() {
+        otherServices = TestEnvironment.Rabbit.admin();
+    }
+
     /** Sends an event as another service would. */
     protected void receive(String type, String json) {
         receive(type, json, UUID.randomUUID());
@@ -35,7 +44,7 @@ public abstract class EventServiceTest extends ServiceTest {
     protected void receive(String type, String json, UUID messageId) {
         Message message = MessageBuilder.withBody(json.getBytes())
                 .setContentType("application/json").setType(type).setMessageId(messageId.toString()).build();
-        rabbit.send(type, message);
+        otherServices.send("shopsphere.events", type, message);
     }
 
     /** The events of one type that mention the given id and have arrived at RabbitMQ. */

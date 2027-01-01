@@ -4,7 +4,7 @@ groups:
   - name: availability
     rules:
       - alert: ServiceDown
-        expr: up{job="shop"} == 0
+        expr: up{job=~"shop|keycloak"} == 0
         for: 1m
         # Other services still count errors for two minutes. They must not look like a new problem.
         keep_firing_for: 2m

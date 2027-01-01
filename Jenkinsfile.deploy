@@ -79,10 +79,11 @@ stop: end all containers, to save money.''')
                         docker manifest inspect "$REGISTRY/shopsphere/$name:$VERSION" >/dev/null 2>&1 && return
                         docker buildx build --platform linux/arm64 --push -t "$REGISTRY/shopsphere/$name:$VERSION" "$@"
                     }
-                    for service in config-service discovery-service gateway identity-service catalog-service \
+                    for service in config-service discovery-service gateway customer-service catalog-service \
                                    inventory-service cart-service order-service payment-service; do
                         push "$service" --build-arg "SERVICE=$service" backend
                     done
+                    push keycloak       infrastructure/keycloak
                     push shopsphere-web frontend/shopsphere-web
                     push ams-api        ai/ams-api
                     push ams-web        frontend/ams-web
@@ -127,14 +128,17 @@ stop: end all containers, to save money.''')
             steps {
                 sh '''
                     aws() { docker run --rm --env-file aws.env amazon/aws-cli:2.31.0 "$@"; }
-                    docker exec "$TF" terraform output -json database_setup > setup.json
-                    task=$(aws ecs run-task --cluster shopsphere --launch-type FARGATE \
-                        --task-definition "$(node -p "require('./setup.json').task_definition")" \
-                        --network-configuration "$(node -p "require('./setup.json').network")" \
-                        --query 'tasks[0].taskArn' --output text)
-                    aws ecs wait tasks-stopped --cluster shopsphere --tasks "$task"
-                    code=$(aws ecs describe-tasks --cluster shopsphere --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
-                    [ "$code" = 0 ] || { echo "The setup has failed. See the log group /shopsphere/database-setup"; exit 1; }
+                    docker exec "$TF" terraform output -json setup > setup.json
+                    # The databases, and then the logins at RabbitMQ
+                    for definition in $(node -p "require('./setup.json').tasks.join(' ')"); do
+                        task=$(aws ecs run-task --cluster shopsphere --launch-type FARGATE \
+                            --task-definition "$definition" \
+                            --network-configuration "$(node -p "require('./setup.json').network")" \
+                            --query 'tasks[0].taskArn' --output text)
+                        aws ecs wait tasks-stopped --cluster shopsphere --tasks "$task"
+                        code=$(aws ecs describe-tasks --cluster shopsphere --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
+                        [ "$code" = 0 ] || { echo "$definition has failed. See its log group"; exit 1; }
+                    done
                 '''
             }
         }
@@ -143,8 +147,8 @@ stop: end all containers, to save money.''')
             when { expression { params.ACTION == 'deploy' } }
             steps {
                 sh '''
-                    for service in config-service discovery-service gateway identity-service catalog-service inventory-service \
-                                   cart-service order-service payment-service web ams-api ams-worker ams-web prometheus alertmanager; do
+                    for service in config-service discovery-service gateway customer-service catalog-service inventory-service \
+                                   cart-service order-service payment-service keycloak web ams-api ams-worker ams-web prometheus alertmanager; do
                         docker run --rm --env-file aws.env amazon/aws-cli:2.31.0 ecs wait services-stable --cluster shopsphere --services "$service"
                     done
                 '''

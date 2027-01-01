@@ -8,11 +8,12 @@
 
 ## For the resume
 
-**ShopSphere + AI AMS** (personal project; Java 21, Spring Boot 3.5, Spring Cloud, Python, FastAPI, React, LangGraph, PostgreSQL, Redis, RabbitMQ, Docker)
+**ShopSphere + AI AMS** (personal project; Java 21, Spring Boot 3.5, Spring Cloud, Python, FastAPI, React, LangGraph, PostgreSQL, Redis, RabbitMQ, Keycloak, Docker)
 
 - Designed nine Spring Boot services with an API gateway, service discovery, central configuration, and a database schema with its own user for each service.
 - Built a checkout across five services as an orchestrated saga, with idempotent calls, a transactional outbox and RabbitMQ. Tests that kill services during purchases find no lost orders, payments or stock.
 - Protected calls between services with timeouts, retries, circuit breakers and bulkheads, and secured them with OAuth2 client credentials and signed tokens.
+- Replaced a self-made login by Keycloak with OpenID Connect, PKCE and rotating refresh tokens, and gave each service its own RabbitMQ login with only the events it needs.
 - Separated reads from writes in the catalogue (CQRS), so products can be seen while all other services are down.
 - Tested the services together with 500 requests per second: no error in 42,000 requests, 95 % of the product lists within 8 ms and of the checkouts within 93 ms. The test found a circuit breaker that switched off a healthy service.
 - Built an incident platform with FastAPI and Celery that turns Prometheus alerts into incidents, connects to ServiceNow and Slack, and records every decision.
@@ -86,6 +87,24 @@ Only in the catalogue. There, reading needs data from three places, and writing 
 **How do services trust each other?**
 They do not trust the network. Each call has a token of the calling service, and each service checks it with the public key. Customers cannot reach the internal paths, not even an admin. [ADR-017](../adr/ADR-017-tokens-between-services.md)
 
+**Is that OAuth2?**
+Yes. People sign in with OpenID Connect: authorization code with PKCE. Services use client credentials. Keycloak is the only one that signs tokens, and each service checks them itself with the public key. [ADR-019](../adr/ADR-019-keycloak.md)
+
+**Why PKCE, if the web shop is your own?**
+Code in a browser cannot keep a secret, everybody can read it. PKCE invents a new secret for each login. A code that somebody has stolen on its way back is worthless without it. [P19-T03](P19-T03-web-login.md)
+
+**What happens if a refresh token is stolen?**
+Each one works only once. When the thief and the owner have both used it, Keycloak sees it twice and ends the session. That has a side effect: my own page must never renew twice at the same moment, so its requests share one renewal.
+
+**A user logs out. Is the token dead?**
+Not at once. The session is dead, so there is no new token, but the last one works for up to 5 minutes. I had an immediate logout before, with a version number in Redis, and gave it up: it made Redis and the gateway part of security. Where 5 minutes are too long, I would use back-channel logout.
+
+**Where do you keep the tokens in the browser?**
+In `sessionStorage`. A script of an attacker could read them there. Against that I have a strict Content Security Policy and short tokens. For a bank I would use a Backend for Frontend, where the browser only has a cookie.
+
+**What if one service is hijacked?**
+It has only its own rights: its own schema, its own RabbitMQ login with its own events, and its own secrets. Before, all shared the admin of RabbitMQ, so each could have sent "order cancelled". The weakest spot now is `customer-service`, because it may change accounts in Keycloak. [P19-T04](P19-T04-rabbitmq-logins.md)
+
 **How do you find an error that goes through seven services?**
 With the trace. One id travels with each call and each event. In Tempo I see where the time went, and with the request id I find all log lines.
 
@@ -96,7 +115,7 @@ No. On one computer, a checkout got slower, because it is now a handful of calls
 Event sourcing, a service mesh, strangler fig and Kafka, each for a reason. The [list](../architecture/design-patterns.md#left-out-on-purpose) also says when I would use them. This answer is often better than one more pattern.
 
 **What is the weakest point?**
-One database server for six schemas, and a synchronous checkout: if one of its five services is away, nobody can buy.
+One database server for all schemas, and a synchronous checkout: if one of its five services is away, nobody can buy.
 
 **Why RabbitMQ, and not Kafka?**
 My events are single tasks, such as a refund. I need retries and a queue for hopeless ones, and RabbitMQ has both. Kafka is better for streams, for replaying, and for very many events.

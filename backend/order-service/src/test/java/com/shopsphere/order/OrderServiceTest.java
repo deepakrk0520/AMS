@@ -17,7 +17,7 @@ import com.shopsphere.common.test.EventServiceTest;
 import com.shopsphere.order.client.CartClient;
 import com.shopsphere.order.client.CatalogClient;
 import com.shopsphere.order.client.CatalogClient.Product;
-import com.shopsphere.order.client.IdentityClient;
+import com.shopsphere.order.client.CustomerClient;
 import com.shopsphere.order.client.InventoryClient;
 import com.shopsphere.order.client.PaymentClient;
 import com.shopsphere.order.order.OrderPlaced.Item;
@@ -31,7 +31,7 @@ public abstract class OrderServiceTest extends EventServiceTest {
     @MockitoBean
     protected CatalogClient catalog;
     @MockitoBean
-    protected IdentityClient identity;
+    protected CustomerClient customers;
     @MockitoBean
     protected InventoryClient inventory;
     @MockitoBean
@@ -47,7 +47,7 @@ public abstract class OrderServiceTest extends EventServiceTest {
         List<Item> items = Arrays.stream(products).map(product -> new Item(product.id(), 1)).toList();
         given(carts.items(customer.id())).willReturn(items);
         given(catalog.products(items.stream().map(Item::productId).toList())).willReturn(List.of(products));
-        given(identity.address(any(), any()))
+        given(customers.address(any(), any()))
                 .willReturn(new PostalAddress("1 Main Road", null, "Pune", "Maharashtra", "411001", "India"));
         return customer;
     }

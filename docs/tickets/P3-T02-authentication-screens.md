@@ -1,5 +1,7 @@
 # P3-T02 - Authentication Screens
 
+> **Changed in Phase 19:** the login and sign-up forms are pages of Keycloak now. The account page is the same. See [P19-T03](P19-T03-web-login.md).
+
 ## Goal
 
 Sign up, sign in, sign out, and manage the own account.

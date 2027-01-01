@@ -3,6 +3,7 @@ package com.shopsphere.common.test;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import com.nimbusds.jose.JOSEException;
@@ -14,10 +15,10 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
-/** Somebody with a token, as identity-service would sign it. */
+/** Somebody with a token, as Keycloak would sign it. */
 public record Caller(UUID id, String token) {
 
-    public static final String ISSUER = "http://identity-service";
+    public static final String ISSUER = "http://localhost:8088/realms/shopsphere";
 
     public static Caller customer() {
         return person(UUID.randomUUID(), "CUSTOMER");
@@ -28,7 +29,8 @@ public record Caller(UUID id, String token) {
     }
 
     public static Caller person(UUID id, String role) {
-        return new Caller(id, sign(claims(id.toString()).claim("role", role).claim("ver", 0)));
+        return new Caller(id, sign(claims(id.toString()).claim("roles", List.of(role))
+                .claim("email", id + "@example.com").claim("given_name", "Test").claim("family_name", "User")));
     }
 
     /** Another service, which may use the {@code /internal} endpoints. */
@@ -37,7 +39,7 @@ public record Caller(UUID id, String token) {
     }
 
     public static JWTClaimsSet.Builder claims(String subject) {
-        return new JWTClaimsSet.Builder().subject(subject).issuer(ISSUER)
+        return new JWTClaimsSet.Builder().subject(subject).issuer(ISSUER).audience("shopsphere-api")
                 .issueTime(new Date())
                 .expirationTime(Date.from(Instant.now().plusSeconds(600)));
     }

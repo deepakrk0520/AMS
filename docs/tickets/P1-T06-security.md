@@ -1,5 +1,7 @@
 # P1-T06 - Security
 
+> **Changed in Phase 19:** Keycloak does the login. This page describes the first version. See [P19-T01](P19-T01-keycloak.md).
+
 **Commit:** `b0ada66` - `feat: establish spring security and jwt authentication`
 (registration and user names were added in `146e578`; see the
 README for the follow-up commit)

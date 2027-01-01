@@ -47,13 +47,14 @@ class Settings(BaseSettings):
     # The services that AMS may change. The executor has a list of its own.
     remediation_targets: list[str] = [
         "gateway",
-        "identity-service",
+        "customer-service",
         "catalog-service",
         "inventory-service",
         "cart-service",
         "order-service",
         "payment-service",
         "shopsphere-web",
+        "keycloak",
     ]
 
     @model_validator(mode="after")

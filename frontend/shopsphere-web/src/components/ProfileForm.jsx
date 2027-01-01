@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useAuth } from '../context/AuthContext.jsx'
 import { useAction } from '../hooks/useAction.js'
 import { useFetch } from '../hooks/useFetch.js'
 import { getProfile, updateProfile } from '../services/customerService.js'
@@ -9,13 +8,11 @@ import LoadingOrError from './LoadingOrError.jsx'
 import SuccessMessage from './SuccessMessage.jsx'
 
 export default function ProfileForm() {
-  const { refreshUser } = useAuth()
   const { data: profile, error } = useFetch(getProfile)
   const [saved, setSaved] = useState(false)
   const save = useAction(async (values) => {
     setSaved(false)
     await updateProfile(values)
-    await refreshUser() // the header shows the first name
     setSaved(true)
   })
 

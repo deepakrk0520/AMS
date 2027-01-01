@@ -22,7 +22,7 @@
     <module>config-service</module>
     <module>discovery-service</module>
     <module>gateway</module>
-    <module>identity-service</module>
+    <module>customer-service</module>
     <module>catalog-service</module>
     <module>inventory-service</module>
     <module>cart-service</module>

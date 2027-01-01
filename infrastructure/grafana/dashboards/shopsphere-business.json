@@ -318,8 +318,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{service=\"identity-service\",uri=~\"/api/v1/auth/(login|register)\",outcome=\"SUCCESS\"}[5m])) * 60",
-          "legendFormat": "{{uri}}"
+          "expr": "sum by (event) (rate(keycloak_user_events_total{realm=\"shopsphere\",event=~\"login|register\",error=\"\"}[5m])) * 60",
+          "legendFormat": "{{event}}"
         }
       ],
       "fieldConfig": {

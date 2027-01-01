@@ -7,13 +7,11 @@ import Account from './pages/Account.jsx'
 import Cart from './pages/Cart.jsx'
 import Catalog from './pages/Catalog.jsx'
 import Checkout from './pages/Checkout.jsx'
-import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
 import OrderDetails from './pages/OrderDetails.jsx'
 import Orders from './pages/Orders.jsx'
 import ProductDetails from './pages/ProductDetails.jsx'
-import Register from './pages/Register.jsx'
-import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './routes/ProtectedRoute.jsx'
+import { AdminRoute, ProtectedRoute } from './routes/ProtectedRoute.jsx'
 
 // Customers never see the admin pages, so their browsers load them only on demand.
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'))
@@ -26,14 +24,12 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <Routes>
+          {/* Keycloak comes back to this address. AuthProvider then leads to the page before the login. */}
+          <Route path="signed-in" element={<ProtectedRoute />} />
+
           <Route element={<Layout />}>
             <Route index element={<Catalog />} />
             <Route path="products/:id" element={<ProductDetails />} />
-
-            <Route element={<PublicOnlyRoute />}>
-              <Route path="login" element={<Login />} />
-              <Route path="register" element={<Register />} />
-            </Route>
 
             <Route element={<ProtectedRoute />}>
               <Route path="cart" element={<Cart />} />

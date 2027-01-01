@@ -25,25 +25,21 @@ cp .env.example .env
 ```
 
 ```bash
-for name in ORDER_SERVICE_SECRET ACTUATOR_PASSWORD SIMULATOR_PASSWORD AMS_JWT_SECRET AMS_ALERT_WEBHOOK_TOKEN AMS_AI_API_KEY AMS_MCP_API_KEY AMS_EXECUTOR_KEY; do
+for name in ORDER_SERVICE_SECRET CUSTOMER_SERVICE_SECRET ACTUATOR_PASSWORD SIMULATOR_PASSWORD AMS_JWT_SECRET AMS_ALERT_WEBHOOK_TOKEN AMS_AI_API_KEY AMS_MCP_API_KEY AMS_EXECUTOR_KEY; do
   grep -q "^$name=." .env || echo "$name=$(openssl rand -hex 32)" >> .env
 done
 ```
 
-The shop signs its tokens with a key of its own:
+Then replace each `change-me` by a password of your own, **before** the first start. PostgreSQL and Keycloak keep the first password they get.
 
-```bash
-grep -q "^JWT_PRIVATE_KEY=." .env || echo "JWT_PRIVATE_KEY=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | openssl base64 -A)" >> .env
-```
-
-Then replace each `change-me` by a password of your own, **before** the first start. PostgreSQL keeps the first password it gets.
+An `.env` from an earlier version also works. The two commands above add the secrets. Everything else that is new has a default: see *Keycloak* and *RABBITMQ* in `.env.example`.
 
 **2. Start.** Choose what you need:
 
 | Command | Starts | Costs money? |
 |---|---|---|
 | `docker compose up -d` | Databases, RabbitMQ, monitoring | no |
-| `docker compose --profile app up -d --build` | + the nine services of the shop, and its pages | no |
+| `docker compose --profile app up -d --build` | + the nine services of the shop, Keycloak for the login, and its pages | no |
 | `docker compose --profile app --profile ams up -d --build` | + AMS | no |
 | `docker compose --profile app --profile ams --profile ai up -d --build` | + the agents | **with OpenAI yes**, with a [model on your computer](#a-free-model) no |
 | the same with `--profile remediation` | + repairs. Needs `AMS_REMEDIATION_ENABLED=true` | as above |
@@ -86,11 +82,12 @@ After a change of `AI_EMBEDDING_MODEL`, the agents make the vectors of the knowl
 docker compose exec ams-api python -m ams.create_admin you@example.com "Your Name"
 ```
 
-In the shop, register on the page, then make this user an admin and sign in again:
+In the shop, click *Sign up*. To become an admin:
 
-```bash
-docker compose exec postgres psql -U shopsphere -d shopsphere -c "UPDATE identity.users SET role = 'ADMIN' WHERE email = 'you@example.com'"
-```
+1. Open http://localhost:8180 and sign in with `KEYCLOAK_ADMIN_USER` and `KEYCLOAK_ADMIN_PASSWORD` from `.env`.
+2. Choose the realm *shopsphere*, then *Users*, and your user.
+3. *Role mapping*, *Assign role*, *Realm roles*, `ADMIN`.
+4. Log out of the shop and sign in again.
 
 ## Addresses
 
@@ -99,6 +96,7 @@ docker compose exec postgres psql -U shopsphere -d shopsphere -c "UPDATE identit
 | http://localhost:8088 | Shop |
 | http://localhost:8080 | Gateway: the API of the shop |
 | http://localhost:8089 | AMS |
+| http://localhost:8180 | Keycloak: accounts and roles |
 | http://localhost:3000 | Grafana |
 | http://localhost:9090 | Prometheus |
 | http://localhost:8000/docs | API of AMS, to try out |
@@ -122,10 +120,10 @@ All are open to this computer only. Each port can be changed in `.env`.
 
 ## Change a service
 
-To try a change without a new image, run the service directly on your computer. It needs the databases (`docker compose up -d`), its schema, and two other services. Each command gets its own terminal, in `backend`:
+To try a change without a new image, run the service directly on your computer. It needs the databases (`docker compose up -d`), its schema, its login at RabbitMQ, Keycloak, and two other services. Each command gets its own terminal, in `backend`:
 
 ```bash
-docker compose run --rm database-setup
+docker compose --profile app up -d keycloak broker-setup
 ```
 
 ```bash
@@ -141,15 +139,18 @@ docker compose run --rm database-setup
 ```
 
 ```bash
-set -a; . ../.env; set +a; DB_PASSWORD=$CATALOG_DB_PASSWORD ./mvnw -pl catalog-service spring-boot:run
+set -a; . ../.env; set +a; DB_PASSWORD=$CATALOG_DB_PASSWORD RABBITMQ_PASSWORD=$CATALOG_RABBITMQ_PASSWORD ./mvnw -pl catalog-service spring-boot:run
 ```
 
 | Service | Port on your computer |
 |---|---|
 | gateway | 8080 |
-| identity, catalog, inventory, cart, order, payment | 8091 to 8096, in this order |
+| customer, catalog, inventory, cart, order, payment | 8091 to 8096, in this order |
 | discovery (with a page that lists all instances) | 8761 |
 | config | 8888 |
+
+**The pages:** set `SHOP_URL=http://localhost:5173` in `.env` before the first start of Keycloak, and run `npm run dev` in `frontend/shopsphere-web`. Keycloak accepts a login only for the
+address in `SHOP_URL`.
 
 In containers, each service uses port 8080, and only the gateway can be reached from outside.
 
@@ -190,6 +191,9 @@ The databases of AMS work the same way: service and user `ams-postgres` and `ams
 | A container stops at once | `docker compose logs <service>`. Mostly a secret is missing: run the command of step 1 |
 | An order fails with 503 | One of the five services for a checkout is away. `docker compose ps` shows which one, and the log of `order-service` names it |
 | Services do not start and wait for `database-setup` | `docker compose logs database-setup`. Mostly the password of PostgreSQL in `.env` is not the first one |
+| "Invalid parameter: redirect_uri" instead of the login page | You have opened the shop with another address than `SHOP_URL`. Use that one, or change it in Keycloak: *Clients*, `shopsphere-web` |
+| Every request answers 401 although you are signed in | `SHOP_URL` was changed after the first start. It is part of every token: start all containers again |
+| `PRECONDITION_FAILED` or `ACCESS_REFUSED` from RabbitMQ | [P19-T04](tickets/P19-T04-rabbitmq-logins.md): an old queue with other settings, or a wrong password. `docker compose up broker-setup` creates all logins again |
 | Grafana shows no numbers for the shop | `ACTUATOR_PASSWORD` is empty, or Prometheus started before it was set |
 | An incident gets no diagnosis | The profile `ai` does not run, the key of OpenAI is wrong, the free model is not installed, or the daily budget is spent. See `docker compose logs ams-ai` |
 | An approval repairs nothing | Repairs are switched off, or the action is not in the [catalog](tickets/P13-T05-remediation-tools.md) |

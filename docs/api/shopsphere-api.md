@@ -5,7 +5,8 @@ that answers. Details and rules are in the ticket documents linked below.
 
 ## Conventions
 
-- **Sign-in:** `Authorization: Bearer <accessToken>` from `POST /auth/login`.
+- **Sign-in:** `Authorization: Bearer <access token>`. The token comes from Keycloak, with OpenID Connect ([P19-T03](../tickets/P19-T03-web-login.md)). The addresses for it
+  are in `<shop>/realms/shopsphere/.well-known/openid-configuration`.
 - **Access:** *public*, *signed in* (any user), or *admin* (role `ADMIN`).
 - **Lists** marked "paged" accept `page` (from 0), `size` (default 20, at most 100)
   and `sort` (`name`, or `price,desc`), and return `{ "content": [...], "page": {...} }`.
@@ -16,14 +17,10 @@ that answers. Details and rules are in the ticket documents linked below.
 
 ## Endpoints
 
-### Accounts: identity-service ([P1-T06](../tickets/P1-T06-security.md), [P2-T02](../tickets/P2-T02-customer-management.md))
+### Customers: customer-service ([P19-T02](../tickets/P19-T02-customer-service.md), [P2-T02](../tickets/P2-T02-customer-management.md))
 
 | Method | Path | Access |
 |---|---|---|
-| POST | `/auth/register` | public |
-| POST | `/auth/login` | public |
-| POST | `/auth/logout` | signed in; ends all sessions of the user |
-| GET | `/auth/me` | signed in |
 | GET, PUT | `/customers/me` | signed in |
 | GET, POST | `/customers/me/addresses` | signed in |
 | PUT, DELETE | `/customers/me/addresses/{id}` | signed in |
@@ -104,7 +101,7 @@ These paths have no `/api/v1`, and the gateway has no route to them. They need t
 | GET | `/internal/carts/{customerId}` | cart | what the customer wants to buy |
 | PUT | `/internal/carts/{customerId}/purchases/{orderId}` | cart | remove what was bought, once for each order |
 | GET | `/internal/products?ids=` | catalog | current names and prices |
-| GET | `/internal/customers/{customerId}/addresses/{addressId}` | identity | the delivery address |
+| GET | `/internal/customers/{customerId}/addresses/{addressId}` | customer | the delivery address |
 | PUT | `/internal/reservations/{orderId}` | inventory | take the stock, once for each order |
 | PUT | `/internal/payments/{orderId}` | payment | charge, once for each order |
 | GET | `/internal/payments/{orderId}` | payment | was the order paid? |

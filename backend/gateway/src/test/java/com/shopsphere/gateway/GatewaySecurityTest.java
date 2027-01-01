@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,22 +17,11 @@ import com.shopsphere.common.test.Caller;
         "app.cors.allowed-origins=http://shop.example" })
 class GatewaySecurityTest extends GatewayTest {
 
-    @Autowired
-    private StringRedisTemplate redis;
-
     @Test
     void aForgedTokenGetsNoFurther() {
         Caller forged = new Caller(null, Caller.admin().token() + "x");
         assertThat(getAs(forged, "/api/v1/admin/orders").getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(SERVICES.received).isEmpty();
-    }
-
-    @Test
-    void afterTheLogoutAnOldTokenIsRefusedEverywhere() {
-        Caller customer = Caller.customer(); // version 0
-        assertThat(getAs(customer, "/api/v1/cart").getStatusCode()).isEqualTo(HttpStatus.OK);
-        redis.opsForValue().set("session-version:" + customer.id(), "1");
-        assertThat(getAs(customer, "/api/v1/cart").getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

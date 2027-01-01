@@ -1,21 +1,14 @@
 import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
 
 export default function Header() {
-  const { isAuthenticated, isAdmin, user, logout } = useAuth()
+  const { isAuthenticated, isAdmin, login, signUp, logout } = useAuth()
   const { cart } = useCart()
   const [open, setOpen] = useState(false)
-  const navigate = useNavigate()
   const itemCount = cart ? cart.items.reduce((sum, item) => sum + item.quantity, 0) : 0
   const close = () => setOpen(false)
-
-  function handleLogout() {
-    logout()
-    close()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <header className="header">
@@ -38,13 +31,13 @@ export default function Header() {
               <NavLink to="/cart" onClick={close}>Cart ({itemCount})</NavLink>
               <NavLink to="/orders" onClick={close}>Orders</NavLink>
               {isAdmin && <NavLink to="/admin/products" onClick={close}>Admin</NavLink>}
-              <NavLink to="/account" onClick={close}>{user.firstName}</NavLink>
-              <button className="btn btn-secondary" onClick={handleLogout}>Log out</button>
+              <NavLink to="/account" onClick={close}>Account</NavLink>
+              <button className="btn btn-secondary" onClick={logout}>Log out</button>
             </>
           ) : (
             <>
-              <NavLink to="/login" onClick={close}>Log in</NavLink>
-              <Link to="/register" className="btn" onClick={close}>Sign up</Link>
+              <button className="btn btn-secondary" onClick={login}>Log in</button>
+              <button className="btn" onClick={signUp}>Sign up</button>
             </>
           )}
         </nav>

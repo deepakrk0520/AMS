@@ -20,7 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.shopsphere.common.security.SecurityErrorHandlers;
 
 /**
- * The gateway checks who somebody is: a wrong, expired or ended token gets no further. What this person may do is
+ * The gateway checks who somebody is: a wrong or expired token gets no further. What this person may do is
  * the decision of each service, because only the service knows its rules.
  */
 @Configuration

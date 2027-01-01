@@ -11,6 +11,7 @@ import { after, before, test } from 'node:test'
 import {
   ROOT, amsAdmin, amsIncidents, amsSql, approve, compose, env, eventually, getJson, isFiring, prometheus, secret, simulator, start, stop,
 } from '../support/environment.mjs'
+import { Session } from '../../scripts/login.mjs'
 
 let admin, products, shopper
 
@@ -49,7 +50,7 @@ before(async () => {
 after(stop)
 
 test('Prometheus reaches every target', async () => {
-  for (const query of ['min(up{job="shop"})', 'up{job="rabbitmq"}', 'up{job="rabbitmq-queues"}', 'pg_up', 'redis_up', 'up{job="ams-api"}', 'up{job="ams-ai"}', 'up{job="ams-mcp"}']) {
+  for (const query of ['min(up{job="shop"})', 'up{job="keycloak"}', 'up{job="rabbitmq"}', 'up{job="rabbitmq-queues"}', 'pg_up', 'redis_up', 'up{job="ams-api"}', 'up{job="ams-ai"}', 'up{job="ams-mcp"}']) {
     await eventually(`${query} is 1`, async () => (await prometheus(query))[0]?.value[1] === '1')
   }
 })
@@ -58,7 +59,8 @@ test('the database user of the MCP server can read views and statistics, and not
   const asMcp = (sql) => compose('exec', '-T', '-e', `PGPASSWORD=${env.AMS_MCP_DB_PASSWORD}`, 'postgres',
     'psql', '-h', 'localhost', '-U', 'ams_mcp', '-d', 'shopsphere', '-Atc', sql)
   asMcp('SELECT count(*) FROM orders.diagnostic_orders')
-  assert.throws(() => asMcp('SELECT * FROM identity.users'))
+  assert.throws(() => asMcp('SELECT * FROM customer.customers'))
+  assert.throws(() => asMcp('SELECT * FROM keycloak.credential'))
   assert.throws(() => asMcp('SELECT * FROM orders.orders'))
   assert.throws(() => asMcp('SET default_transaction_read_only = off; DELETE FROM orders.diagnostic_events'))
 })
@@ -115,6 +117,34 @@ test('the web shop shows pages and passes API calls on', async () => {
   assert.ok((await getJson(`${web}/api/v1/products`)).content.length > 0)
 })
 
+test('the login pages are part of the web shop, and the administration of Keycloak is not', async () => {
+  const web = `http://localhost:${env.WEB_PORT}`
+  const keycloak = await getJson(`${web}/realms/shopsphere/.well-known/openid-configuration`)
+  // The browser may only talk to the address of the shop, so a wrong one here would stop every login.
+  assert.equal(keycloak.issuer, `${web}/realms/shopsphere`)
+  assert.equal(keycloak.token_endpoint, `${web}/realms/shopsphere/protocol/openid-connect/token`)
+  for (const path of ['/admin/', '/realms/master/']) {
+    assert.match(await (await fetch(web + path)).text(), /<div id="root">/, path) // the page "not found" of the shop
+  }
+})
+
+test('a blocked customer cannot sign in any more', async () => {
+  const email = `blocked-${Date.now()}@example.com`
+  const session = await new Session().signUp(email, process.env.SIMULATOR_PASSWORD)
+  const { data: customer } = await simulator.call('GET', '/customers/me', { session })
+  assert.equal(customer.email, email)
+
+  const block = { session: admin, body: { enabled: false } }
+  assert.equal((await simulator.call('PATCH', `/admin/customers/${customer.id}/status`, block)).status, 200)
+  await assert.rejects(new Session().signIn(email, process.env.SIMULATOR_PASSWORD), /refused/)
+})
+
+test('every service uses its own login at RabbitMQ, and nobody the admin', () => {
+  const users = compose('exec', '-T', 'rabbitmq', 'rabbitmqctl', '-q', 'list_connections', 'user').split('\n').filter(Boolean)
+  assert.deepEqual([...new Set(users.slice(1))].sort(),
+    ['cart-service', 'catalog-service', 'inventory-service', 'order-service', 'payment-service'])
+})
+
 test('one purchase can be followed through metrics, logs and trace', async () => {
   const order = await simulator.buy(shopper, products, 'tok_visa')
   assert.equal(order.status, 201)
@@ -130,7 +160,7 @@ test('one purchase can be followed through metrics, logs and trace', async () =>
 
   const { traceId } = JSON.parse(line)
   // From the gateway to payment-service, through all services on the way. Each one sends its part on its own.
-  const expected = ['gateway', 'order-service', 'identity-service', 'cart-service', 'catalog-service',
+  const expected = ['gateway', 'order-service', 'customer-service', 'cart-service', 'catalog-service',
     'inventory-service', 'payment-service'].map((service) => `"stringValue":"${service}"`)
   await eventually('the whole trace is in Tempo', async () => {
     const spans = JSON.stringify(await getJson(`http://localhost:${env.TEMPO_PORT}/api/traces/${traceId}`))
@@ -140,9 +170,9 @@ test('one purchase can be followed through metrics, logs and trace', async () =>
 
 test('a cancelled order is refunded through RabbitMQ, in the same trace', async () => {
   const order = await simulator.buy(shopper, products, 'tok_visa')
-  const { requestId } = await simulator.call('POST', `/orders/${order.data.id}/cancel`, { token: shopper.token })
+  const { requestId } = await simulator.call('POST', `/orders/${order.data.id}/cancel`, { session: shopper.session })
   await eventually('the money is returned', async () =>
-    (await simulator.call('GET', `/orders/${order.data.id}/payment`, { token: shopper.token })).data.status === 'REFUNDED')
+    (await simulator.call('GET', `/orders/${order.data.id}/payment`, { session: shopper.session })).data.status === 'REFUNDED')
 
   const trace = await eventually('the whole trace is in Tempo', async () => {
     const log = encodeURIComponent(`{service="order-service"} |= "${requestId}"`)
@@ -156,12 +186,13 @@ test('a cancelled order is refunded through RabbitMQ, in the same trace', async 
 
 test('both websites send security headers and slow down password guessing', async () => {
   const guess = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }
-  for (const port of [env.WEB_PORT, env.AMS_WEB_PORT]) {
+  const logins = [[env.WEB_PORT, '/realms/shopsphere/login-actions/authenticate'], [env.AMS_WEB_PORT, '/api/v1/auth/login']]
+  for (const [port, login] of logins) {
     const page = await fetch(`http://localhost:${port}/`)
     assert.match(page.headers.get('Content-Security-Policy'), /default-src 'self'; frame-ancestors 'none'/)
     assert.equal(page.headers.get('X-Content-Type-Options'), 'nosniff')
     const statuses = []
-    for (let i = 0; i < 15; i++) statuses.push((await fetch(`http://localhost:${port}/api/v1/auth/login`, guess)).status)
+    for (let i = 0; i < 15; i++) statuses.push((await fetch(`http://localhost:${port}${login}`, guess)).status)
     assert.equal(statuses[0] === 429, false)
     assert.equal(statuses.at(-1), 429)
   }
@@ -181,8 +212,8 @@ test('every query on every Grafana dashboard works', async () => {
 })
 
 test('failures raise alerts, and the alerts end after the recovery', { timeout: 600_000 }, async () => {
-  await simulator.call('PUT', '/admin/faults/payment-service/PAYMENT_OUTAGE?seconds=600', { token: admin })
-  await simulator.call('PUT', '/admin/faults/catalog-service/LATENCY?seconds=600', { token: admin })
+  await simulator.call('PUT', '/admin/faults/payment-service/PAYMENT_OUTAGE?seconds=600', { session: admin })
+  await simulator.call('PUT', '/admin/faults/catalog-service/LATENCY?seconds=600', { session: admin })
   compose('stop', 'redis')
 
   let shopping = true
@@ -219,8 +250,8 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
     await traffic
   }
 
-  await simulator.call('DELETE', '/admin/faults/payment-service/PAYMENT_OUTAGE', { token: admin })
-  await simulator.call('DELETE', '/admin/faults/catalog-service/LATENCY', { token: admin })
+  await simulator.call('DELETE', '/admin/faults/payment-service/PAYMENT_OUTAGE', { session: admin })
+  await simulator.call('DELETE', '/admin/faults/catalog-service/LATENCY', { session: admin })
   compose('start', 'redis')
   // The circuit breaker needs a moment to notice that payments work again.
   await eventually('a purchase works again',

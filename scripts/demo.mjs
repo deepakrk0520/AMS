@@ -59,16 +59,15 @@ let began = Date.now()
 const say = (text) => console.log(`${String(Math.round((Date.now() - began) / 1000)).padStart(4)} s  ${text}`)
 const pause = (text) => auto || terminal.question(`${text} `)
 
-/** A sign-in ends after 15 minutes, and people often talk longer. So each call signs in again. */
+/** A session ends after 30 minutes without a request, and people often talk longer. So each call signs in again. */
 async function payments(method, options = '') {
-  await simulator.call(method, `/admin/faults/payment-service/PAYMENT_OUTAGE${options}`, { token: await simulator.adminToken() })
+  await simulator.call(method, `/admin/faults/payment-service/PAYMENT_OUTAGE${options}`, { session: await simulator.adminSession() })
 }
 
 async function shop(shopper, products) {
   while (shopping) {
     try {
-      const order = await simulator.buy(shopper, products, 'tok_visa')
-      if (order.status === 401) shopper = await simulator.newShopper()
+      await simulator.buy(shopper, products, 'tok_visa')
     } catch {
       // the shop is broken on purpose
     }

@@ -24,7 +24,7 @@ scrape_configs:
           - config-service.shopsphere.internal
           - discovery-service.shopsphere.internal
           - gateway.shopsphere.internal
-          - identity-service.shopsphere.internal
+          - customer-service.shopsphere.internal
           - catalog-service.shopsphere.internal
           - inventory-service.shopsphere.internal
           - cart-service.shopsphere.internal
@@ -37,6 +37,15 @@ scrape_configs:
       - source_labels: [__meta_dns_name]
         regex: ([^.]+)[.].+
         target_label: service
+
+  - job_name: keycloak
+    dns_sd_configs:
+      - names: ["keycloak.shopsphere.internal"]
+        type: A
+        port: 9000
+    relabel_configs:
+      - target_label: service
+        replacement: keycloak
 
   - job_name: ams-api
     dns_sd_configs:

@@ -30,7 +30,7 @@ locals {
     config-service    = {}
     discovery-service = {}
     gateway           = { CORS_ALLOWED_ORIGINS = "https://${local.shop_host}" }
-    identity-service  = {}
+    customer-service  = {}
     catalog-service   = {}
     inventory-service = {}
     cart-service      = {}
@@ -46,7 +46,8 @@ locals {
     environment = merge({
       CONFIG_URL                        = "http://config-service.${local.internal}:8080"
       DISCOVERY_URL                     = "http://discovery-service.${local.internal}:8080/eureka/"
-      IDENTITY_URL                      = "http://identity-service.${local.internal}:8080"
+      SHOP_URL                          = "https://${local.shop_host}"
+      KEYCLOAK_URL                      = "http://keycloak.${local.internal}:8080"
       DB_HOST                           = aws_db_instance.main.address
       SPRING_DATA_REDIS_HOST            = aws_elasticache_replication_group.main.primary_endpoint_address
       SPRING_DATA_REDIS_SSL_ENABLED     = "true"
@@ -61,6 +62,27 @@ locals {
 
   # size: CPU (1024 is one core) and memory in MB
   services = merge(local.shop, {
+    # Accounts, logins and tokens (ADR-019). Two instances find each other through the database.
+    keycloak = {
+      image   = "keycloak", port = 8080, size = [512, 1024]
+      health  = ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      secrets = local.secret_refs.keycloak
+      environment = {
+        KC_DB_URL           = "jdbc:postgresql://${local.db_url}/shopsphere?currentSchema=keycloak&sslmode=require"
+        KC_DB_SCHEMA        = "keycloak"
+        KC_DB_USERNAME      = "keycloak"
+        KC_DB_POOL_MAX_SIZE = "10"
+        # Checks a connection before each use, so that logins work again at once after a failover of the database.
+        QUARKUS_DATASOURCE_JDBC_VALIDATE_ON_BORROW = "true"
+        KC_HOSTNAME                                = "https://${local.shop_host}"
+        KC_HOSTNAME_BACKCHANNEL_DYNAMIC            = "true"
+        KC_HTTP_ENABLED                            = "true" # the load balancer ends the encryption
+        KC_PROXY_HEADERS                           = "xforwarded"
+        KC_LOG_CONSOLE_OUTPUT                      = "json"
+        KC_BOOTSTRAP_ADMIN_USERNAME                = "admin"
+        SHOP_URL                                   = "https://${local.shop_host}"
+      }
+    }
     web = {
       image  = "shopsphere-web", port = 80, size = [256, 512]
       health = ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
@@ -111,7 +133,7 @@ locals {
         {
           Effect   = "Allow"
           Action   = ["logs:StartQuery"]
-          Resource = [for name in concat(keys(local.shop_services), ["web"]) : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/${local.name}/${name}:*"]
+          Resource = [for name in concat(keys(local.shop_services), ["web", "keycloak"]) : "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/${local.name}/${name}:*"]
         },
         # AWS cannot limit these two to a log group.
         { Effect = "Allow", Action = ["logs:DescribeLogGroups", "logs:GetQueryResults"], Resource = ["*"] },
@@ -186,6 +208,29 @@ module "database_setup" {
     PGUSER     = "${aws_db_instance.main.master_user_secret[0].secret_arn}:username::"
     PGPASSWORD = "${aws_db_instance.main.master_user_secret[0].secret_arn}:password::"
   })
+  run_once = true
+
+  cluster_id      = aws_ecs_cluster.main.id
+  subnet_ids      = [for subnet in aws_subnet.private : subnet.id]
+  security_groups = [aws_security_group.containers.id]
+}
+
+# Creates the login of each service at RabbitMQ, with only the rights it needs. The pipeline starts it too.
+module "broker_setup" {
+  source = "./modules/service"
+
+  name    = "broker-setup"
+  project = local.name
+  region  = var.region
+  image   = "public.ecr.aws/docker/library/rabbitmq:3.13-management-alpine" # it contains Python
+  command = ["python3", "-c", file("${path.module}/../../rabbitmq/create_service_logins.py")]
+  cpu     = 256
+  memory  = 512
+  environment = {
+    RABBITMQ_URL          = aws_mq_broker.main.instances[0].console_url
+    RABBITMQ_DEFAULT_USER = "shopsphere"
+  }
+  secrets  = local.secret_refs.broker-setup
   run_once = true
 
   cluster_id      = aws_ecs_cluster.main.id

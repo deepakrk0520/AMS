@@ -43,16 +43,13 @@ src/
 New to React? Read [docs/react-guide.md](docs/react-guide.md). The tickets P3-T01 to
 P3-T09 in the repository's `docs/tickets` describe each feature.
 
-## Authentication and token storage
+## Login
 
-The backend returns a JWT in the login response body and does not use cookies,
-so the token is stored in **`sessionStorage`**. It survives a refresh and is
-cleared when the tab closes. Consequence: any injected script (XSS) can read
-it, so avoid `dangerouslySetInnerHTML` and untrusted scripts. Passwords are
-never stored, and tokens are never logged. Moving to an HttpOnly cookie would
-need a backend change and is out of scope.
+Keycloak does the login, with OpenID Connect and PKCE. `services/session.js` has everything about tokens, and components ask `useAuth()`.
+How it works and why: [P19-T03](../../docs/tickets/P19-T03-web-login.md).
 
-On startup a stored token is validated with `GET /auth/me`. A 401 on a request
-that carried a token clears the session; the next protected navigation sends
-the user to `/login`. Authorization is enforced by the backend only; the UI
-just hides what the user cannot use.
+For `npm run dev`, Keycloak must know this address: set `SHOP_URL=http://localhost:5173` in the `.env` of the repository **before** its first start.
+Vite passes `/realms` and `/resources` on to Keycloak at port 8180, as nginx does in the container.
+
+The tokens are in `sessionStorage`. Every script on the page can read them, so avoid `dangerouslySetInnerHTML` and scripts from strangers.
+Only the backend decides what somebody may do. The pages just hide what the user cannot use.

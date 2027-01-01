@@ -24,7 +24,7 @@ pipeline {
     environment {
         BACKEND_DIR  = 'backend'
         FRONTEND_DIR = 'frontend/shopsphere-web'
-        SERVICES     = 'config-service discovery-service gateway identity-service catalog-service inventory-service cart-service order-service payment-service'
+        SERVICES     = 'config-service discovery-service gateway customer-service catalog-service inventory-service cart-service order-service payment-service'
         // Docker network the test containers join. Must be reachable from this agent
         // (the project's Jenkins container is attached to it).
         CI_NETWORK   = "${env.CI_NETWORK ?: 'shopsphere-network'}"

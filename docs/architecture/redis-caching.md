@@ -5,12 +5,9 @@ Redis holds only data that may get lost. PostgreSQL stays the source of truth.
 | Who | What | Key | Lives | Without Redis |
 |---|---|---|---|---|
 | `catalog-service` | Products that were looked at | `products::<id>` | 10 minutes | Each request goes to the database |
-| `identity-service` | Failed logins for each address and account | see `LoginAttempts` | minutes | No limit for wrong passwords here. nginx still has one |
-| `identity-service` writes, `gateway` reads | The current session version of a customer | `session-version:<id>` | as long as a token | A new logout is refused with 503. Tokens that were ended before work until they expire |
 | `gateway` | Requests in this minute | `requests:<caller>:<minute>` | 1 minute | No rate limit |
 
-Each service uses its own keys. The session version is the one exception: the gateway needs it for each request, and a call to `identity-service` each time
-would make every request slower. The key is part of the agreement between these two services.
+Each service uses its own keys. Nothing about logins is in Redis: Keycloak keeps its sessions in PostgreSQL.
 
 ## The product cache
 

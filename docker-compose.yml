@@ -17,17 +17,18 @@ name: shopsphere
 x-service-environment: &service-environment
   CONFIG_URL: http://config-service:8080
   DISCOVERY_URL: http://discovery-service:8080/eureka/
-  IDENTITY_URL: http://identity-service:8080
+  # The address of the web shop in the browser. It is part of every token, so all services must know the same one.
+  SHOP_URL: ${SHOP_URL:-http://localhost:${WEB_PORT:-8088}}
+  KEYCLOAK_URL: http://keycloak:8080
   DB_HOST: postgres
   DB_PORT: 5432
   DB_NAME: ${POSTGRES_DB:-shopsphere}
   SPRING_DATA_REDIS_HOST: redis
   SPRING_DATA_REDIS_PORT: 6379
-  # Not in depends_on: without RabbitMQ and Redis the services work, and their events wait in the database.
+  # RabbitMQ is only needed for the first start, to create the logins. Later the services work without it, and their
+  # events wait in the database. Redis and Keycloak are not in depends_on either.
   RABBITMQ_HOST: rabbitmq
   RABBITMQ_AMQP_PORT: 5672
-  RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-shopsphere}
-  RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change-me}
   # Metrics stay locked (401) without it.
   ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:-}
   # JSON logs on the console, so that Alloy can read their fields (P4-T02). No file in the container.
@@ -47,6 +48,8 @@ x-service: &service
   environment: *service-environment
   depends_on:
     database-setup:
+      condition: service_completed_successfully
+    broker-setup:
       condition: service_completed_successfully
     config-service:
       condition: service_healthy
@@ -137,7 +140,8 @@ services:
       PGDATABASE: ${POSTGRES_DB:-shopsphere}
       PGUSER: ${POSTGRES_USER:-shopsphere}
       PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-change-me}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-change-me}
+      CUSTOMER_DB_PASSWORD: ${CUSTOMER_DB_PASSWORD:-change-me}
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-change-me}
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:-change-me}
       CART_DB_PASSWORD: ${CART_DB_PASSWORD:-change-me}
@@ -148,6 +152,29 @@ services:
       - ./infrastructure/docker/create-service-schemas.sh:/create-service-schemas.sh:ro
     depends_on:
       postgres:
+        condition: service_healthy
+    networks:
+      - shopsphere-network
+
+  # Creates the login of each service at RabbitMQ, and ends.
+  broker-setup:
+    profiles: ["app"]
+    image: rabbitmq:3.13-management-alpine
+    restart: on-failure
+    environment:
+      RABBITMQ_URL: http://rabbitmq:15672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-shopsphere}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change-me}
+      CATALOG_RABBITMQ_PASSWORD: ${CATALOG_RABBITMQ_PASSWORD:-change-me}
+      INVENTORY_RABBITMQ_PASSWORD: ${INVENTORY_RABBITMQ_PASSWORD:-change-me}
+      CART_RABBITMQ_PASSWORD: ${CART_RABBITMQ_PASSWORD:-change-me}
+      ORDER_RABBITMQ_PASSWORD: ${ORDER_RABBITMQ_PASSWORD:-change-me}
+      PAYMENT_RABBITMQ_PASSWORD: ${PAYMENT_RABBITMQ_PASSWORD:-change-me}
+    entrypoint: ["python3", "/create_service_logins.py"]
+    volumes:
+      - ./infrastructure/rabbitmq/create_service_logins.py:/create_service_logins.py:ro
+    depends_on:
+      rabbitmq:
         condition: service_healthy
     networks:
       - shopsphere-network
@@ -188,21 +215,65 @@ services:
     ports:
       - "127.0.0.1:${SERVER_PORT:-8080}:8080"
 
-  # Customers and login. It signs the tokens, so only this service gets the private key.
-  identity-service:
+  # Accounts, logins and tokens, for people and for services. The browser reaches it through the web shop, at /realms.
+  # The port is for you: its administration is at http://localhost:8180.
+  keycloak:
+    profiles: ["app"]
+    build:
+      context: ./infrastructure/keycloak
+    image: shopsphere-keycloak:local
+    container_name: ${COMPOSE_PROJECT_NAME}-keycloak
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-shopsphere}?currentSchema=keycloak
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-change-me}
+      KC_DB_POOL_MAX_SIZE: 10
+      # Checks a connection before each use. Otherwise the first logins fail after PostgreSQL was restarted.
+      QUARKUS_DATASOURCE_JDBC_VALIDATE_ON_BORROW: "true"
+      KC_HOSTNAME: ${SHOP_URL:-http://localhost:${WEB_PORT:-8088}}
+      KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_PORT:-8180}
+      # The services use http://keycloak:8080.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Encryption ends at the web server in front, or at the load balancer on AWS.
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_LOG_CONSOLE_OUTPUT: json
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-me}
+      # realm.json needs these three, at the first start only. No defaults for secrets: it refuses to start.
+      SHOP_URL: ${SHOP_URL:-http://localhost:${WEB_PORT:-8088}}
+      ORDER_SERVICE_SECRET: ${ORDER_SERVICE_SECRET:-}
+      CUSTOMER_SERVICE_SECRET: ${CUSTOMER_SERVICE_SECRET:-}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
+    depends_on:
+      database-setup:
+        condition: service_completed_successfully
+    networks:
+      - shopsphere-network
+    healthcheck:
+      # The image has no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  customer-service:
     <<: *service
     build:
       context: ./backend
       args:
-        SERVICE: identity-service
-    image: shopsphere-identity-service:local
+        SERVICE: customer-service
+    image: shopsphere-customer-service:local
     environment:
       <<: *service-environment
-      DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-change-me}
-      # No defaults for secrets: the service refuses to start without them.
-      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
-      JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
-      ORDER_SERVICE_SECRET: ${ORDER_SERVICE_SECRET:-}
+      DB_PASSWORD: ${CUSTOMER_DB_PASSWORD:-change-me}
+      # Its password at Keycloak, when it blocks an account.
+      CUSTOMER_SERVICE_SECRET: ${CUSTOMER_SERVICE_SECRET:-}
 
   catalog-service:
     <<: *service
@@ -214,6 +285,7 @@ services:
     environment:
       <<: *service-environment
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:-change-me}
+      RABBITMQ_PASSWORD: ${CATALOG_RABBITMQ_PASSWORD:-change-me}
 
   inventory-service:
     <<: *service
@@ -225,6 +297,7 @@ services:
     environment:
       <<: *service-environment
       DB_PASSWORD: ${INVENTORY_DB_PASSWORD:-change-me}
+      RABBITMQ_PASSWORD: ${INVENTORY_RABBITMQ_PASSWORD:-change-me}
 
   cart-service:
     <<: *service
@@ -236,6 +309,7 @@ services:
     environment:
       <<: *service-environment
       DB_PASSWORD: ${CART_DB_PASSWORD:-change-me}
+      RABBITMQ_PASSWORD: ${CART_RABBITMQ_PASSWORD:-change-me}
 
   order-service:
     <<: *service
@@ -247,7 +321,8 @@ services:
     environment:
       <<: *service-environment
       DB_PASSWORD: ${ORDER_DB_PASSWORD:-change-me}
-      # Its password at identity-service, when it calls other services.
+      RABBITMQ_PASSWORD: ${ORDER_RABBITMQ_PASSWORD:-change-me}
+      # Its password at Keycloak, when it calls other services.
       ORDER_SERVICE_SECRET: ${ORDER_SERVICE_SECRET:-}
 
   payment-service:
@@ -260,6 +335,7 @@ services:
     environment:
       <<: *service-environment
       DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-change-me}
+      RABBITMQ_PASSWORD: ${PAYMENT_RABBITMQ_PASSWORD:-change-me}
 
   # The web shop. nginx serves the pages and passes /api on to the gateway.
   web:
@@ -527,9 +603,9 @@ services:
       EXECUTOR_PROJECT: ${COMPOSE_PROJECT_NAME}
       # The name in AMS and the service in this file. Databases are missing on purpose.
       EXECUTOR_TARGETS: >-
-        {"gateway": "gateway", "identity-service": "identity-service", "catalog-service": "catalog-service",
+        {"gateway": "gateway", "customer-service": "customer-service", "catalog-service": "catalog-service",
         "inventory-service": "inventory-service", "cart-service": "cart-service", "order-service": "order-service",
-        "payment-service": "payment-service", "shopsphere-web": "web"}
+        "payment-service": "payment-service", "shopsphere-web": "web", "keycloak": "keycloak"}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:

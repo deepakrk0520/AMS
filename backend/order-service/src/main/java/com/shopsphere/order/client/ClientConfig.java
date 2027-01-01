@@ -20,8 +20,8 @@ class ClientConfig {
     }
 
     @Bean
-    IdentityClient identityClient(ServiceClients clients) {
-        return clients.create("identity-service", IdentityClient.class);
+    CustomerClient customerClient(ServiceClients clients) {
+        return clients.create("customer-service", CustomerClient.class);
     }
 
     @Bean

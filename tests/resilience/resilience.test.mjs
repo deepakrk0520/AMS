@@ -20,7 +20,7 @@ async function shopWhile(action) {
   let shopping = true
   const shoppers = await Promise.all(Array.from({ length: 5 }, simulator.newShopper))
   const crowd = shoppers.map(async (one) => {
-    while (shopping) statuses.push(await simulator.buy(one, products, 'tok_visa').then((order) => order.status, () => 0))
+    while (shopping) statuses.push(await simulator.buyAndThinkAgain(one, products, 'tok_visa').then((order) => order.status, () => 0))
   })
   try {
     await action()
@@ -91,7 +91,7 @@ test('without RabbitMQ, orders work and refunds wait', async () => {
   compose('stop', 'rabbitmq')
   const order = await buy()
   assert.equal(order.status, 201)
-  await simulator.call('POST', `/orders/${order.data.id}/cancel`, { token: shopper.token })
+  await simulator.call('POST', `/orders/${order.data.id}/cancel`, { session: shopper.session })
   // payment-service cannot hear about it yet.
   assert.equal(shopSql(`SELECT status FROM payment.payments WHERE order_id = '${order.data.id}'`), 'CAPTURED')
   compose('start', 'rabbitmq')
@@ -110,12 +110,22 @@ for (const service of ['order-service', 'payment-service', 'inventory-service'])
 
 test('without the cart, people can still look at products and at their orders', async () => {
   compose('stop', 'cart-service')
-  const status = async (path) => (await simulator.call('GET', path, { token: shopper.token })).status
+  const status = async (path) => (await simulator.call('GET', path, { session: shopper.session })).status
   assert.equal(await status('/cart'), 503)
   assert.equal(await status('/products'), 200)
   assert.equal(await status('/orders'), 200)
   compose('start', 'cart-service')
   await buysAgain(120)
+})
+
+test('without Keycloak, people who are signed in can go on shopping', async () => {
+  const signedIn = await simulator.newShopper()
+  await simulator.buy(signedIn, products, 'tok_visa') // the services have their own token now, too
+  compose('stop', 'keycloak')
+  assert.equal((await simulator.buy(signedIn, products, 'tok_visa')).status, 201)
+  await assert.rejects(simulator.newShopper())
+  compose('up', '-d', '--no-deps', '--wait', 'keycloak')
+  await simulator.newShopper()
 })
 
 test('without the configuration and the discovery, running services continue', async () => {
@@ -140,7 +150,7 @@ test('a second instance takes over while the first one is away', { timeout: 300_
 test('when PostgreSQL is away, the shop answers quickly, and recovers without a restart', { timeout: 300_000 }, async () => {
   compose('stop', 'postgres')
   const began = Date.now()
-  const { status } = await simulator.call('GET', '/orders', { token: shopper.token })
+  const { status } = await simulator.call('GET', '/orders', { session: shopper.session })
   assert.ok(status >= 500, `status ${status}`)
   assert.ok(Date.now() - began < 35_000)
   compose('start', 'postgres')
@@ -150,7 +160,7 @@ test('when PostgreSQL is away, the shop answers quickly, and recovers without a 
 
 test('when the payment provider is slow and fails, nobody pays twice', { timeout: 600_000 }, async () => {
   const statuses = await shopWhile(async () => {
-    await simulator.call('PUT', '/admin/faults/payment-service/PAYMENT_OUTAGE?seconds=20', { token: admin })
+    await simulator.call('PUT', '/admin/faults/payment-service/PAYMENT_OUTAGE?seconds=20', { session: admin })
     await sleep(25_000)
   })
   assert.ok(statuses.includes(503))

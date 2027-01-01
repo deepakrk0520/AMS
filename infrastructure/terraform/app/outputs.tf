@@ -11,9 +11,9 @@ output "cluster" {
 }
 
 # For "aws ecs run-task", see Jenkinsfile.deploy
-output "database_setup" {
+output "setup" {
   value = {
-    task_definition = module.database_setup.task_definition_arn
+    tasks = [module.database_setup.task_definition_arn, module.broker_setup.task_definition_arn]
     network = jsonencode({
       awsvpcConfiguration = {
         subnets        = [for subnet in aws_subnet.private : subnet.id]

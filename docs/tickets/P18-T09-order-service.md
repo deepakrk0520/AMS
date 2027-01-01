@@ -9,7 +9,7 @@ A checkout across five services ends in exactly one of two ways: paid and ordere
 | | Step | Service | Undone by |
 |---|---|---|---|
 | 1 | Note that a checkout is running | order | deleting the note |
-| 2 | Read cart, address, prices | cart, identity, catalog | |
+| 2 | Read cart, address, prices | cart, customer, catalog | |
 | 3 | Take the stock | inventory | `checkout.failed` |
 | 4 | Save the order as `PENDING` | order | `PAYMENT_FAILED` |
 | 5 | **Take the money** | payment | `checkout.failed` |

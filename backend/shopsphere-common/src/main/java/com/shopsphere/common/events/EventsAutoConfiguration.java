@@ -19,6 +19,8 @@ public class EventsAutoConfiguration {
 
     @Bean
     TopicExchange events(@Value("${app.messaging.exchange}") String name) {
-        return new TopicExchange(name);
+        TopicExchange exchange = new TopicExchange(name);
+        exchange.setShouldDeclare(false); // it belongs to all services, so none of them may create or delete it
+        return exchange;
     }
 }

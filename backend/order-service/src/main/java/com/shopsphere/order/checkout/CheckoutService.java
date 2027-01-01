@@ -16,7 +16,7 @@ import com.shopsphere.common.error.ServiceUnavailableException;
 import com.shopsphere.order.client.CartClient;
 import com.shopsphere.order.client.CatalogClient;
 import com.shopsphere.order.client.CatalogClient.Product;
-import com.shopsphere.order.client.IdentityClient;
+import com.shopsphere.order.client.CustomerClient;
 import com.shopsphere.order.client.InventoryClient;
 import com.shopsphere.order.client.InventoryClient.Reservation;
 import com.shopsphere.order.client.PaymentClient;
@@ -52,17 +52,17 @@ public class CheckoutService {
     private final OrderService orderService;
     private final CartClient carts;
     private final CatalogClient catalog;
-    private final IdentityClient identity;
+    private final CustomerClient customers;
     private final InventoryClient inventory;
     private final PaymentClient payments;
 
     CheckoutService(CheckoutSteps steps, OrderService orderService, CartClient carts, CatalogClient catalog,
-            IdentityClient identity, InventoryClient inventory, PaymentClient payments) {
+            CustomerClient customers, InventoryClient inventory, PaymentClient payments) {
         this.steps = steps;
         this.orderService = orderService;
         this.carts = carts;
         this.catalog = catalog;
-        this.identity = identity;
+        this.customers = customers;
         this.inventory = inventory;
         this.payments = payments;
     }
@@ -79,7 +79,7 @@ public class CheckoutService {
         try {
             items = carts.items(customerId);
             Order order = new Order(orderId, customerId, idempotencyKey,
-                    identity.address(customerId, request.addressId()), withCurrentPrices(items));
+                    customers.address(customerId, request.addressId()), withCurrentPrices(items));
             inventory.reserve(orderId, new Reservation(items));
             steps.place(order);
             payments.charge(orderId, new Charge(customerId, order.getTotal(), request.paymentToken()));

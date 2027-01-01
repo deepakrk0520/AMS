@@ -19,9 +19,8 @@ class RoutesTest extends GatewayTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            /api/v1/auth/login                       | identity-service
-            /api/v1/customers/me                     | identity-service
-            /api/v1/admin/customers?enabled=true     | identity-service
+            /api/v1/customers/me                     | customer-service
+            /api/v1/admin/customers?enabled=true     | customer-service
             /api/v1/products?search=red%20lamp       | catalog-service
             /api/v1/products/7                       | catalog-service
             /api/v1/categories                       | catalog-service

@@ -108,9 +108,11 @@ directly on the developer's machine).
 
 | What | Who |
 |---|---|
-| The six schemas, and a database user for each service | `database-setup`, a container that runs `infrastructure/docker/create-service-schemas.sh` and ends |
+| A schema and a database user for each service, and for Keycloak | `database-setup`, a container that runs `infrastructure/docker/create-service-schemas.sh` and ends |
 | The tables in a schema | the service itself, with Flyway, each time it starts |
-| Exchange and queues in RabbitMQ | each service its own (`common/events`) |
+| The logins and the common exchange in RabbitMQ | `broker-setup`, a container that runs `infrastructure/rabbitmq/create_service_logins.py` and ends |
+| The queues in RabbitMQ | each service its own (`common/events`) |
+| Clients, roles and rules for passwords | Keycloak at its first start, from `infrastructure/keycloak/realm.json` |
 | The read-only user for the agents | `mcp-database-user` |
 
 ## The database of a service
@@ -138,7 +140,7 @@ docker compose exec postgres psql -U shopsphere -d shopsphere -c "SELECT status,
 
 ### Data from before
 
-Older versions kept all tables in the schema `public`. The services do not use it, and nothing deletes it.
+Older versions kept all tables in the schema `public`. The services do not use it, and nothing deletes it. The same is true for the schema `identity` of Phase 18.
 
 ## Running a service without a container
 

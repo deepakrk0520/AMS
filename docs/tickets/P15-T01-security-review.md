@@ -1,5 +1,8 @@
 # P15-T01 - Application Security Review
 
+> **Changed in Phase 19:** findings 1 to 3 are solved in another way now. Keycloak ends the session and locks accounts, tokens live 5 minutes instead of 15, and the role is
+> read from the token again. So a blocked admin stays admin for up to 5 minutes. See [P19-T01](P19-T01-keycloak.md).
+
 I went through both APIs, both websites, the containers and the dependencies with one question: what would an attacker try first?
 
 ## Findings

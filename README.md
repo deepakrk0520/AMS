@@ -23,6 +23,7 @@ node scripts/demo.mjs
 | AI | none | LangGraph, LangChain, MCP, RAG with pgvector |
 | Pages | React, JavaScript, Vite | React, JavaScript, Vite |
 | Data | PostgreSQL, Redis, RabbitMQ | PostgreSQL, Redis |
+| Login | Keycloak (OpenID Connect) | its own |
 
 ShopSphere does not know AMS and works without it. Between them are Prometheus, Loki, Tempo and Grafana.
 
@@ -32,7 +33,8 @@ ShopSphere does not know AMS and works without it. Between them are Prometheus, 
 |---|---|
 | How the shop is cut into services, and what that costs | [Backend architecture](docs/architecture/backend-architecture.md), [ADR-016](docs/adr/ADR-016-microservices.md) |
 | A checkout across five services that never charges twice | [ADR-005](docs/adr/ADR-005-checkout-saga.md), [ADR-006](docs/adr/ADR-006-transactional-outbox.md) |
-| 30 patterns: where, why, and what they cost | [Design patterns](docs/architecture/design-patterns.md) |
+| 32 patterns: where, why, and what they cost | [Design patterns](docs/architecture/design-patterns.md) |
+| Login with Keycloak, tokens that each service checks, and a RabbitMQ login per service | [ADR-019](docs/adr/ADR-019-keycloak.md), [P19-T04](docs/tickets/P19-T04-rabbitmq-logins.md) |
 | Agents in a fixed order, instead of agents that choose freely | [ADR-008](docs/adr/ADR-008-langgraph-workflow.md) |
 | Why an attacker gains little by tricking the model | [Guardrails](docs/tickets/P12-T01-guardrails-architecture.md) |
 | How the AI may repair something without having any rights | [ADR-013](docs/adr/ADR-013-remediation.md) |
@@ -57,7 +59,7 @@ ShopSphere does not know AMS and works without it. Between them are Prometheus, 
 ```
 backend                   the shop
   gateway                   the only way in
-  identity-service          customers, login, tokens
+  customer-service          customers, addresses
   catalog-service           products, categories
   inventory-service         stock, reservations
   cart-service              carts
@@ -70,7 +72,7 @@ frontend/shopsphere-web   its pages
 frontend/ams-web          the pages of AMS
 ai/ams-api                incidents, approvals, repairs
 ai/ams-agents             the agents, and the MCP server with their tools
-infrastructure            Prometheus, Grafana, Loki, Tempo, Jenkins, Terraform
+infrastructure            Keycloak, RabbitMQ, Prometheus, Grafana, Loki, Tempo, Jenkins, Terraform
 tests                     tests of the whole system: integration, load, resilience
 scripts                   demo.mjs, and simulate.mjs for shoppers and failures
 docs                      everything written
@@ -94,5 +96,6 @@ Some folders of the first plan are empty: `n8n`, `infrastructure/kubernetes` and
 | 16 | Demo and documentation | done |
 | 17 | AI evaluation | done, with a free model on a laptop |
 | 18 | Microservices for the shop | done |
+| 19 | Keycloak, refresh tokens, a RabbitMQ login per service | done |
 
 **How good is the AI?** In the last complete evaluation, the free model `qwen3.5:9b` found 15 of 23 causes in invented incidents. After a repair, the four weakest cases went from 1 to 7 of 8. The [details](docs/tickets/P17-T08-root-cause-accuracy.md) say what these numbers prove and what not. **Not proven:** real incidents, and OpenAI's models.

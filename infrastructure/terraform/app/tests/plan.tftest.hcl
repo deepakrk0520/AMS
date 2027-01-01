@@ -55,8 +55,12 @@ run "production_has_two_of_everything_except_the_clock" {
 run "every_service_has_its_own_database_password" {
   command = plan
   assert {
-    condition     = alltrue([for name, keys in local.secret_keys : !contains(keys, "JWT_PRIVATE_KEY") || name == "identity-service"])
-    error_message = "Only identity-service may sign tokens"
+    condition     = alltrue([for name, keys in local.secret_keys : !contains(keys, "RABBITMQ_DEFAULT_PASS") || name == "broker-setup"])
+    error_message = "No service may use the admin of RabbitMQ"
+  }
+  assert {
+    condition     = toset([for name, keys in local.secret_keys : name if contains(keys, "ORDER_SERVICE_SECRET")]) == toset(["keycloak", "order-service"])
+    error_message = "Only order-service may sign in as order-service"
   }
   assert {
     condition     = length([for name, keys in local.secret_keys : name if contains(keys, "DB_PASSWORD")]) == 6
@@ -66,6 +70,10 @@ run "every_service_has_its_own_database_password" {
 
 run "nothing_with_data_is_public" {
   command = plan
+  assert {
+    condition     = local.routes["keycloak"].paths == ["/realms/shopsphere/*", "/resources/*"]
+    error_message = "The administration of Keycloak must not be on the internet"
+  }
   assert {
     condition     = !aws_mq_broker.main.publicly_accessible && aws_db_instance.main.storage_encrypted && aws_elasticache_replication_group.main.transit_encryption_enabled
     error_message = "Data must be encrypted and private"

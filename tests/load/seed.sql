@@ -1,6 +1,6 @@
 -- Every service gets its part, as if the events had brought it there.
 -- A shop after a few good years: 10,000 products, 20,000 customers and 300,000 orders (P15-T03).
--- Nobody can sign in as these customers, because their password hash is not a hash.
+-- Nobody can sign in as these customers, because Keycloak does not know them.
 INSERT INTO catalog.categories (id, name) SELECT gen_random_uuid(), 'Load ' || n FROM generate_series(1, 20) n;
 
 INSERT INTO catalog.products (id, sku, name, description, price, category_id, active, created_at, updated_at, version)
@@ -20,11 +20,11 @@ SELECT id, sku, name, 0, 1000000, 10 FROM catalog.products WHERE sku LIKE 'LOAD-
 INSERT INTO cart.products (id, sku, name, price, active, version)
 SELECT id, sku, name, price, true, 0 FROM catalog.products WHERE sku LIKE 'LOAD-%';
 
-INSERT INTO identity.users (email, password_hash, role, first_name, last_name)
-SELECT 'load-' || n || '@example.com', 'nobody', 'CUSTOMER', 'Load', 'User ' || n FROM generate_series(1, 20000) n;
+INSERT INTO customer.customers (id, email, first_name, last_name)
+SELECT gen_random_uuid(), 'load-' || n || '@example.com', 'Load', 'User ' || n FROM generate_series(1, 20000) n;
 
 CREATE TEMP TABLE numbered_users AS
-SELECT id, row_number() OVER () AS n FROM identity.users WHERE email LIKE 'load-%';
+SELECT id, row_number() OVER () AS n FROM customer.customers WHERE email LIKE 'load-%';
 CREATE TEMP TABLE numbered_products AS
 SELECT id, sku, name, price, row_number() OVER () AS n FROM catalog.products WHERE sku LIKE 'LOAD-%';
 

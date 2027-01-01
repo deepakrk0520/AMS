@@ -1,28 +1,18 @@
-import { Link, useLocation } from 'react-router-dom'
 import Alert from '../components/Alert.jsx'
-import FormField from '../components/FormField.jsx'
-import SuccessMessage from '../components/SuccessMessage.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { useAction } from '../hooks/useAction.js'
 
+/** Shown instead of a page that needs a login. */
 export default function Login() {
-  const { login } = useAuth()
-  const { state } = useLocation()
-  // Signing in makes PublicOnlyRoute leave this page, so there is nothing to do afterwards.
-  const signIn = useAction(login)
+  const { login, signUp, error } = useAuth()
 
   return (
     <section className="card">
       <title>Log in | ShopSphere</title>
-      <h1>Log in</h1>
-      {state?.registered && <SuccessMessage>Account created. Please log in.</SuccessMessage>}
-      <Alert>{signIn.error}</Alert>
-      <form onSubmit={signIn.submit}>
-        <FormField label="Email" name="email" type="email" autoComplete="email" required />
-        <FormField label="Password" name="password" type="password" autoComplete="current-password" required />
-        <button className="btn btn-block" disabled={signIn.pending}>Log in</button>
-      </form>
-      <p className="muted">No account? <Link to="/register" state={state}>Sign up</Link></p>
+      <h1>Please log in</h1>
+      {error && <Alert>The login did not work. Please try again.</Alert>}
+      <p className="muted">You need an account for this page. Afterwards you come back here.</p>
+      <button className="btn btn-block" onClick={login}>Log in</button>
+      <p className="muted">No account? <button className="btn btn-secondary" onClick={signUp}>Sign up</button></p>
     </section>
   )
 }

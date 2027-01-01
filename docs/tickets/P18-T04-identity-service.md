@@ -1,5 +1,7 @@
 # P18-T04 - identity-service and Tokens
 
+> **Changed in Phase 19:** Keycloak signs the tokens, and this service is now `customer-service`. See [P19-T02](P19-T02-customer-service.md).
+
 ## Goal
 
 One service knows who people are. All others can trust its word without asking.

@@ -6,7 +6,7 @@ One address for the browser, and one place for everything that concerns all requ
 
 ## What a request goes through
 
-1. Is the token valid, and has the session not been ended?
+1. Is the token valid? (Until Phase 19, it also asked whether the session had been ended.)
 2. Not more than 600 requests per minute?
 3. Which service? (`Routes`)
 4. Is its circuit breaker closed? Otherwise 503 at once.

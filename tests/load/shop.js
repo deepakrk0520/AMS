@@ -7,7 +7,6 @@ import { check } from 'k6'
 
 const API = `${__ENV.API_URL}/api/v1`
 const PEAK = Number(__ENV.PEAK || 100)
-const SHOPPERS = 90 // one for each virtual user that exists at the start
 const WORDS = ['lamp', 'chair', 'mug 12', 'bottle', 'keyboard 99', 'nothing like this']
 
 const phases = (peak) => [
@@ -45,21 +44,14 @@ function send(name, method, path, body, token, headers = {}) {
   return response.json()
 }
 
-/** Creates the shoppers before the measurement. */
+/** run.mjs has signed the shoppers in, like people in a browser. */
+const shoppers = JSON.parse(open('/shoppers/shoppers.json'))
+
 export function setup() {
-  const products = send('setup', 'GET', '/products?size=100').content.map((product) => product.id)
-  const shoppers = Array.from({ length: SHOPPERS }, () => {
-    const email = `load-${crypto.randomUUID()}@example.com`
-    const password = crypto.randomUUID()
-    send('setup', 'POST', '/auth/register', { firstName: 'Load', lastName: 'Test', email, password })
-    const token = send('setup', 'POST', '/auth/login', { email, password }).accessToken
-    const address = { line1: '1 Main Street', city: 'Pune', state: 'MH', postalCode: '411001', country: 'India' }
-    return { token, addressId: send('setup', 'POST', '/customers/me/addresses', address, token).id }
-  })
-  return { products, shoppers }
+  return { products: send('setup', 'GET', '/products?size=100').content.map((product) => product.id) }
 }
 
-export function browse({ products, shoppers }) {
+export function browse({ products }) {
   const page = Math.floor(Math.random() * 20)
   const kind = Math.random()
   if (kind < 0.35) send('list', 'GET', `/products?page=${page}&sort=price,asc`)
@@ -69,7 +61,7 @@ export function browse({ products, shoppers }) {
 }
 
 /** Every shopper has one cart, so no two virtual users share a shopper. */
-export function buy({ products, shoppers }) {
+export function buy({ products }) {
   const { token, addressId } = shoppers[__VU % shoppers.length]
   send('cart', 'POST', '/cart/items', { productId: pick(products), quantity: 1 }, token)
   send('checkout', 'POST', '/checkout', { addressId, paymentToken: 'tok_visa' }, token, { 'Idempotency-Key': crypto.randomUUID() })

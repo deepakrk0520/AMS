@@ -28,7 +28,8 @@ SELECT 'CREATE ROLE shop_diagnostics NOLOGIN'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'shop_diagnostics') \gexec
 SQL
 
-create_service identity-service identity "${IDENTITY_DB_PASSWORD:-change-me}"
+create_service keycloak keycloak "${KEYCLOAK_DB_PASSWORD:-change-me}"
+create_service customer-service customer "${CUSTOMER_DB_PASSWORD:-change-me}"
 create_service catalog-service catalog "${CATALOG_DB_PASSWORD:-change-me}"
 create_service inventory-service inventory "${INVENTORY_DB_PASSWORD:-change-me}"
 create_service cart-service cart "${CART_DB_PASSWORD:-change-me}"

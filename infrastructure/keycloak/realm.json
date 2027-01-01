@@ -1,0 +1,125 @@
+{
+  "realm": "shopsphere",
+  "displayName": "ShopSphere",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "passwordPolicy": "length(8) and maxLength(72) and notUsername",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "adminEventsEnabled": true,
+  "roles": {
+    "realm": [
+      { "name": "CUSTOMER", "description": "Buys in the shop. Everybody who signs up gets this role" },
+      { "name": "ADMIN", "description": "Manages products, stock, orders and customers" },
+      { "name": "default-roles-shopsphere", "composite": true, "composites": { "realm": ["CUSTOMER"] } }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-shopsphere" },
+  "clientScopes": [
+    {
+      "name": "shop",
+      "description": "What the services know about a person",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false" },
+      "protocolMappers": [
+        { "name": "id", "protocol": "openid-connect", "protocolMapper": "oidc-sub-mapper",
+          "config": { "access.token.claim": "true" } },
+        { "name": "audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "shopsphere-api", "access.token.claim": "true", "id.token.claim": "false" } },
+        { "name": "roles", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": { "claim.name": "roles", "multivalued": "true", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "true" } },
+        { "name": "email", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "email", "claim.name": "email", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "true" } },
+        { "name": "first name", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "firstName", "claim.name": "given_name", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "true" } },
+        { "name": "last name", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "lastName", "claim.name": "family_name", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "true" } }
+      ]
+    },
+    {
+      "name": "internal",
+      "description": "Opens the /internal endpoints of the services",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        { "name": "audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "shopsphere-api", "access.token.claim": "true", "id.token.claim": "false" } }
+      ]
+    },
+    {
+      "name": "kc-admin-api",
+      "description": "Opens the administration of Keycloak. What a client may do there depends on its roles",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        { "name": "audience", "protocol": "openid-connect", "protocolMapper": "oidc-admin-api-audience-mapper",
+          "config": { "access.token.claim": "true" } }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "shopsphere-web",
+      "name": "ShopSphere",
+      "description": "The web shop. It runs in the browser and cannot keep a secret, so it has none and must use PKCE",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["${SHOP_URL}/signed-in"],
+      "webOrigins": ["${SHOP_URL}"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "${SHOP_URL}/" },
+      "defaultClientScopes": ["shop"],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "order-service",
+      "description": "Calls other services in its own name",
+      "secret": "${ORDER_SERVICE_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["internal"],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "customer-service",
+      "description": "Blocks and unblocks accounts for the admins of the shop",
+      "secret": "${CUSTOMER_SERVICE_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["kc-admin-api"],
+      "optionalClientScopes": []
+    }
+  ],
+  "scopeMappings": [
+    { "client": "shopsphere-web", "roles": ["CUSTOMER", "ADMIN"] }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [{ "client": "customer-service", "roles": ["manage-users"] }]
+  },
+  "users": [
+    {
+      "username": "service-account-customer-service",
+      "enabled": true,
+      "serviceAccountClientId": "customer-service",
+      "clientRoles": { "realm-management": ["manage-users"] }
+    }
+  ]
+}

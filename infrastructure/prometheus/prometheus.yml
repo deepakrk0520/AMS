@@ -25,7 +25,7 @@ scrape_configs:
     static_configs:
       - targets:
           - gateway:8080
-          - identity-service:8080
+          - customer-service:8080
           - catalog-service:8080
           - inventory-service:8080
           - cart-service:8080
@@ -38,6 +38,13 @@ scrape_configs:
       - source_labels: [__address__]
         regex: (.+):8080
         target_label: service
+
+  # Keycloak: logins, failed logins and memory.
+  - job_name: keycloak
+    static_configs:
+      - targets: ["keycloak:9000"]
+        labels:
+          service: keycloak
 
   - job_name: postgres
     static_configs:

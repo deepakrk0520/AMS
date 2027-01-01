@@ -38,7 +38,6 @@ export const apiError = (status, message) => HttpResponse.json({ status, message
 
 /** Plays the backend for the tests: a shop with one product and a customer with an empty cart. */
 export const server = setupServer(
-  http.get(url('/auth/me'), () => HttpResponse.json(customer)),
   http.get(url('/categories'), () => HttpResponse.json([audio])),
   http.get(url('/products'), () => HttpResponse.json(pageOf(headphones))),
   http.get(url('/products/p1'), () => HttpResponse.json(headphones)),

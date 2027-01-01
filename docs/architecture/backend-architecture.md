@@ -7,9 +7,10 @@ Nine programs in Java 21 with Spring Boot 3.5 and Spring Cloud 2025.0. Each one 
 ```mermaid
 flowchart TB
   web[web shop] --> gw[gateway]
-  gw --> identity & catalog & inventory & cart & order & payment
+  web -- "login" --> kc[Keycloak]
+  gw --> customer & catalog & inventory & cart & order & payment
   subgraph Services
-    identity[identity-service]
+    customer[customer-service]
     catalog[catalog-service]
     inventory[inventory-service]
     cart[cart-service]
@@ -17,19 +18,20 @@ flowchart TB
     payment[payment-service]
   end
   order -- "1 cart, 5 empty it" --> cart
-  order -- "2 address" --> identity
+  order -- "2 address" --> customer
   order -- "2 prices" --> catalog
   order -- "3 reserve stock" --> inventory
   order -- "4 charge" --> payment
   catalog & inventory & cart & order & payment <-- events --> mq[[RabbitMQ]]
+  customer -- "block an account" --> kc
   config[config-service] -. settings .-> Services
   discovery[discovery-service] -. addresses .-> gw & Services
 ```
 
 | Service | Job | Schema and database user | Works without |
 |---|---|---|---|
-| `gateway` | The only way in. Routes, rate limit, sessions that were ended, combined order page | none | any single service |
-| `identity-service` | Customers, addresses, login. Signs the tokens | `identity` | RabbitMQ, and Redis except for the logout |
+| `gateway` | The only way in. Routes, rate limit, combined order page | none | any single service |
+| `customer-service` | Customers and addresses | `customer` | everything else. To block an account it needs Keycloak |
 | `catalog-service` | Products and categories. A read model for shoppers | `catalog` | RabbitMQ, Redis, all other services |
 | `inventory-service` | Stock, and reservations for orders | `inventory` | RabbitMQ |
 | `cart-service` | One cart for each customer, with a copy of the product data | `cart` | all other services |
@@ -37,6 +39,9 @@ flowchart TB
 | `payment-service` | Payments and refunds | `payment` | RabbitMQ |
 | `config-service` | The settings of all services, as files with a history in Git | none | |
 | `discovery-service` | Knows the address of each running instance (Eureka) | none | |
+
+**Keycloak** is not one of our programs. It does the login and signs all tokens, for people and for services ([ADR-019](../adr/ADR-019-keycloak.md)). Without it nobody can sign in,
+but whoever is signed in can go on for a few minutes.
 
 `shopsphere-common` is a library, not a service: errors, security, events, calls between services, logs. It contains **no business code**, because shared business code would tie the services together again.
 
@@ -66,7 +71,7 @@ An event carries a version. An old event that arrives late cannot overwrite newe
 sequenceDiagram
   participant O as order-service
   participant C as cart
-  participant X as identity, catalog
+  participant X as customer, catalog
   participant I as inventory
   participant P as payment
   O->>O: note that a checkout is running

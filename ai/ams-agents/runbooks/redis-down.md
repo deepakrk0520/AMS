@@ -3,8 +3,8 @@
 ## Symptoms
 
 The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. `catalog-service`
-logs `Redis cache get failed`. During this time there is no limit for failed logins (`identity-service`) and for requests (`gateway`),
-and a token stays valid after the logout until it expires.
+logs `Redis cache get failed`. During this time the `gateway` has no limit for requests. Logins are not
+affected, because Keycloak does not use Redis.
 
 ## Checks
 

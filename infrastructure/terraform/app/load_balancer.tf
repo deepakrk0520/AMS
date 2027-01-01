@@ -81,10 +81,12 @@ resource "aws_lb_listener" "https" {
 
 locals {
   routes = {
-    gateway = { priority = 10, host = local.shop_host, path = "/api/*", from = null, health = "/actuator/health", port = 8080 }
-    web     = { priority = 20, host = local.shop_host, path = "/*", from = null, health = "/", port = 80 }
-    ams-api = { priority = 40, host = local.ams_host, path = "/api/*", from = var.ams_allowed_cidrs, health = "/api/v1/health", port = 8000 }
-    ams-web = { priority = 50, host = local.ams_host, path = "/*", from = var.ams_allowed_cidrs, health = "/", port = 80 }
+    gateway = { priority = 10, host = local.shop_host, paths = ["/api/*"], from = null, health = "/actuator/health", port = 8080 }
+    # Only the pages for customers. Nobody can reach the administration of Keycloak from the internet.
+    keycloak = { priority = 15, host = local.shop_host, paths = ["/realms/shopsphere/*", "/resources/*"], from = null, health = "/realms/shopsphere", port = 8080 }
+    web      = { priority = 20, host = local.shop_host, paths = ["/*"], from = null, health = "/", port = 80 }
+    ams-api  = { priority = 40, host = local.ams_host, paths = ["/api/*"], from = var.ams_allowed_cidrs, health = "/api/v1/health", port = 8000 }
+    ams-web  = { priority = 50, host = local.ams_host, paths = ["/*"], from = var.ams_allowed_cidrs, health = "/", port = 80 }
   }
 }
 
@@ -116,7 +118,7 @@ resource "aws_lb_listener_rule" "main" {
   }
   condition {
     path_pattern {
-      values = [each.value.path]
+      values = each.value.paths
     }
   }
   dynamic "condition" {

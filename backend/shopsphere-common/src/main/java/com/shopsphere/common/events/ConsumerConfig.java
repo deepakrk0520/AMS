@@ -7,10 +7,13 @@ import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Declarable;
 import org.springframework.amqp.core.Declarables;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.config.ContainerCustomizer;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
 import org.springframework.amqp.rabbit.retry.MessageRecoverer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -30,14 +33,14 @@ import org.springframework.transaction.TransactionException;
  *     |
  *     +----------- any other problem ---> shopsphere.X.failed (Dead Letter Queue), where a person looks at it
  * </pre>
+ *
+ * The three queues are connected by an exchange of their own, with the name of the service. With the default exchange
+ * of RabbitMQ, a service would need the right to write into every queue.
  */
 @Configuration
 @ConditionalOnBean(EventHandler.class)
 @Import({ EventConsumer.class, Inbox.class })
 class ConsumerConfig {
-
-    /** The name of the default exchange. It delivers directly to the queue with the given name. */
-    private static final String DIRECT = "";
 
     private final String queueName;
 
@@ -48,13 +51,22 @@ class ConsumerConfig {
     @Bean
     Declarables eventQueues(TopicExchange events, List<EventHandler<?>> handlers,
             @Value("${app.messaging.retry-delay-ms}") int retryDelay) {
+        DirectExchange own = new DirectExchange(queueName);
         Queue queue = QueueBuilder.durable(queueName)
-                .deadLetterExchange(DIRECT).deadLetterRoutingKey(retryName()).build();
+                .deadLetterExchange(queueName).deadLetterRoutingKey(retryName()).build();
         Queue retry = QueueBuilder.durable(retryName()).ttl(retryDelay)
-                .deadLetterExchange(DIRECT).deadLetterRoutingKey(queueName).build();
-        List<Declarable> all = new ArrayList<>(List.of(queue, retry, QueueBuilder.durable(failedName()).build()));
+                .deadLetterExchange(queueName).deadLetterRoutingKey(queueName).build();
+        Queue failed = QueueBuilder.durable(failedName()).build();
+        List<Declarable> all = new ArrayList<>(List.of(own, queue, retry, failed));
+        List.of(queue, retry, failed).forEach(each -> all.add(BindingBuilder.bind(each).to(own).withQueueName()));
         handlers.forEach(handler -> all.add(BindingBuilder.bind(queue).to(events).with(handler.type())));
         return new Declarables(all);
+    }
+
+    /** The logins may be created a moment after this service has started, so a refused one is tried again. */
+    @Bean
+    ContainerCustomizer<SimpleMessageListenerContainer> patience() {
+        return container -> container.setPossibleAuthenticationFailureFatal(false);
     }
 
     /** Called when an event has failed several times in a row. */
@@ -65,7 +77,7 @@ class ConsumerConfig {
                 // Refused messages go to the retry queue.
                 throw new AmqpRejectAndDontRequeueException("Will be tried again", error);
             }
-            rabbit.send(DIRECT, failedName(), message);
+            rabbit.send(queueName, failedName(), message);
         };
     }
 

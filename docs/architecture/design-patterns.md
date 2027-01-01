@@ -27,7 +27,9 @@ The names in the column "Where" are folders in `backend`. `common` is `backend/s
 | [Timeout, retry, circuit breaker, bulkhead](#timeout-retry-circuit-breaker-bulkhead) | Resilience | `common/client`, `gateway`, `payment-service` |
 | [Graceful degradation](#graceful-degradation) | Resilience | all |
 | [Rate limiting](#rate-limiting) | Resilience | `gateway` |
-| [Access token, zero trust, client credentials](#tokens-and-zero-trust) | Security | `identity-service`, `common/security` |
+| [Access token, zero trust, client credentials](#tokens-and-zero-trust) | Security | Keycloak, `common/security` |
+| [Federated identity, refresh token rotation, just-in-time provisioning](#federated-identity) | Security | Keycloak, `frontend/shopsphere-web`, `customer-service` |
+| [Least privilege for messages](#least-privilege-for-messages) | Security | `infrastructure/rabbitmq` |
 | [Tracing, log aggregation, metrics, health check](#observability-patterns) | Operation | `common/observability`, `infrastructure` |
 | [Service chassis](#service-chassis) | Structure | `common` |
 
@@ -231,7 +233,8 @@ refused for ten seconds. Two protections, each of them right, did harm together.
 
 | Missing | What still works |
 |---|---|
-| Redis | Shopping. Slower, and without limits for requests and logins. Only a logout is refused, because nobody may believe that it has worked |
+| Redis | Shopping. Slower, and without a limit for requests |
+| Keycloak | Everything for people who are signed in, until their token has to be renewed (up to 5 minutes). Nobody new can sign in |
 | RabbitMQ | Everything. Events wait in the database |
 | `cart-service`, `payment-service` or `inventory-service` | Looking at products and orders. No checkout |
 | `payment-service` on the order page | The order, with the note that the payment is not available |
@@ -252,10 +255,34 @@ instances share it. nginx also slows down password guessing.
 
 **Problem.** Who is calling? And can one hijacked service pretend to be a customer?
 
-**Solution.** `identity-service` signs tokens with a private key. Each service checks them with the public key, and trusts nobody only because of the network. Services
+**Solution.** Keycloak signs tokens with a private key. Each service checks them with the public key, and trusts nobody only because of the network. Services
 have their own tokens with the scope `internal`. [ADR-017](../adr/ADR-017-tokens-between-services.md)
 
-**Trade-off.** A signed token cannot be called back. So it lives 15 minutes, and the gateway knows which sessions were ended.
+**Trade-off.** A signed token cannot be called back. It works for up to 5 minutes after a logout or a block.
+
+## Federated identity
+
+**Problem.** Every application that takes passwords can lose them, and each new feature, such as a second factor, would be our own code.
+
+**Solution.** The login is the job of a separate program, Keycloak. The web shop uses the standard OpenID Connect with **PKCE**. Two patterns belong to it:
+
+- **Refresh token rotation.** Access tokens are short, and a refresh token gets the next one. It works only once, so a stolen copy is noticed and ends the session.
+- **Just-in-time provisioning.** `customer-service` creates a customer from the signed token at the first visit. Keycloak does not need to know that this service exists.
+
+**Alternatives.** An own login, or tokens that never reach the browser (Backend for Frontend). Compared in [ADR-019](../adr/ADR-019-keycloak.md).
+
+**Trade-off.** One more important program with 600 MB of memory, and login pages in a foreign look.
+
+## Least privilege for messages
+
+**Problem.** All services shared one login at RabbitMQ. A single hijacked one could have sent "order cancelled" for every order, and got money back.
+
+**Solution.** Each service has its own login. It reaches only its own queues, and may send and receive only the types of events in
+[one short list](../tickets/P19-T04-rabbitmq-logins.md).
+
+**Alternatives.** Signed events prove the sender even later, but need keys in each service. OAuth2 tokens for RabbitMQ would make the events depend on Keycloak.
+
+**Trade-off.** A new event needs a line in the list. Whoever forgets it sees `ACCESS_REFUSED` in the log, and the event waits in the outbox until the right exists.
 
 ## Observability patterns
 
@@ -513,7 +540,7 @@ easier to follow.
 | Service mesh, sidecar (Istio, Envoy) | It moves retries, mTLS and metrics out of the code. For nine services in one language, the library does that with far less to operate. For fifty services in five languages, yes |
 | Strangler fig | A way to replace an old system step by step while customers use it. There were no customers, so there was nothing to protect |
 | Kafka | Strong for streams, replays and very many events. Here, single tasks with retries matter more |
-| Backend for frontend | One gateway for each kind of client. There is only one client |
+| Backend for frontend | One gateway for each kind of client. There is only one client. A second reason for it would be to keep tokens out of the browser ([ADR-019](../adr/ADR-019-keycloak.md)) |
 | Choreographed saga, two-phase commit | Compared in [ADR-005](../adr/ADR-005-checkout-saga.md) |
 | Consumer-driven contract tests (Pact) | They protect teams from each other. Here the system test starts the real services together |
 | Abstract factory, singleton, builder | Spring, Python modules and records already do this |
@@ -523,7 +550,7 @@ easier to follow.
 | Gap | Planned |
 |---|---|
 | Secrets in a vault, TLS and several instances exist as Terraform code, but were never deployed ([P14-T01](../tickets/P14-T01-aws-architecture.md)) | when you deploy |
-| Penetration test by somebody else, second factor for admins | not planned |
+| Penetration test by somebody else, second factor for admins (a setting in Keycloak) | not planned |
 | A real payment provider with webhooks | not planned |
 | Recognising names in ordinary sentences before they reach OpenAI | not planned |
 | Orders to the executor that are signed by the approval. A stolen worker could only restart or resize the two listed services | not planned |

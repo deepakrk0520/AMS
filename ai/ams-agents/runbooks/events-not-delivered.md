@@ -14,7 +14,8 @@ no longer hear from each other: refunds of cancelled orders are late, stock is n
 ## Solutions
 
 - RabbitMQ was down: start it. The events are sent within seconds.
-- Wrong user or password after a change: correct `RABBITMQ_*` and restart the service. Risk: MEDIUM.
+- `ACCESS_REFUSED` in the logs: each service has its own login, and its password or its rights are wrong. Run `docker compose up broker-setup`,
+  which creates all logins again, and restart the service. Risk: MEDIUM.
 
 `EventsFailed` is a different alert: an event has arrived but could not be handled, and waits in the queue `shopsphere.<service>.failed`. That
 needs a person, because the reason does not go away by itself. Read the error in the logs of the service, solve it, and move the message back

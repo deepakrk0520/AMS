@@ -25,8 +25,10 @@ ServiceNow, the chat and OpenAI are optional. Instead of OpenAI, a free model on
 flowchart TB
   subgraph Shop
     web[web<br/>React, nginx] --> gw[gateway<br/>Spring Cloud]
+    web -- login --> kc[keycloak]
+    kc --> pg
     gw --> api[six services<br/>Spring Boot]
-    api --> pg[(postgres<br/>six schemas)]
+    api --> pg[(postgres<br/>a schema for each)]
     gw & api --> redis[(redis)]
     api <--> mq[[rabbitmq]]
     gw & api -.-> plat[config-service<br/>discovery-service]
@@ -61,6 +63,7 @@ flowchart TB
 |---|---|---|
 | `web`, `ams-web` | Pages, and passing API calls on | React, Vite, nginx |
 | `gateway` and six services | Everything about selling: [Backend architecture](backend-architecture.md) | Java 21, Spring Boot 3.5, Spring Cloud |
+| `keycloak` | Accounts, login, all tokens of the shop | Keycloak |
 | `config-service`, `discovery-service` | Settings and addresses of the services | Spring Cloud Config, Eureka |
 | `ams-api` | Incidents, approvals, audit log | Python, FastAPI, SQLAlchemy |
 | `ams-worker` | Health checks, tickets, messages, repairs | Celery |
@@ -109,7 +112,7 @@ sequenceDiagram
 
 | Database | Owner | Who else reads it |
 |---|---|---|
-| `postgres` | Six services, each with its own schema and user. None can read the data of another | `ams-mcp`, with its own user, only through views without personal data |
+| `postgres` | Six services and Keycloak, each with its own schema and user. None can read the data of another | `ams-mcp`, with its own user, only through views without personal data |
 | `ams-postgres` | `ams-api`, `ams-worker` | nobody. The agents use the API |
 | `ams-ai-postgres` | `ams-ai` | nobody |
 
@@ -121,6 +124,7 @@ Nobody writes into the database of somebody else.
 |---|---|---|
 | Browser | no | The services check everything again |
 | Services of the shop | a little | Each one checks each token itself, and has only its own secrets ([ADR-017](../adr/ADR-017-tokens-between-services.md)) |
+| Keycloak | yes | Whoever controls it can be anybody. So its administration cannot be reached through the shop |
 | Text in logs, alerts and comments | no | May contain orders to the model |
 | Language model | no | Can only read and propose |
 | AI backend | a little | AMS applies its own rules to each proposal |
@@ -161,6 +165,7 @@ More: [Guardrails](../tickets/P12-T01-guardrails-architecture.md), [ADR-013](../
 | [016](../adr/ADR-016-microservices.md) | The shop consists of microservices |
 | [017](../adr/ADR-017-tokens-between-services.md) | Signed tokens, checked by each service |
 | [018](../adr/ADR-018-read-model.md) | A read model only for the catalogue |
+| [019](../adr/ADR-019-keycloak.md) | Keycloak issues all tokens |
 
 ## Where it runs
 

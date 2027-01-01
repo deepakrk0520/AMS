@@ -305,12 +305,26 @@ Phase 17 implemented. This was the last phase of the roadmap.
 
 Phase 18 implemented.
 
+## Phase 19 - Closing the security gaps
+
+| Ticket | Title | Commit | Document |
+|---|---|---|---|
+| P19-T01 | Keycloak as Identity Provider | `HASH` | [P19-T01](P19-T01-keycloak.md) |
+| P19-T02 | customer-service, and One Check for All Tokens | `HASH` | [P19-T02](P19-T02-customer-service.md) |
+| P19-T03 | Login in the Web Shop (OpenID Connect, PKCE, Refresh Tokens) | `HASH` | [P19-T03](P19-T03-web-login.md) |
+| P19-T04 | A RabbitMQ Login for Each Service | `HASH` | [P19-T04](P19-T04-rabbitmq-logins.md) |
+| P19-T05 | Monitoring, CI and AWS with Keycloak | `HASH` | [P19-T05](P19-T05-operations.md) |
+| P19-T06 | Tests and Their Results | `HASH` | [P19-T06](P19-T06-tests.md) |
+
+Phase 19 implemented.
+
 **Reading older tickets:** they describe the rules of the shop, which are still the same. The code moved from `backend/shopsphere-api` to the services. Where a
 ticket of phases 1 to 17 names a package, look here:
 
 | Package in the ticket | Now |
 |---|---|
-| `auth`, `customer`, `security` (users and tokens) | `identity-service` |
+| `customer` | `customer-service` (in Phase 18: `identity-service`) |
+| `auth`, `security` (login and tokens) | Keycloak. Each service checks tokens with `shopsphere-common/security` |
 | `product`, `category`, `cache` | `catalog-service` |
 | `inventory` | `inventory-service` |
 | `cart` | `cart-service` |
@@ -318,7 +332,7 @@ ticket of phases 1 to 17 names a package, look here:
 | `payment` | `payment-service` |
 | `messaging`, `exception`, `observability`, `fault` | `shopsphere-common` |
 
-The alert `ApiDown` is now `ServiceDown`. `JWT_SECRET` is replaced by `JWT_PRIVATE_KEY`.
+The alert `ApiDown` is now `ServiceDown`. `JWT_SECRET` and `JWT_PRIVATE_KEY` no longer exist.
 
 ## Rework of Phases 1 to 6
 

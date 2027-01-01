@@ -7,7 +7,8 @@ import org.springframework.test.context.TestPropertySource;
 
 /** Nothing listens on port 1. The shop works without its cache, only slower. */
 @TestPropertySource(properties = { "spring.data.redis.host=localhost", "spring.data.redis.port=1",
-        "spring.data.redis.connect-timeout=500ms", "app.messaging.queue=shopsphere.without-redis" })
+        "spring.data.redis.connect-timeout=500ms", "app.messaging.queue=shopsphere.without-redis",
+        "spring.rabbitmq.username=guest", "spring.rabbitmq.password=guest" })
 class WithoutRedisTest extends CatalogTest {
 
     @Test

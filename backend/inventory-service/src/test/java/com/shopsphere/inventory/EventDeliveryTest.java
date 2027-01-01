@@ -25,9 +25,13 @@ import com.shopsphere.common.events.EventHandler;
 import com.shopsphere.common.events.IntegrationEvent;
 import com.shopsphere.common.test.EventServiceTest;
 
-/** How events travel: outbox, inbox, retry queue and failed queue. The same code works in every service. */
+/**
+ * How events travel: outbox, inbox, retry queue and failed queue. The same code works in every service. It uses an
+ * event and a queue that exist only here, so it needs the login of the RabbitMQ admin.
+ */
 @Import(EventDeliveryTest.TestHandler.class)
-@TestPropertySource(properties = "app.messaging.queue=shopsphere.delivery-test")
+@TestPropertySource(properties = { "app.messaging.queue=shopsphere.delivery-test",
+        "spring.rabbitmq.username=guest", "spring.rabbitmq.password=guest" })
 class EventDeliveryTest extends EventServiceTest {
 
     record TestEvent(UUID id) implements IntegrationEvent {

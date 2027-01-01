@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import { useAction } from '../hooks/useAction.js'
@@ -12,9 +12,8 @@ import SuccessMessage from './SuccessMessage.jsx'
 
 /** Shows the stock, and a quantity form for signed-in customers. */
 export default function AddToCart({ productId }) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, login } = useAuth()
   const { addItem } = useCart()
-  const { pathname } = useLocation()
   const { data: stock, error } = useFetch(() => getAvailability(productId), [productId])
   const [added, setAdded] = useState(false)
   const add = useAction(async ({ quantity }) => {
@@ -29,7 +28,7 @@ export default function AddToCart({ productId }) {
   return (
     <>
       <p className="badge">{stock.quantity} in stock</p>
-      {!isAuthenticated && <p><Link to="/login" state={{ from: pathname }} className="btn">Log in to buy</Link></p>}
+      {!isAuthenticated && <p><button className="btn" onClick={login}>Log in to buy</button></p>}
       {isAuthenticated && (
         <form onSubmit={add.submit}>
           <Alert>{add.error}</Alert>

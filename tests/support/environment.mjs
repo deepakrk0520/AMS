@@ -3,21 +3,19 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { generateKeyPairSync, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 export const ROOT = new URL('../../', import.meta.url).pathname
 export const PROJECT = 'shopsphere-test'
 export const secret = () => randomBytes(24).toString('hex')
 
-/** What openssl does in .env.example. */
-const rsaKey = () => generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey
-  .export({ type: 'pkcs8', format: 'der' }).toString('base64')
-
 export const env = {
-  JWT_PRIVATE_KEY: rsaKey(), ORDER_SERVICE_SECRET: secret(),
-  IDENTITY_DB_PASSWORD: secret(), CATALOG_DB_PASSWORD: secret(), INVENTORY_DB_PASSWORD: secret(),
+  ORDER_SERVICE_SECRET: secret(), CUSTOMER_SERVICE_SECRET: secret(), KEYCLOAK_ADMIN_PASSWORD: secret(),
+  KEYCLOAK_DB_PASSWORD: secret(), CUSTOMER_DB_PASSWORD: secret(), CATALOG_DB_PASSWORD: secret(), INVENTORY_DB_PASSWORD: secret(),
   CART_DB_PASSWORD: secret(), ORDER_DB_PASSWORD: secret(), PAYMENT_DB_PASSWORD: secret(),
+  RABBITMQ_DEFAULT_PASS: secret(), CATALOG_RABBITMQ_PASSWORD: secret(), INVENTORY_RABBITMQ_PASSWORD: secret(),
+  CART_RABBITMQ_PASSWORD: secret(), ORDER_RABBITMQ_PASSWORD: secret(), PAYMENT_RABBITMQ_PASSWORD: secret(),
   RATE_LIMIT_PER_MINUTE: '1000000', // all shoppers of a test come from the same address
   ACTUATOR_PASSWORD: secret(),
   POSTGRES_PASSWORD: secret(),
@@ -39,7 +37,7 @@ export const env = {
   SPRING_PROFILES_ACTIVE: 'fault-simulation',
   TRACING_SAMPLING: '1.0',
   POSTGRES_PORT: '25432', REDIS_PORT: '26379', RABBITMQ_AMQP_PORT: '25672', RABBITMQ_MANAGEMENT_PORT: '25673',
-  SERVER_PORT: '28080', WEB_PORT: '28088', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
+  SERVER_PORT: '28080', WEB_PORT: '28088', SHOP_URL: 'http://localhost:28088', KEYCLOAK_PORT: '28180', PROMETHEUS_PORT: '29090', GRAFANA_PORT: '23000',
   AMS_POSTGRES_PORT: '25433', AMS_REDIS_PORT: '26380', AMS_API_PORT: '28000', AMS_WEB_PORT: '28089', AMS_AI_PORT: '28001', AMS_MCP_PORT: '28002', AMS_AI_POSTGRES_PORT: '25434', ALERTMANAGER_PORT: '29093',
   LOKI_PORT: '23100', TEMPO_PORT: '23200', OTLP_PORT: '24318',
 }
@@ -48,8 +46,10 @@ const AMS_API = `http://localhost:${env.AMS_API_PORT}/api/v1`
 
 // The simulator reads these when it is loaded.
 process.env.API_URL = `http://localhost:${env.SERVER_PORT}`
-process.env.POSTGRES_CONTAINER = `${PROJECT}-postgres`
-process.env.SIMULATOR_PASSWORD = secret()
+process.env.SHOP_URL = env.SHOP_URL
+process.env.KEYCLOAK_URL = `http://localhost:${env.KEYCLOAK_PORT}`
+process.env.KEYCLOAK_CONTAINER = `${PROJECT}-keycloak`
+process.env.SIMULATOR_PASSWORD ??= secret()
 export const simulator = await import('../../scripts/simulate.mjs')
 
 export function compose(...args) {
@@ -119,12 +119,13 @@ export const approve = (token, action) => getJson(`${AMS_API}/actions/${action}/
 export const STOCK = 100_000
 
 /** They do not depend on each other, so Compose does not start them together by itself. */
-export const SHOP = ['gateway', 'identity-service', 'catalog-service', 'inventory-service', 'cart-service', 'order-service', 'payment-service']
+export const SHOP = ['keycloak', 'gateway', 'customer-service', 'catalog-service', 'inventory-service', 'cart-service', 'order-service', 'payment-service']
 
 /** Starts the shop with the named services, or everything. Returns an admin of the shop, products with stock, and a customer. */
 export async function start(...services) {
   compose('up', '-d', '--build', '--wait', '--wait-timeout', '300', ...(services.length ? [...SHOP, ...services] : []))
-  const admin = await simulator.adminToken()
+  const admin = await simulator.adminSession()
+  await eventually('the gateway has found the catalogue', async () => (await simulator.call('GET', '/products')).ok)
   const products = await simulator.prepareProducts(admin, STOCK)
   const shopper = await simulator.newShopper()
   // The services have found each other, and the cart knows the new products.

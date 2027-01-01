@@ -6,7 +6,7 @@ Cut the shop into services that can be built, tested, started and repaired alone
 
 ## The result
 
-Six business services: identity, catalog, inventory, cart, order, payment. Three for technology: gateway, discovery, configuration. The whole picture:
+Six business services: identity (since Phase 19: customer), catalog, inventory, cart, order, payment. Three for technology: gateway, discovery, configuration. The whole picture:
 [Backend architecture](../architecture/backend-architecture.md).
 
 ## How the borders were found

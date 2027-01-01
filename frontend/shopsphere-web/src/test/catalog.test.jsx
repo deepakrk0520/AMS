@@ -65,7 +65,7 @@ test('a product is opened and added to the cart', async () => {
 
 test('visitors are asked to log in before buying', async () => {
   openApp('/products/p1')
-  expect(await screen.findByRole('link', { name: 'Log in to buy' })).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'Log in to buy' })).toBeVisible()
 })
 
 test('a product without stock cannot be bought', async () => {

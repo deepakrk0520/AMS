@@ -1,61 +1,66 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
+import { userManager } from '../services/session.js'
 import { openApp, openAppAs } from './renderApp.jsx'
-import { admin, apiError, customer, server, url } from './server.js'
+import { admin, apiError, customer, emptyCart, server, url } from './server.js'
 
-test('signing in returns the visitor to the page they wanted', async () => {
-  server.use(
-    http.post(url('/auth/login'), async ({ request }) => {
-      expect(await request.json()).toEqual({ email: 'ada@example.com', password: 'secret-pass' })
-      return HttpResponse.json({ accessToken: 'jwt', user: customer })
-    }),
-  )
-  const user = openApp('/cart')
+// The login itself happens on the pages of Keycloak. tests/infrastructure tries it with the real one.
+const KEYCLOAK = 'http://localhost:3000/realms/shopsphere'
 
-  await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
-  await user.type(screen.getByLabelText('Password'), 'secret-pass')
-  await user.click(screen.getByRole('button', { name: 'Log in' }))
+afterEach(() => vi.restoreAllMocks())
 
-  expect(await screen.findByRole('heading', { name: 'Your cart is empty' })).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Ada' })).toBeVisible()
+const main = () => within(screen.getByRole('main'))
+
+test('a page that needs a login leads to Keycloak and remembers where to return', async () => {
+  const signIn = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
+  const user = openApp('/orders?page=2')
+
+  expect(await screen.findByRole('heading', { name: 'Please log in' })).toBeVisible()
+  await user.click(main().getByRole('button', { name: 'Log in' }))
+  expect(signIn).toHaveBeenCalledWith({ state: '/orders?page=2' })
 })
 
-test('wrong credentials show the message of the backend', async () => {
-  server.use(http.post(url('/auth/login'), () => apiError(401, 'Invalid credentials')))
-  const user = openApp('/login')
-
-  await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-  await user.type(screen.getByLabelText('Password'), 'wrong')
-  await user.click(screen.getByRole('button', { name: 'Log in' }))
-
-  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials')
+test('signing up opens the registration of Keycloak', async () => {
+  const signIn = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
+  const user = openApp('/')
+  await user.click(await screen.findByRole('button', { name: 'Sign up' }))
+  expect(signIn).toHaveBeenCalledWith({ state: '/', prompt: 'create' })
 })
 
-test('registration leads to the login page', async () => {
-  server.use(http.post(url('/auth/register'), () => HttpResponse.json(customer, { status: 201 })))
-  const user = openApp('/register')
-
-  await user.type(screen.getByLabelText('First name'), 'Ada')
-  await user.type(screen.getByLabelText('Last name'), 'Lovelace')
-  await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-  await user.type(screen.getByLabelText(/Password/), 'secret-pass')
-  await user.click(screen.getByRole('button', { name: 'Sign up' }))
-
-  expect(await screen.findByRole('status')).toHaveTextContent('Account created')
-})
-
-test('logging out hides the account links', async () => {
+test('logging out also ends the session at Keycloak', async () => {
+  const signOut = vi.spyOn(userManager, 'signoutRedirect').mockResolvedValue()
   const user = openAppAs(customer, '/')
   await user.click(await screen.findByRole('button', { name: 'Log out' }))
-  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeVisible()
-  expect(screen.queryByRole('link', { name: 'Orders' })).not.toBeInTheDocument()
+  expect(signOut).toHaveBeenCalled()
 })
 
-test('an expired session asks for a new login', async () => {
+test('an old token is exchanged once, even for several requests', async () => {
+  const refreshTokens = []
+  const tokens = []
+  server.use(
+    http.get(`${KEYCLOAK}/.well-known/openid-configuration`, () =>
+      HttpResponse.json({ issuer: KEYCLOAK, token_endpoint: `${KEYCLOAK}/token` })),
+    http.post(`${KEYCLOAK}/token`, async ({ request }) => {
+      refreshTokens.push(new URLSearchParams(await request.text()).get('refresh_token'))
+      return HttpResponse.json({ access_token: 'new-token', refresh_token: 'refresh-2', token_type: 'Bearer', expires_in: 300 })
+    }),
+    http.get(url('/cart'), ({ request }) => {
+      tokens.push(request.headers.get('Authorization'))
+      return HttpResponse.json(emptyCart)
+    }),
+  )
+  openAppAs(customer, '/account', 10) // loads the cart, the profile and the addresses
+
+  expect(await screen.findByText('1 Main Street', { exact: false })).toBeVisible()
+  expect(refreshTokens).toEqual(['refresh-1'])
+  expect(tokens).toEqual(['Bearer new-token'])
+})
+
+test('without a valid session, the shop asks for a new login', async () => {
   server.use(http.get(url('/orders'), () => apiError(401, 'Authentication is required')))
   openAppAs(customer, '/orders')
-  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Please log in' })).toBeVisible()
 })
 
 test('only admins see the admin pages', async () => {

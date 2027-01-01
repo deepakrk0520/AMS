@@ -144,10 +144,11 @@ implemented by this ticket.
   only in `Authorization: Bearer <jwt>`.
 - **Public**: only what the [API document](../api/shopsphere-api.md) calls public. Everything else requires a valid token,
   and `/api/v1/admin/**` requires `ADMIN`. `EndpointRulesTest` checks each endpoint of each service.
-- **Tokens**: `identity-service` signs them with RS256. Claims: `iss`, `sub` (the id of the customer), `iat`, `exp`, `role`, `ver`.
-  Every service checks signature, time and issuer itself. 401: the token is missing or wrong. 403: the role is not enough.
+- **Tokens**: Keycloak signs them with RS256 ([ADR-019](../adr/ADR-019-keycloak.md)). Claims: `iss`, `aud`, `sub` (the id of the customer), `exp`, `roles`, name and email.
+  Every service checks signature, time, issuer and audience itself. 401: the token is missing or wrong. 403: the role is not enough.
 - **Between services**: own tokens with the scope `internal`, see [ADR-017](../adr/ADR-017-tokens-between-services.md).
-- **Users**: schema `identity`, passwords as BCrypt hashes, role `CUSTOMER` or `ADMIN`. People can register only as customers.
+- **Users**: accounts are in Keycloak, role `CUSTOMER` or `ADMIN`. People can register only as customers. No own code ever sees a password.
+- **Events**: each service has its own login at RabbitMQ, with only the rights it needs ([P19-T04](../tickets/P19-T04-rabbitmq-logins.md)).
 - **CORS**: the gateway denies by default; allow origins via `CORS_ALLOWED_ORIGINS`.
 
 Settings are explained in [`.env.example`](../../.env.example), and the first start in [Running it](../running.md).

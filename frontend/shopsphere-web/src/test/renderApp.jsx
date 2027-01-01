@@ -1,10 +1,9 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { User } from 'oidc-client-ts'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App.jsx'
-import { saveToken } from '../services/tokenStorage.js'
-import { server, url } from './server.js'
+import { userManager } from '../services/session.js'
 
 /** Opens the whole app at a path. Returns a "user" that can click and type. */
 export function openApp(path) {
@@ -12,9 +11,14 @@ export function openApp(path) {
   return userEvent.setup()
 }
 
-/** The same, but already signed in. */
-export function openAppAs(account, path) {
-  saveToken('test-token')
-  server.use(http.get(url('/auth/me'), () => HttpResponse.json(account)))
+/** The same, but already signed in. What is stored here is what Keycloak gives after a login. */
+export function openAppAs(account, path, secondsLeft = 300) {
+  userManager.storeUser(new User({
+    access_token: 'test-token',
+    refresh_token: 'refresh-1',
+    token_type: 'Bearer',
+    expires_at: Math.floor(Date.now() / 1000) + secondsLeft,
+    profile: { sub: account.id, email: account.email, roles: [account.role] },
+  }))
   return openApp(path)
 }

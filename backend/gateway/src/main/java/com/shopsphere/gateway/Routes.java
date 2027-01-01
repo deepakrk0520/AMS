@@ -23,7 +23,7 @@ import com.shopsphere.common.observability.RequestLoggingFilter;
 
 /**
  * Which service answers which path (API Gateway). The first match counts, so special paths come before general ones.
- * There is no route to {@code /internal} and {@code /oauth2}: from outside, they do not exist.
+ * There is no route to {@code /internal}: from outside, it does not exist.
  */
 @Configuration
 class Routes {
@@ -42,8 +42,7 @@ class Routes {
                 .and(service("catalog-service", "/api/v1/products/**", "/api/v1/categories",
                         "/api/v1/admin/products/**", "/api/v1/admin/categories/**"))
                 .and(service("cart-service", "/api/v1/cart/**"))
-                .and(service("identity-service", "/api/v1/auth/**", "/api/v1/customers/**",
-                        "/api/v1/admin/customers/**"));
+                .and(service("customer-service", "/api/v1/customers/**", "/api/v1/admin/customers/**"));
     }
 
     /**

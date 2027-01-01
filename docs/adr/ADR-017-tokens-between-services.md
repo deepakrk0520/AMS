@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. Since [ADR-019](ADR-019-keycloak.md), Keycloak signs the tokens instead of `identity-service`, and a logout works differently. That each service checks
+tokens itself, and has a token of its own, is unchanged.
 
 ## Context
 
@@ -27,6 +28,5 @@ Seven programs must know who is calling. If each of them had to ask `identity-se
 - Services check tokens without a network call, also while `identity-service` is away.
 - A token that was ended still works **inside** the network until it expires, after at most 15 minutes. The gateway refuses it at once. If Redis is away, the gateway accepts it: selling is more important here than an immediate logout.
 - Messages inside the network are not encrypted. On AWS, the network is private. TLS between the services would be the next step.
-- All services share one RabbitMQ user, and events are not signed. So a hijacked service could send a wrong event. A user for each service, with rights only for
-  its own queue, would be the next step.
-- The login is an own endpoint with email and password, and no OpenID Connect. A company with several applications would use Keycloak or a similar product.
+- ~~All services share one RabbitMQ user.~~ Solved: each has its own login, which can send only its own events ([P19-T04](../tickets/P19-T04-rabbitmq-logins.md)).
+- ~~The login is an own endpoint, and no OpenID Connect.~~ Solved with Keycloak ([ADR-019](ADR-019-keycloak.md)).

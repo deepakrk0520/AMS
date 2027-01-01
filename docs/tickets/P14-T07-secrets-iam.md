@@ -2,7 +2,7 @@
 
 ## Nobody knows the passwords
 
-Terraform creates all passwords and keys, also the private key for the tokens, as `ephemeral` values and writes them to Secrets Manager as *write-only*. They appear neither in the plan nor in the state. Before Terraform 1.11, each password was readable in the
+Terraform creates all passwords and keys as `ephemeral` values and writes them to Secrets Manager as *write-only*. They appear neither in the plan nor in the state. Before Terraform 1.11, each password was readable in the
 state file.
 
 **Three exceptions:**

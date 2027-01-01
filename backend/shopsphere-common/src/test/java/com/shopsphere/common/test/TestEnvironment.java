@@ -8,12 +8,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
-import java.util.Base64;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.util.ClassUtils;
+import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
@@ -26,15 +28,14 @@ import org.testcontainers.utility.MountableFile;
 final class TestEnvironment {
 
     static final KeyPair KEYS = newKeys();
-    private static final HttpServer IDENTITY = startIdentity();
+    private static final String OIDC = "/realms/shopsphere/protocol/openid-connect";
+    private static final HttpServer KEYCLOAK = startKeycloak();
 
     private TestEnvironment() {
     }
 
     static void register(DynamicPropertyRegistry properties) {
-        properties.add("IDENTITY_URL", () -> "http://localhost:" + IDENTITY.getAddress().getPort());
-        properties.add("JWT_PRIVATE_KEY", TestEnvironment::privateKey);
-        properties.add("ORDER_SERVICE_SECRET", () -> "test-secret-test-secret-test-secret");
+        properties.add("KEYCLOAK_URL", () -> "http://localhost:" + KEYCLOAK.getAddress().getPort());
         if (uses("org.postgresql.Driver")) {
             startPostgres(properties);
         }
@@ -56,8 +57,19 @@ final class TestEnvironment {
         Rabbit.CONTAINER.start();
         properties.add("RABBITMQ_HOST", Rabbit.CONTAINER::getHost);
         properties.add("RABBITMQ_AMQP_PORT", Rabbit.CONTAINER::getAmqpPort);
-        properties.add("RABBITMQ_DEFAULT_USER", Rabbit.CONTAINER::getAdminUsername);
-        properties.add("RABBITMQ_DEFAULT_PASS", Rabbit.CONTAINER::getAdminPassword);
+        createServiceLogins();
+    }
+
+    /** With the same script as in the real RabbitMQ, so the services have the same limited rights here. */
+    private static void createServiceLogins() {
+        try {
+            ExecResult result = Rabbit.CONTAINER.execInContainer("python3", "/create_service_logins.py");
+            if (result.getExitCode() != 0) {
+                throw new IllegalStateException(result.getStderr());
+            }
+        } catch (IOException | InterruptedException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private static void startRedis(DynamicPropertyRegistry properties) {
@@ -70,12 +82,12 @@ final class TestEnvironment {
         return ClassUtils.isPresent(className, TestEnvironment.class.getClassLoader());
     }
 
-    /** The part of identity-service that the other services need: its public key and a token for them. */
-    private static HttpServer startIdentity() {
+    /** The part of Keycloak that the services need: its public key and a token for them. */
+    private static HttpServer startKeycloak() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-            server.createContext("/oauth2/jwks", exchange -> answer(exchange, Caller.publicKeys()));
-            server.createContext("/oauth2/token", exchange -> answer(exchange, """
+            server.createContext(OIDC + "/certs", exchange -> answer(exchange, Caller.publicKeys()));
+            server.createContext(OIDC + "/token", exchange -> answer(exchange, """
                     {"access_token": "%s", "token_type": "Bearer", "expires_in": 600}"""
                     .formatted(Caller.service().token())));
             server.start();
@@ -104,10 +116,6 @@ final class TestEnvironment {
         }
     }
 
-    static String privateKey() {
-        return Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded());
-    }
-
     /** Set up with the same script as the real database, so the services have the same limited rights here. */
     private static class Postgres {
 
@@ -118,9 +126,22 @@ final class TestEnvironment {
                         "/docker-entrypoint-initdb.d/create-service-schemas.sh");
     }
 
-    private static class Rabbit {
+    static class Rabbit {
 
-        static final RabbitMQContainer CONTAINER = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
+        static final RabbitMQContainer CONTAINER = new RabbitMQContainer("rabbitmq:3.13-management-alpine")
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath("../../infrastructure/rabbitmq/create_service_logins.py"),
+                        "/create_service_logins.py");
+
+        /** RabbitMQ with all rights, to play the part of the other services. */
+        static RabbitTemplate admin() {
+            CONTAINER.start(); // does nothing if it runs already
+            CachingConnectionFactory connections = new CachingConnectionFactory(CONTAINER.getHost(),
+                    CONTAINER.getAmqpPort());
+            connections.setUsername(CONTAINER.getAdminUsername());
+            connections.setPassword(CONTAINER.getAdminPassword());
+            return new RabbitTemplate(connections);
+        }
     }
 
     private static class Redis {

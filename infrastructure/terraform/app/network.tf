@@ -150,7 +150,7 @@ resource "aws_security_group" "data" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "data" {
-  for_each                     = { postgres = 5432, redis = 6379, rabbitmq = 5671 }
+  for_each                     = { postgres = 5432, redis = 6379, rabbitmq = 5671, rabbitmq_admin = 443 }
   security_group_id            = aws_security_group.data.id
   referenced_security_group_id = aws_security_group.containers.id
   ip_protocol                  = "tcp"

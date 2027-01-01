@@ -31,8 +31,8 @@ locals {
   # The limit for every role that the deploy role creates. It cannot make anything more powerful than itself.
   boundary = "arn:aws:iam::aws:policy/PowerUserAccess"
   images = [
-    "config-service", "discovery-service", "gateway", "identity-service", "catalog-service", "inventory-service",
-    "cart-service", "order-service", "payment-service", "shopsphere-web", "ams-api", "ams-web", "ams-ai", "prometheus",
+    "config-service", "discovery-service", "gateway", "customer-service", "catalog-service", "inventory-service",
+    "cart-service", "order-service", "payment-service", "keycloak", "shopsphere-web", "ams-api", "ams-web", "ams-ai", "prometheus",
     "alertmanager",
   ]
 }

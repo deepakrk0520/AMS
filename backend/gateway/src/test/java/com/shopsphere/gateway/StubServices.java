@@ -16,7 +16,7 @@ import com.sun.net.httpserver.HttpServer;
 /** A small server for each service. It remembers the requests and gives the answer that a test wants. */
 final class StubServices {
 
-    static final List<String> NAMES = List.of("identity-service", "catalog-service", "inventory-service",
+    static final List<String> NAMES = List.of("customer-service", "catalog-service", "inventory-service",
             "cart-service", "order-service", "payment-service");
 
     record Received(String service, String method, String path, Map<String, List<String>> headers) {

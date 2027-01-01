@@ -2,10 +2,11 @@
 
 ## Symptoms
 
-The alert `ServiceDown` fires: `up{job="shop"}` is 0 for the service in the alert. What customers notice depends on the service:
+The alert `ServiceDown` fires: `up` is 0 for the service in the alert. What customers notice depends on the service:
 
 - `gateway`: the pages of the shop open, but show no data at all.
-- `identity-service`: nobody can log in or check out. Customers who are already signed in can still browse.
+- `keycloak`: nobody can log in or sign up. Who is signed in can go on for up to five minutes, until the token has to be renewed.
+- `customer-service`: no profile, no addresses and no checkout. Products and orders can still be seen.
 - `catalog-service`: no products and no checkout.
 - `inventory-service`, `cart-service`, `order-service`, `payment-service`: no checkout. Products can still be seen.
 - `config-service`, `discovery-service`: nothing at first. But no service can start, and no new address is found.
