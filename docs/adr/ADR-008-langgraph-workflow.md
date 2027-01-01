@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Changes a part of [ADR-007](ADR-007-ports-and-adapters-ai.md).
+Accepted. Changes a part of [ADR-007](ADR-007-ports-and-adapters-ai.md). Since [ADR-020](ADR-020-parallel-specialists.md), three agents collect the evidence at the same time.
 
 ## Context
 

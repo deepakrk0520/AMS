@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import httpx2
 import pytest
 import uvicorn
-from conftest import EVIDENCE, MCP_KEY, URL, FakeShopDatabase, network
+from conftest import EVIDENCE, MCP_KEY, NOTHING, URL, FakeShopDatabase, network
 from mcp import Client
 from test_agents import tool_results
 
@@ -133,10 +133,10 @@ def test_the_investigation_waits_for_the_mcp_server(client, openai, ams, monkeyp
 
 
 def test_counts_and_the_present_state(client, openai):
-    calls = [("count_logs", {"container": "api", "text": "timeout"}), ("system_status", {})]
-    openai.answers["Evidence"] = [calls, EVIDENCE]
+    openai.answers["logs"] = [[("count_logs", {"container": "api", "text": "timeout"})], EVIDENCE]
+    openai.answers["metrics"] = [[("system_status", {})], NOTHING]
     client.post(URL)
-    counts, status = tool_results(openai)
+    [counts], [status] = tool_results(openai, "logs"), tool_results(openai, "metrics")
     assert "10:00:00" in counts
     assert "redis" in status
 

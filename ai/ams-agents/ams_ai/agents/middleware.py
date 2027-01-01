@@ -1,18 +1,26 @@
 """Protection around every call of the language model.
 
 Each class wraps the next one and passes the request on or refuses it (Decorator / Chain of Responsibility).
-LangChain calls this middleware. app.py decides on the order.
+LangChain calls this middleware. agent.py and app.py decide on the order.
 """
 
+import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
+from functools import partial
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
 from langchain.agents.middleware.types import ToolCallRequest
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 
 from ams_ai.domain import Ledger, ModelUnavailable, UnusableAnswer, Usage
 from ams_ai.metrics import BUDGET, Meter
+
+log = logging.getLogger(__name__)
+
+ANSWERED_BY = "ams_answered_by"  # marks the answers of a model that stood in for the main one
 
 type Handler = Callable[[ModelRequest], Awaitable[ModelResponse]]
 type UsageOf = Callable[[AIMessage], Usage]
@@ -45,6 +53,44 @@ class RefuseRepeats(AgentMiddleware):
                     text = "You have already asked this, and the answer is above. Ask something else, or answer now."
                     return ToolMessage(text, tool_call_id=call["id"], name=call["name"])
         return await handler(request)
+
+
+@dataclass(frozen=True)
+class Route:
+    """The way to one model: its own middleware, and then the model."""
+
+    name: str
+    chat: BaseChatModel
+    steps: Sequence[AgentMiddleware]
+
+    async def ask(self, request: ModelRequest, handler: Handler) -> ModelResponse:
+        for step in reversed(self.steps):
+            handler = partial(step.awrap_model_call, handler=handler)
+        return await handler(request.override(model=self.chat))
+
+
+class Fallback(AgentMiddleware):
+    """Asks the next model if one is not available: an outage, an open circuit breaker, or no money left.
+
+    Each model has its own breaker, prices and translation of errors. LangChain's ModelFallbackMiddleware only
+    exchanges the model, so the costs of the second model would be counted with the prices of the first.
+    """
+
+    def __init__(self, routes: Sequence[Route]) -> None:
+        super().__init__()
+        self.routes = routes
+
+    async def awrap_model_call(self, request: ModelRequest, handler: Handler) -> ModelResponse:
+        *others, last = self.routes
+        for route in others:
+            try:
+                return await route.ask(request, handler)
+            except ModelUnavailable as error:
+                log.warning("Another model takes over", extra={"model": route.name, "reason": str(error)})
+        response = await last.ask(request, handler)
+        if others:
+            response.result[0].response_metadata[ANSWERED_BY] = last.name
+        return response
 
 
 class CircuitBreaker(AgentMiddleware):

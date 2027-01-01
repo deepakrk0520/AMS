@@ -16,6 +16,7 @@ from starlette.routing import Mount, Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ams_common.logs import configure_logging
+from ams_common.tracing import configure_tracing
 from ams_mcp.adapters.cloudwatch import CloudWatchLogs
 from ams_mcp.adapters.loki import Loki
 from ams_mcp.adapters.prometheus import Prometheus
@@ -73,6 +74,7 @@ def create_app(
 def production_app() -> Starlette:
     """Uvicorn starts this one."""
     configure_logging()
+    configure_tracing()
     settings = Settings()
     http = httpx2.AsyncClient(timeout=10)
     pool = create_pool(settings.database_url.get_secret_value())

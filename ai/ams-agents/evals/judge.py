@@ -81,7 +81,9 @@ def note(right: list[bool], answer: bool, expected: bool, question: str, reason:
 
 def main() -> None:
     settings = Settings()
-    judge = Judge(create_agent_factory(settings, connect_model(settings), MemoryLedger()))
+    judge = Judge(
+        create_agent_factory(settings, {settings.model: connect_model(settings, settings.model)}, MemoryLedger())
+    )
     for kind, right in asyncio.run(examine(judge)).items():
         print(f"{kind}: {sum(right)} of {len(right)} right")
 

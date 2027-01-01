@@ -26,8 +26,16 @@ class Finding(AgentAnswer):
     source: Text
 
 
+class Specialist(StrEnum):
+    """Who collects evidence. Each one knows one kind of source and has only the tools for it."""
+
+    LOGS = "logs"
+    METRICS = "metrics"
+    DATABASE = "database"
+
+
 class Evidence(AgentAnswer):
-    """The answer of the evidence agent."""
+    """The answer of a specialist."""
 
     findings: list[Finding] = Field(max_length=15)
 
@@ -37,8 +45,13 @@ class PossibleCause(AgentAnswer):
     confidence: float = Field(ge=0, le=1)
 
 
+class OpenQuestion(AgentAnswer):
+    specialist: Specialist
+    question: Text
+
+
 class Diagnosis(AgentAnswer):
-    """The answer of the diagnosis agent. It points to findings and passages by number, so it
+    """The answer of the lead agent. It points to findings and passages by number, so it
     cannot invent new ones."""
 
     summary: Text
@@ -46,11 +59,14 @@ class Diagnosis(AgentAnswer):
     supporting_findings: list[int] = Field(max_length=15)
     used_knowledge: list[int] = Field(max_length=10)
     causal_chain: list[Text] = Field(max_length=6)
-    open_questions: list[Text] = Field(max_length=5)
+    open_questions: list[OpenQuestion] = Field(max_length=5)
 
     @property
     def confidence(self) -> float:
         return max(cause.confidence for cause in self.possible_causes)
+
+    def questions_for(self, specialist: Specialist) -> list[str]:
+        return [one.question for one in self.open_questions if one.specialist == specialist]
 
 
 class Risk(StrEnum):
@@ -121,6 +137,12 @@ class Embeddings(Protocol):
     """Port: turns texts into vectors. Texts with a similar meaning get similar vectors."""
 
     async def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class Reranker(Protocol):
+    """Port: says how well each text answers the question. Only the order of the numbers has a meaning."""
+
+    async def score(self, question: str, texts: list[str]) -> list[float]: ...
 
 
 class KnowledgeBase(Protocol):

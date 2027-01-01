@@ -3,30 +3,30 @@
 import json
 
 import pytest
-from conftest import DIAGNOSIS, EVIDENCE, URL
+from conftest import DIAGNOSIS, EVIDENCE, NOTHING, URL
 
 from ams_ai import prompts
 from ams_ai.adapters.openai_prices import PRICES, ModelName, cost
 from ams_ai.agents.agent import MAX_MODEL_CALLS, MAX_TOOL_CALLS
-from ams_ai.agents.tools import MCP_TOOLS
+from ams_ai.agents.tools import MCP_TOOLS, TOOLS_OF
 
 LOGS = ("search_logs", {"container": "api", "text": "provider"})
 
 
-def tool_results(openai) -> list[str]:
-    """What the tools have answered in the first agent's last request."""
-    last = [request for request in openai.requests if request["text"]["format"]["name"] == "Evidence"][-1]
+def tool_results(openai, specialist="logs") -> list[str]:
+    """What the tools have answered in the last request of a specialist."""
+    last = openai.asked(specialist)[-1]
     return [str(item["output"]) for item in last["input"] if item.get("type") == "function_call_output"]
 
 
 def test_the_request_contains_model_prompt_data_and_schema(client, openai):
     client.post(URL)
-    request = openai.requests[0]
+    request = openai.asked("logs")[0]
     assert request["model"] == "gpt-6.2-sol"
     assert request["reasoning"] == {"effort": "medium"}
     assert request["max_output_tokens"] == 16_000
     assert request["store"] is False
-    assert json.dumps(prompts.load("collect_evidence_v5"))[1:-1] in json.dumps(request)
+    assert json.dumps(prompts.load("collect_logs_v1"))[1:-1] in json.dumps(request)
     assert "PaymentProviderFailing" in json.dumps(request["input"])
     assert "Did not help" in json.dumps(request["input"])
 
@@ -51,32 +51,37 @@ def test_personal_data_is_not_sent(client, openai):
     assert "ada@example.com" not in sent  # ... without the address in it
 
 
-def test_only_the_evidence_agent_has_tools(client, openai):
+def test_every_specialist_has_only_the_tools_of_the_own_subject(client, openai):
     client.post(URL)
-    tools = [[tool["name"] for tool in request.get("tools", [])] for request in openai.requests]
-    assert set(tools[0]) == MCP_TOOLS | {"search_knowledge"}
-    assert tools[2:] == [[], []]
+    tools = {
+        agent: {tool["name"] for tool in request.get("tools", [])}
+        for agent, request in zip(openai.agents, openai.requests, strict=True)
+    }
+    own = {specialist: names | {"search_knowledge"} for specialist, names in TOOLS_OF.items()}
+    assert tools == own | {"Diagnosis": set(), "Plan": set()}
+    assert sum(len(names) for names in TOOLS_OF.values()) == len(MCP_TOOLS) == 12  # no tool has two owners
 
 
 def test_the_tools_ask_prometheus_and_loki(client, openai, telemetry):
-    calls = [("find_metrics", {"word": "payment"}), ("query_metric", {"promql": "up"}), ("list_containers", {}), LOGS]
-    openai.answers["Evidence"] = [calls, EVIDENCE]
+    openai.answers["metrics"] = [[("find_metrics", {"word": "payment"}), ("query_metric", {"promql": "up"})], NOTHING]
+    openai.answers["logs"] = [[("list_containers", {}), LOGS], EVIDENCE]
     client.post(URL)
-    names, values, containers, lines = tool_results(openai)
+    names, values = tool_results(openai, "metrics")
+    containers, lines = tool_results(openai, "logs")
     assert "shopsphere_payment_charge_seconds" in names and "redis_up" not in names
     assert "0.5" in values
     assert "redis" in containers
     assert "Provider did not answer" in lines
 
 
-def test_the_evidence_agent_can_search_the_knowledge_base(client, openai):
-    openai.answers["Evidence"] = [[("search_knowledge", {"question": "Who charges cards?"})], EVIDENCE]
+def test_a_specialist_can_search_the_knowledge_base(client, openai):
+    openai.answers["logs"] = [[("search_knowledge", {"question": "Who charges cards?"})], EVIDENCE]
     client.post(URL)
     assert "Runbook: Payments" in tool_results(openai)[0]
 
 
 def test_a_quotation_mark_cannot_change_the_query(client, openai, telemetry):
-    openai.answers["Evidence"] = [[("search_logs", {"container": 'api"} or {x="', "text": 'a"b'})], EVIDENCE]
+    openai.answers["logs"] = [[("search_logs", {"container": 'api"} or {x="', "text": 'a"b'})], EVIDENCE]
     client.post(URL)
     assert telemetry.requests[0].url.params["query"] == r'{service="api\"} or {x=\""} |~ "(?i)a\"b"'
 
@@ -91,24 +96,23 @@ def test_the_agent_gets_to_know_problems_of_the_tools(client, openai, ams, telem
 
 def test_too_many_tool_calls_are_refused(client, openai, telemetry):
     questions = [("search_logs", {"container": "api", "text": str(number)}) for number in range(MAX_TOOL_CALLS + 1)]
-    openai.answers["Evidence"] = [questions[:-1], questions[-1:], EVIDENCE]
+    openai.answers["logs"] = [questions[:-1], questions[-1:], EVIDENCE]
     assert client.post(URL).status_code == 201
     assert len(telemetry.requests) == MAX_TOOL_CALLS
 
 
 def test_the_same_question_is_answered_only_once(client, openai, telemetry):
-    openai.answers["Evidence"] = [[LOGS, LOGS], [LOGS], EVIDENCE]
+    openai.answers["logs"] = [[LOGS, LOGS], [LOGS], EVIDENCE]
     assert client.post(URL).status_code == 201
     assert len(telemetry.requests) == 1
     assert ["already asked" in result for result in tool_results(openai)] == [False, True, True]
 
 
 def test_an_agent_that_never_answers_is_stopped(client, openai, ams):
-    openai.answers["Evidence"] = [[LOGS]]
-    assert client.post(URL).status_code == 502
-    assert len(openai.requests) == MAX_MODEL_CALLS
-    assert [bool(request.get("tools")) for request in openai.requests] == [True] * (MAX_MODEL_CALLS - 1) + [False]
-    assert ams.results == []
+    openai.answers["logs"] = [[LOGS]]
+    assert client.post(URL).status_code == 201
+    asked = openai.asked("logs")
+    assert [bool(request.get("tools")) for request in asked] == [True] * (MAX_MODEL_CALLS - 1) + [False]
 
 
 def cut_off(openai):
@@ -134,7 +138,7 @@ def test_unusable_answers_are_not_stored_but_counted(client, openai, ams, proble
 
 
 def cost_of_diagnosis(client) -> float:
-    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v4"'
+    prefix = 'ams_ai_cost_usd_total{agent="diagnose_incident_v5"'
     lines = client.get("/metrics").text.splitlines()
     return sum(float(line.split()[-1]) for line in lines if line.startswith(prefix))
 

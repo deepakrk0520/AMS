@@ -699,6 +699,8 @@ services:
       AMS_MCP_API_KEY: ${AMS_MCP_API_KEY:-}
       MCP_PROMETHEUS_URL: http://prometheus:9090
       MCP_LOKI_URL: http://loki:3100
+      OTEL_SERVICE_NAME: ams-mcp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
       MCP_DATABASE_URL: postgresql://ams_mcp:${AMS_MCP_DB_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-shopsphere}
     depends_on:
       mcp-database-user:
@@ -731,6 +733,15 @@ services:
       # Docker Model Runner on this computer, for the free models
       AI_LOCAL_MODEL_URL: http://model-runner.docker.internal/engines/v1
       AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
+      # Answers when AI_MODEL is not available. Empty means: nobody does, and the investigation waits.
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-}
+      # Sorts the results of the search. Empty means: the search keeps its own order.
+      AI_RERANKER_MODEL: ${AI_RERANKER_MODEL:-}
+      AI_RERANKER_URL: http://model-runner.docker.internal/engines/rerank
+      OTEL_SERVICE_NAME: ams-ai
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+      # The traces show the prompts and answers, without personal data and secrets.
+      AI_TRACE_CONTENT: ${AI_TRACE_CONTENT:-true}
       AI_AMS_URL: http://ams-api:8000
       AMS_AI_API_KEY: ${AMS_AI_API_KEY:-}
       AI_MCP_URL: http://ams-mcp:8002/mcp

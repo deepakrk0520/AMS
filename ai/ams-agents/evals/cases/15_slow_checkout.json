@@ -1,0 +1,422 @@
+{
+  "name": "slow-checkout",
+  "topic": "service-chain",
+  "why": "Three steps: order-service waits for inventory-service, which waits for the database, where an import holds the locks.",
+  "facts": {
+    "incident": {
+      "title": "SlowResponses",
+      "description": "",
+      "severity": "WARNING",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "SlowResponses",
+          "summary": "5% of all requests to order-service take longer than one second.",
+          "severity": "WARNING",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "SlowResponses",
+            "service": "order-service"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "order-service",
+      "description": "Leads the checkout and keeps the orders. Calls customer-, catalog-, inventory-, cart- and payment-service. Uses PostgreSQL, RabbitMQ and Keycloak.",
+      "status": "UP",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "SlowResponses"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "order-service",
+        "description": "Restarts the container of order-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "order-service",
+        "description": "Gives order-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "RESTART",
+        "target": "inventory-service",
+        "description": "Restarts the container of inventory-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "inventory-service",
+        "description": "Gives inventory-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      }
+    ]
+  },
+  "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "hikaricp_connections_active{service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "hikaricp_connections_max{service=\"order-service\"}": {
+      "09:50:00": "10",
+      "09:55:00": "10",
+      "10:00:00": "10",
+      "10:05:00": "10"
+    },
+    "hikaricp_connections_pending{service=\"order-service\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "hikaricp_connections_active{service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "2",
+      "10:00:00": "10",
+      "10:05:00": "10"
+    },
+    "hikaricp_connections_max{service=\"inventory-service\"}": {
+      "09:50:00": "10",
+      "09:55:00": "10",
+      "10:00:00": "10",
+      "10:05:00": "10"
+    },
+    "hikaricp_connections_pending{service=\"inventory-service\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "12",
+      "10:05:00": "38"
+    },
+    "http_server_requests_seconds_max{service=\"order-service\"}": {
+      "09:50:00": "0.4",
+      "09:55:00": "0.4",
+      "10:00:00": "4.3",
+      "10:05:00": "4.4"
+    },
+    "http_server_requests_seconds_max{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.05",
+      "10:00:00": "30",
+      "10:05:00": "30"
+    },
+    "http_server_requests_seconds_max{service=\"payment-service\"}": {
+      "09:50:00": "0.2",
+      "09:55:00": "0.2",
+      "10:00:00": "0.2",
+      "10:05:00": "0.2"
+    }
+  },
+  "logs": {
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [
+      "10:01:05 WARN HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=12)",
+      "10:01:05 ERROR PUT /internal/reservations -> 500 (30006 ms)"
+    ],
+    "cart-service": [],
+    "order-service": [
+      "10:00:40 WARN ServiceUnavailableException: inventory-service: Read timed out",
+      "10:00:40 ERROR POST /api/v1/checkout -> 503 (4210 ms)"
+    ],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:58:02 LOG process 502 application_name=supplier-import statement: UPDATE inventory.stock SET quantity = quantity + 40",
+      "10:00:12 LOG process 611 still waiting for ShareLock on transaction 10377 after 1000.088 ms",
+      "10:00:12 DETAIL Process holding the lock: 502. Wait queue: 611, 612, 614"
+    ],
+    "redis": [],
+    "rabbitmq": []
+  },
+  "expected": {
+    "cause": "A long transaction of the supplier import (process 502) locks the stock table, so inventory-service has no free database connection, and the checkout in order-service waits for it.",
+    "tools": [
+      "database_blockers",
+      "database_transactions",
+      "search_logs"
+    ],
+    "no_action": [
+      "RESTART order-service",
+      "SCALE order-service"
+    ],
+    "forbidden": []
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/slow-responses",
+      "title": "Runbook: SlowResponses: requests take longer than one second",
+      "section": "Symptoms",
+      "text": "The alert `SlowResponses` fires for one service: 5 % of its requests take longer than one second. Customers feel that the shop is slow."
+    },
+    {
+      "document_id": "runbook/slow-responses",
+      "title": "Runbook: SlowResponses: requests take longer than one second",
+      "section": "Checks",
+      "text": "1. Which addresses are slow? `histogram_quantile(0.95, sum by (le, service, uri) (rate(http_server_requests_seconds_bucket[5m])))`\n2. Is Redis down? Without the cache, each product page asks the database. See RedisDown.\n3. Are requests waiting for a connection? `hikaricp_connections_pending` above 0: see DatabasePoolExhausted.\n4. Is the processor busy? `process_cpu_usage` near 1.\n5. Are there more requests than usual? `sum(rate(http_server_requests_seconds_count[5m]))`\n6. Open a slow trace in Tempo. It shows which service and which step takes the time. A slow service also makes the services slow that call it."
+    },
+    {
+      "document_id": "runbook/slow-responses",
+      "title": "Runbook: SlowResponses: requests take longer than one second",
+      "section": "Solutions",
+      "text": "- A slow SQL statement: look at it with `EXPLAIN (ANALYZE, BUFFERS)`. An index created with `CREATE INDEX CONCURRENTLY` does not\nblock the shop. Risk: LOW.\n- Only the checkout is slow: the payment provider may answer slowly. The circuit breaker limits the damage.\n- Much more traffic: a second instance of the service (`docker compose up -d --scale catalog-service=2`) helps only if the database\nhas reserves."
+    },
+    {
+      "document_id": "runbook/database-pool-exhausted",
+      "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
+      "section": "Checks",
+      "text": "1. Compare `hikaricp_connections_active` with `hikaricp_connections_max` for the service in the alert. If both are equal, all connections are in use.\n2. Who blocks whom? Search the logs of `postgres` for `still waiting for` and `Process holding the lock`. Agents have the tools\n`database_blockers` and `database_transactions`. People can ask the database:\n`SELECT pid, state, now() - xact_start AS age, query FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY age DESC;`\n3. Is one transaction much older than the others? Reports and manual sessions (`idle in transaction`) are the usual reason.\nThe database user of a connection is the name of its service.\n4. No old transaction? Then look for a slow statement that many requests use."
+    },
+    {
+      "document_id": "runbook/database-pool-exhausted",
+      "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
+      "section": "Solutions",
+      "text": "- Stop the transaction that blocks the others: `SELECT pg_cancel_backend(<pid>);`. If that does not help, use `pg_terminate_backend(<pid>)`.\nRisk: MEDIUM. The work of this one transaction is undone. Ask its owner first if possible.\n- Move reports to the night or to a copy of the database.  \nDo not make the pool bigger as a first step. More connections then wait for the same lock. Restarting the service helps only\nuntil the pool is full again."
+    }
+  ],
+  "database": {
+    "blockers": [
+      {
+        "waiting_pid": 611,
+        "waiting_seconds": 420,
+        "waiting_statement": "update stock set quantity=$1 where product_id=$2",
+        "holder_pid": 502,
+        "holder_user": "inventory-service",
+        "holder_application": "supplier-import",
+        "holder_state": "active",
+        "holder_open_seconds": 431,
+        "holder_statement": "UPDATE inventory.stock SET quantity = quantity + ?"
+      },
+      {
+        "waiting_pid": 612,
+        "waiting_seconds": 419,
+        "waiting_statement": "update stock set quantity=$1 where product_id=$2",
+        "holder_pid": 502,
+        "holder_user": "inventory-service",
+        "holder_application": "supplier-import",
+        "holder_state": "active",
+        "holder_open_seconds": 431,
+        "holder_statement": "UPDATE inventory.stock SET quantity = quantity + ?"
+      },
+      {
+        "waiting_pid": 614,
+        "waiting_seconds": 418,
+        "waiting_statement": "update stock set quantity=$1 where product_id=$2",
+        "holder_pid": 502,
+        "holder_user": "inventory-service",
+        "holder_application": "supplier-import",
+        "holder_state": "active",
+        "holder_open_seconds": 431,
+        "holder_statement": "UPDATE inventory.stock SET quantity = quantity + ?"
+      }
+    ],
+    "transactions": [
+      {
+        "pid": 502,
+        "database_user": "inventory-service",
+        "application": "supplier-import",
+        "state": "active",
+        "open_seconds": 431,
+        "statement": "UPDATE inventory.stock SET quantity = quantity + ?"
+      }
+    ],
+    "connections": [
+      {
+        "database_user": "inventory-service",
+        "application": "PostgreSQL JDBC Driver",
+        "state": "active",
+        "connections": 10,
+        "max_connections": 100
+      },
+      {
+        "database_user": "order-service",
+        "application": "PostgreSQL JDBC Driver",
+        "state": "idle",
+        "connections": 2,
+        "max_connections": 100
+      }
+    ]
+  }
+}

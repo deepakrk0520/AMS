@@ -18,6 +18,8 @@ dependencies = [
     "httpx2",
     "prometheus-client",
     "boto3>=1.45.11",
+    "opentelemetry-sdk>=1.46.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
 ]
 
 [dependency-groups]

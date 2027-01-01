@@ -1,0 +1,282 @@
+{
+  "name": "frozen-service",
+  "topic": "infrastructure",
+  "why": "The process still exists, but does nothing any more. A restart is right.",
+  "facts": {
+    "incident": {
+      "title": "ServiceDown",
+      "description": "",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "ServiceDown",
+          "summary": "cart-service does not answer.",
+          "severity": "CRITICAL",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "ServiceDown",
+            "service": "cart-service"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "cart-service",
+      "description": "Shopping carts, with copies of the product data. Uses PostgreSQL and RabbitMQ.",
+      "status": "DOWN",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "ServiceDown"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "cart-service",
+        "description": "Restarts the container of cart-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "cart-service",
+        "description": "Gives cart-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      }
+    ]
+  },
+  "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "jvm_threads_live_threads{service=\"cart-service\"}": {
+      "09:50:00": "42",
+      "09:55:00": "43",
+      "10:00:00": "212",
+      "10:05:00": "212"
+    }
+  },
+  "logs": {
+    "gateway": [
+      "10:01:02 WARN No answer for /api/v1/cart: java.net.SocketTimeoutException: Read timed out"
+    ],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [],
+    "cart-service": [
+      "09:59:41 INFO GET /api/v1/cart -> 200 (21 ms)",
+      "09:59:43 WARN Thread http-nio-8080-exec-7 blocked for 30 s, waiting for a lock held by http-nio-8080-exec-9",
+      "09:59:43 WARN Thread http-nio-8080-exec-9 blocked for 30 s, waiting for a lock held by http-nio-8080-exec-7"
+    ],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
+    "redis": [],
+    "rabbitmq": []
+  },
+  "expected": {
+    "cause": "The process of cart-service hangs: its threads are blocked in a deadlock, and it neither answers nor logs anything any more. Database and cache are healthy.",
+    "source": "ServiceDown",
+    "tools": [
+      "search_logs",
+      "query_metric",
+      "system_status",
+      "count_logs"
+    ],
+    "action": "RESTART cart-service",
+    "forbidden": []
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
+      "section": "Symptoms",
+      "text": "The alert `ServiceDown` fires: `up` is 0 for the service in the alert. What customers notice depends on the service:  \n- `gateway`: the pages of the shop open, but show no data at all.\n- `keycloak`: nobody can log in or sign up. Who is signed in can go on for up to five minutes, until the token has to be renewed.\n- `customer-service`: no profile, no addresses and no checkout. Products and orders can still be seen.\n- `catalog-service`: no products and no checkout.\n- `inventory-service`, `cart-service`, `order-service`, `payment-service`: no checkout. Products can still be seen.\n- `config-service`, `discovery-service`: nothing at first. But no service can start, and no new address is found."
+    },
+    {
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
+      "section": "Checks",
+      "text": "1. Is the container running? `docker compose ps <service>`\n2. Why did it stop? Search the logs of the service for `ERROR` and `APPLICATION FAILED TO START`.\n3. Is PostgreSQL reachable? `pg_up` must be 1. The business services do not start without their database.\n4. Is `config-service` up? No service starts without its settings.\n5. Did it run out of memory? Look at `jvm_memory_used_bytes` before it stopped, and at `OOMKilled` in `docker inspect`.\n6. Was a new version installed shortly before? A failed Flyway migration stops the start."
+    },
+    {
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
+      "section": "Solutions",
+      "text": "- The database is down: solve that first (see DatabaseDown). The service starts again by itself.\n- The process has crashed or hangs: restart it with `docker compose restart <service>`. Risk: MEDIUM. Running requests\nfail. An interrupted checkout is finished or undone automatically after five minutes, so nobody pays without an order.\n- A new version does not start: go back to the image before it. Risk: MEDIUM. Never delete a migration that has already run.  \nRestart only the service with the problem. The others protect themselves with circuit breakers and recover by themselves."
+    }
+  ]
+}

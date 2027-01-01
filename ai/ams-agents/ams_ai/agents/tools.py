@@ -1,4 +1,4 @@
-"""What the evidence agent can do. All tools only read."""
+"""What the specialists can do. All tools only read."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -7,25 +7,24 @@ from typing import Protocol
 from langchain.tools import tool
 from langchain_core.tools import BaseTool
 
-from ams_ai.domain import KnowledgeBase
+from ams_ai.domain import KnowledgeBase, Specialist
 
-# Tools of the MCP server that the agent may use (Allowlist).
-MCP_TOOLS = frozenset(
-    {
-        "shop_activity",
-        "waiting_events",
-        "database_connections",
-        "database_transactions",
-        "database_blockers",
-        "database_tables",
-        "list_containers",
-        "search_logs",
-        "count_logs",
-        "system_status",
-        "find_metrics",
-        "query_metric",
-    }
-)
+# The tools of the MCP server that each specialist may use (Allowlist). Nobody has a tool outside of their own subject.
+TOOLS_OF = {
+    Specialist.LOGS: frozenset({"list_containers", "search_logs", "count_logs"}),
+    Specialist.METRICS: frozenset({"system_status", "find_metrics", "query_metric"}),
+    Specialist.DATABASE: frozenset(
+        {
+            "shop_activity",
+            "waiting_events",
+            "database_connections",
+            "database_transactions",
+            "database_blockers",
+            "database_tables",
+        }
+    ),
+}
+MCP_TOOLS = frozenset().union(*TOOLS_OF.values())
 
 
 @dataclass(frozen=True)

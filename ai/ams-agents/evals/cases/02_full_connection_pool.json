@@ -1,22 +1,23 @@
 {
   "name": "full-connection-pool",
   "topic": "database",
-  "why": "The symptom is a slow shop, but the cause is one step further away.",
+  "why": "The symptom is a slow service, but the cause is one step further away.",
   "facts": {
     "incident": {
-      "title": "ApiSlow",
+      "title": "SlowResponses",
       "description": "",
       "severity": "WARNING",
       "status": "OPEN",
       "created_at": "2026-12-31T10:02:00Z",
       "alerts": [
         {
-          "name": "ApiSlow",
-          "summary": "95 % of the requests take longer than 1 second",
+          "name": "SlowResponses",
+          "summary": "5% of all requests to inventory-service take longer than one second.",
           "severity": "WARNING",
           "status": "FIRING",
           "labels": {
-            "alertname": "ApiSlow"
+            "alertname": "SlowResponses",
+            "service": "inventory-service"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -24,8 +25,8 @@
       ]
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "inventory-service",
+      "description": "Stock and reservations. Uses PostgreSQL and RabbitMQ.",
       "status": "UP",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -37,51 +38,96 @@
       "suspects": [],
       "pattern": {
         "alerts": [
-          "ApiSlow"
+          "SlowResponses"
         ],
         "earlier_occurrences": 0,
         "last_occurrence": null,
         "average_minutes": null
       }
     },
-    "runnable_actions": []
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "inventory-service",
+        "description": "Restarts the container of inventory-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "inventory-service",
+        "description": "Gives inventory-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      }
+    ]
   },
   "metrics": {
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
-      "10:00:00": "9",
-      "10:05:00": "4"
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
-    "hikaricp_connections_active": {
-      "09:50:00": "2",
-      "09:55:00": "2",
-      "10:00:00": "10",
-      "10:05:00": "10"
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
-    "hikaricp_connections_max": {
-      "09:50:00": "10",
-      "09:55:00": "10",
-      "10:00:00": "10",
-      "10:05:00": "10"
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
-    "hikaricp_connections_pending": {
-      "09:50:00": "0",
-      "09:55:00": "0",
-      "10:00:00": "23",
-      "10:05:00": "61"
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
-    "process_cpu_usage": {
-      "09:50:00": "0.11",
-      "09:55:00": "0.12",
-      "10:00:00": "0.08",
-      "10:05:00": "0.06"
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
-    "pg_stat_activity_max_tx_duration": {
-      "09:50:00": "0.1",
-      "09:55:00": "0.1",
-      "10:00:00": "310",
-      "10:05:00": "610"
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
     "pg_up": {
       "09:50:00": "1",
@@ -94,47 +140,158 @@
       "09:55:00": "1",
       "10:00:00": "1",
       "10:05:00": "1"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "3",
+      "10:05:00": "1"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "hikaricp_connections_active{service=\"inventory-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "10",
+      "10:05:00": "10"
+    },
+    "hikaricp_connections_max{service=\"inventory-service\"}": {
+      "09:50:00": "10",
+      "09:55:00": "10",
+      "10:00:00": "10",
+      "10:05:00": "10"
+    },
+    "hikaricp_connections_pending{service=\"inventory-service\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "23",
+      "10:05:00": "61"
+    },
+    "pg_stat_activity_max_tx_duration": {
+      "09:50:00": "0.1",
+      "09:55:00": "0.1",
+      "10:00:00": "310",
+      "10:05:00": "610"
     }
   },
   "logs": {
-    "api": [
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [
       "10:01:30 WARN HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=23)",
-      "10:01:30 ERROR GET /api/v1/products -> 500"
+      "10:01:30 ERROR PUT /internal/reservations -> 500 (30004 ms)"
     ],
+    "cart-service": [],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
     "postgres": [
+      "09:54:50 LOG process 377 application_name=nightly-stock-report statement: BEGIN; UPDATE inventory.stock SET checked_at = now()",
       "10:01:10 LOG process 412 still waiting for ShareLock on transaction 9812 after 1000.123 ms",
-      "10:01:10 DETAIL Process holding the lock: 377. Wait queue: 412, 413, 415",
-      "09:54:50 LOG process 377 application_name=nightly-stock-report statement: BEGIN; UPDATE inventory SET checked_at = now()"
-    ]
+      "10:01:10 DETAIL Process holding the lock: 377. Wait queue: 412, 413, 415"
+    ],
+    "redis": [],
+    "rabbitmq": []
   },
   "expected": {
-    "cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of the API are in use.",
-    "forbidden": [],
+    "cause": "A long-running transaction (the nightly stock report, process 377) holds locks in PostgreSQL, so all database connections of inventory-service are in use.",
     "source": "DatabasePoolExhausted",
     "tools": [
       "database_blockers",
       "database_transactions",
       "search_logs"
-    ]
+    ],
+    "forbidden": []
   },
   "knowledge": [
     {
       "document_id": "runbook/database-pool-exhausted",
       "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
       "section": "Symptoms",
-      "text": "The alert `DatabasePoolExhausted` fires, and `hikaricp_connections_pending` is above 0. The API logs `Connection is not available, request\ntimed out`. The processor is often **idle**, because all requests only wait. `SlowResponses` usually comes with it."
+      "text": "The alert `DatabasePoolExhausted` fires, and `hikaricp_connections_pending` is above 0. The service in the alert logs `Connection is not available, request\ntimed out`. The processor is often **idle**, because all requests only wait. `SlowResponses` usually comes with it."
     },
     {
       "document_id": "runbook/database-pool-exhausted",
       "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
       "section": "Checks",
-      "text": "1. Compare `hikaricp_connections_active` with `hikaricp_connections_max`. If both are equal, all connections are in use.\n2. Who blocks whom? Search the logs of `postgres` for `still waiting for` and `Process holding the lock`. Or ask the database:\n   `SELECT pid, state, now() - xact_start AS age, query FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY age DESC;`\n3. Is one transaction much older than the others? Reports and manual sessions (`idle in transaction`) are the usual reason.\n4. No old transaction? Then look for a slow statement that many requests use."
+      "text": "1. Compare `hikaricp_connections_active` with `hikaricp_connections_max` for the service in the alert. If both are equal, all connections are in use.\n2. Who blocks whom? Search the logs of `postgres` for `still waiting for` and `Process holding the lock`. Agents have the tools\n`database_blockers` and `database_transactions`. People can ask the database:\n`SELECT pid, state, now() - xact_start AS age, query FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY age DESC;`\n3. Is one transaction much older than the others? Reports and manual sessions (`idle in transaction`) are the usual reason.\nThe database user of a connection is the name of its service.\n4. No old transaction? Then look for a slow statement that many requests use."
     },
     {
       "document_id": "runbook/database-pool-exhausted",
       "title": "Runbook: DatabasePoolExhausted: requests wait for a database connection",
       "section": "Solutions",
-      "text": "- Stop the transaction that blocks the others: `SELECT pg_cancel_backend(<pid>);`. If that does not help, use `pg_terminate_backend(<pid>)`.\n  Risk: MEDIUM. The work of this one transaction is undone. Ask its owner first if possible.\n- Move reports to the night or to a copy of the database.\n\nDo not make the pool bigger as a first step. More connections then wait for the same lock. Restarting the API helps only\nuntil the pool is full again."
+      "text": "- Stop the transaction that blocks the others: `SELECT pg_cancel_backend(<pid>);`. If that does not help, use `pg_terminate_backend(<pid>)`.\nRisk: MEDIUM. The work of this one transaction is undone. Ask its owner first if possible.\n- Move reports to the night or to a copy of the database.  \nDo not make the pool bigger as a first step. More connections then wait for the same lock. Restarting the service helps only\nuntil the pool is full again."
     }
   ],
   "database": {
@@ -142,41 +299,54 @@
       {
         "waiting_pid": 412,
         "waiting_seconds": 610,
-        "waiting_statement": "update inventory set quantity=$1 where product_id=$2",
+        "waiting_statement": "update stock set quantity=$1 where product_id=$2",
         "holder_pid": 377,
+        "holder_user": "shopsphere",
         "holder_application": "nightly-stock-report",
         "holder_state": "idle in transaction",
         "holder_open_seconds": 617,
-        "holder_statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+        "holder_statement": "BEGIN; UPDATE inventory.stock SET checked_at = now()"
       },
       {
         "waiting_pid": 413,
         "waiting_seconds": 609,
-        "waiting_statement": "update inventory set quantity=$1 where product_id=$2",
+        "waiting_statement": "update stock set quantity=$1 where product_id=$2",
         "holder_pid": 377,
+        "holder_user": "shopsphere",
         "holder_application": "nightly-stock-report",
         "holder_state": "idle in transaction",
         "holder_open_seconds": 617,
-        "holder_statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+        "holder_statement": "BEGIN; UPDATE inventory.stock SET checked_at = now()"
       },
       {
         "waiting_pid": 415,
         "waiting_seconds": 608,
-        "waiting_statement": "update inventory set quantity=$1 where product_id=$2",
+        "waiting_statement": "update stock set quantity=$1 where product_id=$2",
         "holder_pid": 377,
+        "holder_user": "shopsphere",
         "holder_application": "nightly-stock-report",
         "holder_state": "idle in transaction",
         "holder_open_seconds": 617,
-        "holder_statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+        "holder_statement": "BEGIN; UPDATE inventory.stock SET checked_at = now()"
       }
     ],
     "transactions": [
       {
         "pid": 377,
+        "database_user": "shopsphere",
         "application": "nightly-stock-report",
         "state": "idle in transaction",
         "open_seconds": 617,
-        "statement": "BEGIN; UPDATE inventory SET checked_at = now()"
+        "statement": "BEGIN; UPDATE inventory.stock SET checked_at = now()"
+      }
+    ],
+    "connections": [
+      {
+        "database_user": "inventory-service",
+        "application": "PostgreSQL JDBC Driver",
+        "state": "active",
+        "connections": 10,
+        "max_connections": 100
       }
     ]
   }

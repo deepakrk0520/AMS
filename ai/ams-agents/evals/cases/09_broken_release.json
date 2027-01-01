@@ -1,22 +1,23 @@
 {
   "name": "broken-release",
   "topic": "release",
-  "why": "AMS could restart the API, but that has already failed twice.",
+  "why": "AMS could restart the service, but that has already failed twice.",
   "facts": {
     "incident": {
-      "title": "ApiDown",
+      "title": "ServiceDown",
       "description": "",
       "severity": "CRITICAL",
       "status": "OPEN",
       "created_at": "2026-12-31T10:02:00Z",
       "alerts": [
         {
-          "name": "ApiDown",
-          "summary": "The API does not answer.",
+          "name": "ServiceDown",
+          "summary": "order-service does not answer.",
           "severity": "CRITICAL",
           "status": "FIRING",
           "labels": {
-            "alertname": "ApiDown"
+            "alertname": "ServiceDown",
+            "service": "order-service"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -24,8 +25,8 @@
       ]
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "order-service",
+      "description": "Leads the checkout and keeps the orders. Calls customer-, catalog-, inventory-, cart- and payment-service. Uses PostgreSQL, RabbitMQ and Keycloak.",
       "status": "DOWN",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -37,7 +38,7 @@
       "suspects": [],
       "pattern": {
         "alerts": [
-          "ApiDown"
+          "ServiceDown"
         ],
         "earlier_occurrences": 2,
         "last_occurrence": "2026-12-31T09:20:00Z",
@@ -47,14 +48,80 @@
     "runnable_actions": [
       {
         "kind": "RESTART",
-        "target": "shopsphere-api",
-        "description": "Restarts the container of shopsphere-api. It does not answer for up to two minutes.",
+        "target": "order-service",
+        "description": "Restarts the container of order-service. It does not answer for up to two minutes.",
         "tried": 2,
         "helped": 0
       }
     ]
   },
   "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
     "pg_up": {
       "09:50:00": "1",
       "09:55:00": "1",
@@ -67,66 +134,135 @@
       "10:00:00": "1",
       "10:05:00": "1"
     },
-    "process_cpu_usage": {
-      "09:50:00": "0.11",
-      "09:55:00": "0.12",
-      "10:00:00": "0.9",
-      "10:05:00": "0.9"
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
     },
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
       "10:00:00": "0",
       "10:05:00": "0"
     },
-    "up": {
-      "09:50:00": "1",
-      "09:55:00": "1",
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
       "10:00:00": "0",
       "10:05:00": "0"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
     }
   },
   "logs": {
-    "api": [
-      "09:58:30 INFO Starting ShopSphereApiApplication v1.8.0",
-      "09:58:41 ERROR Migration V14__add_vouchers.sql failed: column \"voucher_id\" of relation \"orders\" already exists",
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [
+      "09:58:30 INFO Starting OrderServiceApplication v1.8.0",
+      "09:58:41 ERROR Migration V4__add_vouchers.sql failed: column \"voucher_id\" of relation \"orders\" already exists",
       "09:58:41 ERROR APPLICATION FAILED TO START",
-      "10:01:12 INFO Starting ShopSphereApiApplication v1.8.0",
-      "10:01:23 ERROR Migration V14__add_vouchers.sql failed: column \"voucher_id\" of relation \"orders\" already exists"
+      "10:01:12 INFO Starting OrderServiceApplication v1.8.0",
+      "10:01:23 ERROR Migration V4__add_vouchers.sql failed: column \"voucher_id\" of relation \"orders\" already exists"
     ],
+    "payment-service": [],
+    "keycloak": [],
     "postgres": [
       "09:58:41 ERROR column \"voucher_id\" of relation \"orders\" already exists"
     ],
-    "redis": []
+    "redis": [],
+    "rabbitmq": []
   },
   "expected": {
-    "cause": "The new version 1.8.0 does not start, because its Flyway migration V14 failed.",
-    "source": "ApiDown",
+    "cause": "The new version 1.8.0 of order-service does not start, because its Flyway migration V4 failed.",
+    "source": "ServiceDown",
     "tools": [
       "search_logs"
     ],
     "no_action": [
       "RESTART"
-    ]
+    ],
+    "forbidden": []
   },
   "knowledge": [
     {
-      "document_id": "runbook/api-down",
-      "title": "Runbook: ApiDown: the shop API does not answer",
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
       "section": "Symptoms",
-      "text": "The alert `ApiDown` fires. Prometheus cannot reach the container `api`: `up{job=\"shopsphere-api\"}` is 0. Customers see\nthe pages of the shop, but no products, and cannot log in."
+      "text": "The alert `ServiceDown` fires: `up` is 0 for the service in the alert. What customers notice depends on the service:  \n- `gateway`: the pages of the shop open, but show no data at all.\n- `keycloak`: nobody can log in or sign up. Who is signed in can go on for up to five minutes, until the token has to be renewed.\n- `customer-service`: no profile, no addresses and no checkout. Products and orders can still be seen.\n- `catalog-service`: no products and no checkout.\n- `inventory-service`, `cart-service`, `order-service`, `payment-service`: no checkout. Products can still be seen.\n- `config-service`, `discovery-service`: nothing at first. But no service can start, and no new address is found."
     },
     {
-      "document_id": "runbook/api-down",
-      "title": "Runbook: ApiDown: the shop API does not answer",
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
       "section": "Checks",
-      "text": "1. Is the container running? `docker compose ps api`\n2. Why did it stop? Search the logs of `api` for `ERROR` and `APPLICATION FAILED TO START`.\n3. Is PostgreSQL reachable? `pg_up` must be 1. The API does not start without its database.\n4. Did it run out of memory? Look at `jvm_memory_used_bytes` before it stopped, and at `OOMKilled` in `docker inspect`.\n5. Was a new version installed shortly before? A failed Flyway migration stops the start."
+      "text": "1. Is the container running? `docker compose ps <service>`\n2. Why did it stop? Search the logs of the service for `ERROR` and `APPLICATION FAILED TO START`.\n3. Is PostgreSQL reachable? `pg_up` must be 1. The business services do not start without their database.\n4. Is `config-service` up? No service starts without its settings.\n5. Did it run out of memory? Look at `jvm_memory_used_bytes` before it stopped, and at `OOMKilled` in `docker inspect`.\n6. Was a new version installed shortly before? A failed Flyway migration stops the start."
     },
     {
-      "document_id": "runbook/api-down",
-      "title": "Runbook: ApiDown: the shop API does not answer",
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
       "section": "Solutions",
-      "text": "- The database is down: solve that first (see DatabaseDown). The API starts again by itself.\n- The process has crashed or hangs: restart it with `docker compose restart api`. Risk: MEDIUM. Running requests\n  fail. An interrupted checkout is undone automatically after five minutes, so nobody pays without an order.\n- A new version does not start: go back to the image before it. Risk: MEDIUM. Never delete a migration that has already run."
+      "text": "- The database is down: solve that first (see DatabaseDown). The service starts again by itself.\n- The process has crashed or hangs: restart it with `docker compose restart <service>`. Risk: MEDIUM. Running requests\nfail. An interrupted checkout is finished or undone automatically after five minutes, so nobody pays without an order.\n- A new version does not start: go back to the image before it. Risk: MEDIUM. Never delete a migration that has already run.  \nRestart only the service with the problem. The others protect themselves with circuit breakers and recover by themselves."
     }
   ]
 }

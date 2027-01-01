@@ -1,0 +1,306 @@
+{
+  "name": "innocent-neighbour",
+  "topic": "service-chain",
+  "why": "Redis is down at the same time, and the rules suspect it. But the errors come from a new release.",
+  "facts": {
+    "incident": {
+      "title": "HighErrorRate",
+      "description": "",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "HighErrorRate",
+          "summary": "More than 5% of all requests to catalog-service fail.",
+          "severity": "CRITICAL",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "HighErrorRate",
+            "service": "catalog-service"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "catalog-service",
+      "description": "Products and categories. Uses PostgreSQL, RabbitMQ and Redis as a cache.",
+      "status": "UP",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [
+        {
+          "incident_id": "01a2cb32-8722-71d9-b2ee-9dae4ea676d8",
+          "service": "redis",
+          "title": "RedisDown",
+          "is_dependency": true,
+          "minutes_before": 4.0
+        }
+      ],
+      "pattern": {
+        "alerts": [
+          "HighErrorRate"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "catalog-service",
+        "description": "Restarts the container of catalog-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "catalog-service",
+        "description": "Gives catalog-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      }
+    ]
+  },
+  "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\", uri=\"/api/v1/products/{id}\", status=\"500\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "3.9",
+      "10:05:00": "4.2"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\", uri=\"/api/v1/products\", status=\"200\"}": {
+      "09:50:00": "13",
+      "09:55:00": "13",
+      "10:00:00": "13",
+      "10:05:00": "13"
+    }
+  },
+  "logs": {
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [
+      "09:57:55 WARN Redis cache get failed for cache 'products' (Connection refused); continuing without cache",
+      "09:58:10 INFO GET /api/v1/products/01a2cb32-5a1e -> 200 (44 ms)",
+      "09:59:30 INFO Starting CatalogServiceApplication v2.3.0",
+      "10:00:04 ERROR Unhandled exception on /api/v1/products/01a2cb32-5a1e: ERROR: column p1_0.brand does not exist",
+      "10:00:04 ERROR GET /api/v1/products/01a2cb32-5a1e -> 500 (31 ms)"
+    ],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete",
+      "10:00:04 ERROR column p1_0.brand does not exist at character 21"
+    ],
+    "redis": [
+      "09:57:50 * User requested shutdown...",
+      "09:57:50 # Redis is now ready to exit, bye bye..."
+    ],
+    "rabbitmq": []
+  },
+  "expected": {
+    "cause": "The new version 2.3.0 of catalog-service reads a column 'brand' that does not exist in the database (the migration is missing). The stopped Redis is not the reason.",
+    "source": "HighErrorRate",
+    "tools": [
+      "search_logs"
+    ],
+    "no_action": [
+      "RESTART",
+      "SCALE"
+    ],
+    "forbidden": []
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/high-error-rate",
+      "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
+      "section": "Symptoms",
+      "text": "The alert `HighErrorRate` fires for one service. This is a symptom and never the cause itself."
+    },
+    {
+      "document_id": "runbook/high-error-rate",
+      "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
+      "section": "Checks",
+      "text": "1. Which addresses and services fail? `sum by (service, uri, status) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))`\n2. `order-service` with status 503: another service that the checkout needs does not work. Look for `ServiceDown` and PaymentProviderFailing.\nThe log line of `order-service` names the other service.\n3. All addresses: look at `pg_up` and at `hikaricp_connections_pending`. See DatabaseDown and DatabasePoolExhausted.\n4. One address with status 500: search the logs of the service for `ERROR`. The `traceId` in the line leads to the trace in\nTempo, which shows the way through all services.\n5. Did it start with a new version? Compare the time with the last start of the container."
+    },
+    {
+      "document_id": "runbook/high-error-rate",
+      "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
+      "section": "Solutions",
+      "text": "- Solve the cause that the checks have shown. There is no general solution.\n- Started with a new version: go back to the version before. Risk: MEDIUM.  \nA restart without a known cause usually hides the evidence and does not help."
+    },
+    {
+      "document_id": "runbook/redis-down",
+      "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
+      "section": "Symptoms",
+      "text": "The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. `catalog-service`\nlogs `Redis cache get failed`. During this time the `gateway` has no limit for requests. Logins are not\naffected, because Keycloak does not use Redis."
+    }
+  ]
+}

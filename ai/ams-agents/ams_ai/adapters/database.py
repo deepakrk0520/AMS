@@ -8,14 +8,25 @@ from psycopg_pool import AsyncConnectionPool
 
 from ams_ai.adapters.knowledge_base import PostgresKnowledge
 from ams_ai.adapters.postgres_ledger import PostgresLedger
-from ams_ai.domain import Action, ActionKind, Diagnosis, Embeddings, Finding, Passage, Plan, PossibleCause, Risk
+from ams_ai.domain import (
+    Action,
+    ActionKind,
+    Diagnosis,
+    Embeddings,
+    Finding,
+    OpenQuestion,
+    Passage,
+    Plan,
+    PossibleCause,
+    Risk,
+    Specialist,
+)
 
 
 def serializer() -> JsonPlusSerializer:
     """Only these classes of ours may be created from stored data, so nobody can smuggle in others."""
-    return JsonPlusSerializer(
-        allowed_msgpack_modules=[Action, ActionKind, Diagnosis, Finding, Passage, Plan, PossibleCause, Risk]
-    )
+    classes = [Action, ActionKind, Diagnosis, Finding, OpenQuestion, Passage, Plan, PossibleCause, Risk, Specialist]
+    return JsonPlusSerializer(allowed_msgpack_modules=classes)
 
 
 @asynccontextmanager

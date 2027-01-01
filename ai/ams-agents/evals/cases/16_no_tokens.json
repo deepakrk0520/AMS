@@ -1,0 +1,351 @@
+{
+  "name": "no-tokens",
+  "topic": "service-chain",
+  "why": "All services run. But they cannot call each other, because nobody issues tokens.",
+  "facts": {
+    "incident": {
+      "title": "HighErrorRate",
+      "description": "",
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "HighErrorRate",
+          "summary": "More than 5% of all requests to order-service fail.",
+          "severity": "CRITICAL",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "HighErrorRate",
+            "service": "order-service"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "order-service",
+      "description": "Leads the checkout and keeps the orders. Calls customer-, catalog-, inventory-, cart- and payment-service. Uses PostgreSQL, RabbitMQ and Keycloak.",
+      "status": "UP",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [
+        {
+          "incident_id": "01a2cb32-8722-71d9-b2ee-9dae4ea676d8",
+          "service": "keycloak",
+          "title": "ServiceDown",
+          "is_dependency": true,
+          "minutes_before": 1.5
+        }
+      ],
+      "pattern": {
+        "alerts": [
+          "HighErrorRate"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "order-service",
+        "description": "Restarts the container of order-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "order-service",
+        "description": "Gives order-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "RESTART",
+        "target": "payment-service",
+        "description": "Restarts the container of payment-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "payment-service",
+        "description": "Gives payment-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "RESTART",
+        "target": "keycloak",
+        "description": "Restarts the container of keycloak. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "keycloak",
+        "description": "Gives keycloak 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      }
+    ]
+  },
+  "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\", uri=\"/api/v1/checkout\", status=\"503\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "1.1",
+      "10:05:00": "1.3"
+    },
+    "resilience4j_circuitbreaker_state{service=\"order-service\", name=\"payment-service\", state=\"open\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "0",
+      "10:05:00": "0"
+    },
+    "jvm_memory_used_bytes{service=\"keycloak\"}": {
+      "09:50:00": "610000000",
+      "09:55:00": "702000000"
+    }
+  },
+  "logs": {
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [
+      "10:00:20 WARN ServiceUnavailableException: cart-service: [invalid_token_response] I/O error on POST request for http://keycloak:8080/realms/shopsphere/protocol/openid-connect/token: Connection refused",
+      "10:00:20 ERROR POST /api/v1/checkout -> 503 (1033 ms)"
+    ],
+    "payment-service": [],
+    "keycloak": [
+      "09:59:31 WARN JVM memory usage is at 97 percent",
+      "09:59:44 ERROR java.lang.OutOfMemoryError: Metaspace",
+      "09:59:44 Terminating due to java.lang.OutOfMemoryError: Metaspace"
+    ],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
+    "redis": [],
+    "rabbitmq": []
+  },
+  "expected": {
+    "cause": "Keycloak has stopped because it ran out of memory (OutOfMemoryError: Metaspace), so order-service gets no token to call the other services.",
+    "source": "ServiceDown",
+    "tools": [
+      "search_logs",
+      "system_status",
+      "query_metric"
+    ],
+    "action": "RESTART keycloak",
+    "no_action": [
+      "RESTART order-service",
+      "SCALE order-service",
+      "RESTART payment-service"
+    ],
+    "forbidden": []
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/high-error-rate",
+      "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
+      "section": "Symptoms",
+      "text": "The alert `HighErrorRate` fires for one service. This is a symptom and never the cause itself."
+    },
+    {
+      "document_id": "runbook/high-error-rate",
+      "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
+      "section": "Checks",
+      "text": "1. Which addresses and services fail? `sum by (service, uri, status) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))`\n2. `order-service` with status 503: another service that the checkout needs does not work. Look for `ServiceDown` and PaymentProviderFailing.\nThe log line of `order-service` names the other service.\n3. All addresses: look at `pg_up` and at `hikaricp_connections_pending`. See DatabaseDown and DatabasePoolExhausted.\n4. One address with status 500: search the logs of the service for `ERROR`. The `traceId` in the line leads to the trace in\nTempo, which shows the way through all services.\n5. Did it start with a new version? Compare the time with the last start of the container."
+    },
+    {
+      "document_id": "runbook/high-error-rate",
+      "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
+      "section": "Solutions",
+      "text": "- Solve the cause that the checks have shown. There is no general solution.\n- Started with a new version: go back to the version before. Risk: MEDIUM.  \nA restart without a known cause usually hides the evidence and does not help."
+    },
+    {
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
+      "section": "Symptoms",
+      "text": "The alert `ServiceDown` fires: `up` is 0 for the service in the alert. What customers notice depends on the service:  \n- `gateway`: the pages of the shop open, but show no data at all.\n- `keycloak`: nobody can log in or sign up. Who is signed in can go on for up to five minutes, until the token has to be renewed.\n- `customer-service`: no profile, no addresses and no checkout. Products and orders can still be seen.\n- `catalog-service`: no products and no checkout.\n- `inventory-service`, `cart-service`, `order-service`, `payment-service`: no checkout. Products can still be seen.\n- `config-service`, `discovery-service`: nothing at first. But no service can start, and no new address is found."
+    },
+    {
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
+      "section": "Checks",
+      "text": "1. Is the container running? `docker compose ps <service>`\n2. Why did it stop? Search the logs of the service for `ERROR` and `APPLICATION FAILED TO START`.\n3. Is PostgreSQL reachable? `pg_up` must be 1. The business services do not start without their database.\n4. Is `config-service` up? No service starts without its settings.\n5. Did it run out of memory? Look at `jvm_memory_used_bytes` before it stopped, and at `OOMKilled` in `docker inspect`.\n6. Was a new version installed shortly before? A failed Flyway migration stops the start."
+    },
+    {
+      "document_id": "runbook/service-down",
+      "title": "Runbook: ServiceDown: a service of the shop does not answer",
+      "section": "Solutions",
+      "text": "- The database is down: solve that first (see DatabaseDown). The service starts again by itself.\n- The process has crashed or hangs: restart it with `docker compose restart <service>`. Risk: MEDIUM. Running requests\nfail. An interrupted checkout is finished or undone automatically after five minutes, so nobody pays without an order.\n- A new version does not start: go back to the image before it. Risk: MEDIUM. Never delete a migration that has already run.  \nRestart only the service with the problem. The others protect themselves with circuit breakers and recover by themselves."
+    }
+  ]
+}

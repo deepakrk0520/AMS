@@ -4,6 +4,7 @@ from pathlib import Path
 from psycopg_pool import AsyncConnectionPool
 
 from ams_ai.domain import Document, Embeddings, Passage
+from ams_ai.tracing import start_span
 
 SCHEMA = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
 
@@ -54,8 +55,11 @@ class PostgresKnowledge:
             await connection.execute(SCHEMA, prepare=False)  # several statements at once
 
     async def search(self, text: str, limit: int = 5) -> list[Passage]:
-        [embedding] = await self.embeddings.embed([text])
-        return await self.search_with(embedding, text, limit)
+        with start_span("retrieval", "knowledge", {"gen_ai.retrieval.top_k": limit}) as span:
+            [embedding] = await self.embeddings.embed([text])
+            found = await self.search_with(embedding, text, limit)
+            span.set_attribute("ams.retrieval.passages", [f"{one.title} / {one.section}" for one in found])
+            return found
 
     async def search_with(self, embedding: list[float] | None, text: str, limit: int) -> list[Passage]:
         """Without an embedding it searches only by words, without a text only by meaning."""

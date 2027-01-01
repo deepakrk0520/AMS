@@ -1,13 +1,18 @@
 """The investigation as a graph (LangGraph). The graph decides who works next, not a language model.
 
-load -> recall -> collect_evidence -> diagnose -> recall_solutions -> plan -> report
-                        ^                |
-                        +--- not sure ---+
+                  +-> logs -----+
+load -> recall ---+-> metrics --+-> diagnose -> recall_solutions -> plan -> report
+                  +-> database -+      |
+                        ^              |
+                        +-- not sure --+
+
+The three specialists work at the same time. If the lead is not sure, only those with an open question work again.
 """
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from operator import add
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, TypedDict
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -15,7 +20,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from ams_ai.agents import Agents
 from ams_ai.agents.tools import Period
-from ams_ai.domain import Diagnosis, Finding, Incidents, KnowledgeBase, Passage, Plan
+from ams_ai.domain import Diagnosis, Finding, Incidents, KnowledgeBase, Passage, Plan, Specialist, UnusableAnswer
 from ams_ai.guardrails.output import clean_result, limit_confidence
 
 SURE_ENOUGH = 0.7
@@ -34,8 +39,8 @@ class Investigation(TypedDict, total=False):
     incident_id: str
     facts: dict[str, Any]
     knowledge: Annotated[list[Passage], add_new]
-    findings: Annotated[list[Finding], add]  # each round adds to the list
-    rounds: Annotated[int, add]
+    findings: Annotated[list[Finding], add]  # each specialist adds to the list
+    rounds: Annotated[int, add]  # how often the lead has looked at the findings
     warnings: Annotated[list[str], add]  # of the guardrails
     diagnosis: Diagnosis
     plan: Plan
@@ -53,7 +58,8 @@ class Workflow:
         graph = StateGraph(Investigation)
         graph.add_node("load", self.load)
         graph.add_node("recall", self.recall)
-        graph.add_node("collect_evidence", self.collect_evidence)
+        for specialist in Specialist:
+            graph.add_node(specialist, self.collect(specialist))
         graph.add_node("diagnose", self.diagnose)
         graph.add_node("recall_solutions", self.recall_solutions)
         graph.add_node("plan", self.plan)
@@ -61,9 +67,11 @@ class Workflow:
 
         graph.add_edge(START, "load")
         graph.add_edge("load", "recall")
-        graph.add_edge("recall", "collect_evidence")
-        graph.add_edge("collect_evidence", "diagnose")
-        graph.add_conditional_edges("diagnose", next_after_diagnosis)
+        for specialist in Specialist:
+            graph.add_edge("recall", specialist)
+            # One edge each, and not one for all three: in a second round maybe only one of them works.
+            graph.add_edge(specialist, "diagnose")
+        graph.add_conditional_edges("diagnose", next_after_diagnosis, [*Specialist, "recall_solutions"])
         graph.add_edge("recall_solutions", "plan")
         graph.add_edge("plan", "report")
         graph.add_edge("report", END)
@@ -82,18 +90,28 @@ class Workflow:
         """What do we know about this cause? It may have little in common with the symptoms."""
         return {"knowledge": await self.knowledge.search(state["diagnosis"].possible_causes[0].cause, limit=3)}
 
-    async def collect_evidence(self, state: Investigation) -> Investigation:
-        task = knowns(state)
-        if "diagnosis" in state:
-            task["open_questions"] = state["diagnosis"].open_questions
-        start = datetime.fromisoformat(state["facts"]["incident"]["created_at"])
-        reply = await self.agents.evidence.run(task, Period(start, datetime.now(UTC)))
-        return {"findings": reply.answer.findings, "rounds": 1, "warnings": reply.warnings}
+    def collect(self, specialist: Specialist) -> Callable[[Investigation], Awaitable[Investigation]]:
+        """The step of one specialist."""
+
+        async def step(state: Investigation) -> Investigation:
+            task = knowns(state)
+            if "diagnosis" in state:
+                task["open_questions"] = state["diagnosis"].questions_for(specialist)
+            start = datetime.fromisoformat(state["facts"]["incident"]["created_at"])
+            try:
+                reply = await self.agents.specialists[specialist].run(task, Period(start, datetime.now(UTC)))
+            except UnusableAnswer:
+                # The others may have found the cause. Whoever reads the analysis gets to know what is missing.
+                return {"warnings": [f"The specialist for {specialist} gave no usable answer."]}
+            return {"findings": reply.answer.findings, "warnings": reply.warnings}
+
+        return step
 
     async def diagnose(self, state: Investigation) -> Investigation:
-        reply = await self.agents.diagnosis.run(knowns(state))
+        """The lead puts the findings of the specialists together."""
+        reply = await self.agents.lead.run(knowns(state))
         diagnosis, warnings = limit_confidence(reply.answer, len(state["findings"]))
-        return {"diagnosis": diagnosis, "warnings": reply.warnings + warnings}
+        return {"diagnosis": diagnosis, "rounds": 1, "warnings": reply.warnings + warnings}
 
     async def plan(self, state: Investigation) -> Investigation:
         diagnosis = state["diagnosis"].model_dump()
@@ -117,10 +135,12 @@ class Workflow:
         return {"result": await self.incidents.add_result(state["incident_id"], analysis, actions)}
 
 
-def next_after_diagnosis(state: Investigation) -> Literal["collect_evidence", "recall_solutions"]:
+def next_after_diagnosis(state: Investigation) -> list[str]:
+    """Several names mean: all of them at the same time."""
     diagnosis = state["diagnosis"]
-    unsure = diagnosis.confidence < SURE_ENOUGH and diagnosis.open_questions
-    return "collect_evidence" if unsure and state["rounds"] < MAX_ROUNDS else "recall_solutions"
+    asked = {question.specialist for question in diagnosis.open_questions}
+    unsure = diagnosis.confidence < SURE_ENOUGH and asked
+    return sorted(asked) if unsure and state["rounds"] < MAX_ROUNDS else ["recall_solutions"]
 
 
 def knowns(state: Investigation) -> dict[str, Any]:

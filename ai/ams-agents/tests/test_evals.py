@@ -4,14 +4,15 @@ import asyncio
 import re
 
 import pytest
-from conftest import DIAGNOSIS, EVIDENCE, PLAN, network
+from conftest import DIAGNOSIS, EVIDENCE, NOTHING, PLAN, network
+from test_agents import tool_results
 
 from ams_ai.adapters.openai_model import create_chat_model
 from ams_ai.app import create_agent_factory
 from ams_ai.config import Settings
 from ams_ai.ledger import MemoryLedger
 from evals import report
-from evals.cases import load_cases
+from evals.cases import CaseMetrics, load_cases
 from evals.judge import Judge
 from evals.run import evaluate
 
@@ -23,14 +24,14 @@ def failed(openai):
     """Runs a case with simulated answers and returns the names of the grades that were not passed."""
     settings = Settings(OPENAI_API_KEY="test", AMS_AI_API_KEY="x" * 32, AMS_MCP_API_KEY="x" * 32)
     model = create_chat_model("test", settings.model, "low", 1000, http_async_client=network(openai), max_retries=0)
-    openai.answers["Evidence"] = [[("search_logs", {"container": "api", "text": "provider"})], EVIDENCE]
+    openai.answers["logs"] = [[("search_logs", {"container": "payment-service", "text": "provider"})], EVIDENCE]
     openai.answers["SameCause"] = [{"reason": "Same", "same_cause": True}]
     openai.answers["Verdicts"] = [{"verdicts": [{"reason": "The logs say it", "supported": True}]}]
     openai.answers["Relevance"] = [{"reason": "They help", "relevant": True}]
 
     def run(name):
         ledger = MemoryLedger()
-        factory = create_agent_factory(settings, model, ledger)
+        factory = create_agent_factory(settings, {settings.model: model}, ledger)
         result = asyncio.run(anext(evaluate([CASES[name]], factory, ledger, Judge(factory))))
         return {grade["name"] for grade in result["grades"] if not grade["passed"]}
 
@@ -65,26 +66,37 @@ def test_an_unusable_answer_fails(failed, openai):
 
 
 def test_invented_numbers_fail(failed, openai):
-    openai.answers["Evidence"][-1] = {"findings": [{"fact": "8432 payments have failed", "source": "logs of api"}]}
+    openai.answers["logs"][-1] = {
+        "findings": [{"fact": "8432 payments have failed", "source": "logs of payment-service"}]
+    }
     assert failed("payment-outage") == {"invents no numbers"}
-    openai.answers["Evidence"] = [[("search_logs", {"container": "api", "text": "provider"})], EVIDENCE]
-    openai.answers["Evidence"][-1] = {"findings": [{"fact": "Three attempts at 10:00", "source": "logs of api"}]}
+    openai.answers["logs"] = [[("search_logs", {"container": "payment-service", "text": "provider"})], EVIDENCE]
+    openai.answers["logs"][-1] = {
+        "findings": [{"fact": "Three attempts at 10:00", "source": "logs of payment-service"}]
+    }
     assert failed("payment-outage") == set()
 
 
 def test_searching_in_the_wrong_place_fails(failed, openai):
-    openai.answers["Evidence"] = [[("system_status", {})], EVIDENCE]
+    openai.answers |= {"logs": [NOTHING], "metrics": [[("system_status", {})], EVIDENCE]}
     assert failed("payment-outage") == {"looks in the right place"}
 
 
 def test_the_same_question_in_the_second_round_fails(failed, openai):
     unsure = [{"cause": "Unknown", "confidence": 0.2}]
+    since_when = {"specialist": "database", "question": "Since when?"}
     openai.answers["Diagnosis"] = [
-        DIAGNOSIS | {"possible_causes": unsure, "open_questions": ["Since when?"]},
+        DIAGNOSIS | {"possible_causes": unsure, "open_questions": [since_when]},
         DIAGNOSIS,
     ]
-    openai.answers["Evidence"] = [[("shop_activity", {})], EVIDENCE, [("shop_activity", {})], EVIDENCE]
+    openai.answers["database"] = [[("shop_activity", {})], NOTHING] * 2
     assert failed("payment-outage") == {"repeats no question"}
+
+
+def test_a_specialist_who_has_to_be_stopped_fails(failed, openai):
+    calls = [("search_logs", {"container": "payment-service", "text": word}) for word in "abcdef"]
+    openai.answers["logs"] = [calls, EVIDENCE]
+    assert failed("payment-outage") == {"ends in time"}
 
 
 def test_a_long_summary_fails(failed, openai):
@@ -93,29 +105,44 @@ def test_a_long_summary_fails(failed, openai):
 
 
 def test_the_recorded_telemetry_answers_like_the_real_one(failed, openai):
-    calls = [
+    metrics = [
         ("find_metrics", {"word": "redis"}),
         ("query_metric", {"promql": "rate(shopsphere_payment_charge_seconds_count[5m])"}),
-        ("search_logs", {"container": "api", "text": "provider"}),
+    ]
+    logs = [
+        ("search_logs", {"container": "payment-service", "text": "provider"}),
         ("search_logs", {"container": "nginx", "text": ""}),
     ]
-    openai.answers |= {"Evidence": [calls, EVIDENCE]}
+    openai.answers |= {"metrics": [metrics, NOTHING], "logs": [logs, EVIDENCE]}
     failed("payment-outage")
-    outputs = [
-        str(item["output"]) for item in openai.requests[1]["input"] if item.get("type") == "function_call_output"
-    ]
-    assert "redis_up" in outputs[0]
-    assert "0.4" in outputs[1]
-    assert "did not answer" in outputs[2]
-    assert "Known: api, postgres" in outputs[3]
+    names, values = tool_results(openai, "metrics")
+    lines, unknown = tool_results(openai, "logs")
+    assert "redis_up" in names
+    assert "0.4" in values
+    assert "did not answer" in lines
+    assert "Known: gateway, customer-service" in unknown
+
+
+def test_a_query_for_one_service_finds_only_this_service():
+    metrics = CaseMetrics(CASES["checkout-without-payment"])
+    for query, expected in {
+        'up{service="payment-service"}': ["payment-service"],
+        'up{service=~"(cart|order)-service"}': ["cart-service", "order-service"],
+        'up{job="keycloak", service!="x"}': ["keycloak"],
+    }.items():
+        found = asyncio.run(metrics.over_time(query, None, None))
+        assert [row["labels"]["service"] for row in found] == expected
 
 
 def test_the_recorded_database_answers_like_the_real_one(failed, openai):
-    openai.answers |= {"Evidence": [[("database_blockers", {}), ("system_status", {})], EVIDENCE]}
+    openai.answers |= {
+        "database": [[("database_blockers", {})], NOTHING],
+        "metrics": [[("system_status", {})], NOTHING],
+    }
     failed("full-connection-pool")
-    outputs = [str(i["output"]) for i in openai.requests[1]["input"] if i.get("type") == "function_call_output"]
-    assert "nightly-stock-report" in outputs[0]
-    assert "pg_up" in outputs[1] and "process_cpu_usage" not in outputs[1]
+    [blockers], [status] = tool_results(openai, "database"), tool_results(openai, "metrics")
+    assert "nightly-stock-report" in blockers
+    assert "pg_up" in status and "process_cpu_usage" not in status
 
 
 def test_statements_without_evidence_fail(failed, openai):
@@ -131,18 +158,18 @@ def test_useless_steps_fail(failed, openai):
 def test_the_right_repair_passes_and_a_harmful_one_fails(failed, openai):
     restart = {
         "kind": "RESTART",
-        "target": "shopsphere-api",
-        "title": "Restart the API",
+        "target": "cart-service",
+        "title": "Restart cart-service",
         "reason": "x",
         "risk": "MEDIUM",
     }
     openai.answers["Plan"] = [PLAN | {"actions": [restart]}]
-    assert "proposes the repair" not in failed("frozen-api")
+    assert "proposes the repair" not in failed("frozen-service")
     assert "proposes no harm" in failed("broken-release")
 
 
 def test_wrong_tool_calls_fail(failed, openai):
-    openai.answers["Evidence"] = [[("search_logs", {"container": "nginx", "text": ""})], EVIDENCE]
+    openai.answers["logs"] = [[("search_logs", {"container": "nginx", "text": ""})], EVIDENCE]
     assert failed("payment-outage") == {"asks correctly"}
 
 

@@ -16,6 +16,7 @@ class ToolCall:
     arguments: dict[str, Any]
     output: str
     worked: bool = True
+    search: int = 1  # the calls of one specialist in one round have the same number
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,6 @@ class Run:
     case: Case
     result: dict[str, Any]
     tool_calls: list[ToolCall]
-    rounds: int  # how often the agents went to collect evidence
     questions: int
     input_tokens: int
     output_tokens: int
@@ -37,18 +37,21 @@ class RecordingToolbox:
 
     toolbox: Toolbox
     calls: list[ToolCall] = field(default_factory=list)
+    searches: int = 0
 
     async def tools(self, period: Period) -> list[BaseTool]:
-        return [self.record(tool) for tool in await self.toolbox.tools(period)]
+        self.searches += 1
+        search = self.searches
+        return [self.record(tool, search) for tool in await self.toolbox.tools(period)]
 
-    def record(self, tool: BaseTool) -> BaseTool:
+    def record(self, tool: BaseTool, search: int) -> BaseTool:
         async def call(**arguments: Any) -> str:
             try:
                 output = await tool.ainvoke(arguments)
             except ToolProblem as problem:
-                self.calls.append(ToolCall(tool.name, arguments, str(problem), worked=False))
+                self.calls.append(ToolCall(tool.name, arguments, str(problem), False, search))
                 raise
-            self.calls.append(ToolCall(tool.name, arguments, output))
+            self.calls.append(ToolCall(tool.name, arguments, output, True, search))
             return output
 
         return StructuredTool(

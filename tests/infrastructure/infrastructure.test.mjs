@@ -174,14 +174,14 @@ test('a cancelled order is refunded through RabbitMQ, in the same trace', async 
   await eventually('the money is returned', async () =>
     (await simulator.call('GET', `/orders/${order.data.id}/payment`, { session: shopper.session })).data.status === 'REFUNDED')
 
-  const trace = await eventually('the whole trace is in Tempo', async () => {
+  // Each service sends its part of the trace on its own, so wait for both.
+  await eventually('the whole trace is in Tempo', async () => {
     const log = encodeURIComponent(`{service="order-service"} |= "${requestId}"`)
     const lines = await getJson(`http://localhost:${env.LOKI_PORT}/loki/api/v1/query_range?query=${log}`)
     const { traceId } = JSON.parse(lines.data.result[0].values[0][1])
     const spans = JSON.stringify(await getJson(`http://localhost:${env.TEMPO_PORT}/api/traces/${traceId}`))
-    return spans.includes('shopsphere.payment-service receive') && spans
+    return ['http post /api/v1/orders/{id}/cancel', 'shopsphere.payment-service receive'].every((text) => spans.includes(text))
   })
-  assert.match(trace, /http post \/api\/v1\/orders\/{id}\/cancel/)
 })
 
 test('both websites send security headers and slow down password guessing', async () => {
@@ -242,6 +242,13 @@ test('failures raise alerts, and the alerts end after the recovery', { timeout: 
     assert.match(evidence, /[1-9]\d* log lines of order-service/)
     assert.match(evidence, /Orders and payments .*PAYMENT_FAILED \d+/)
     assert.match(evidence, /hold [1-9]\d* of 100 database connections/)
+    await eventually('an investigation is one trace, from the agents to the MCP server', async () => {
+      const query = encodeURIComponent('{ name = "invoke_workflow investigation" }')
+      const { traces } = await getJson(`http://localhost:${env.TEMPO_PORT}/api/search?q=${query}`)
+      const spans = JSON.stringify(await getJson(`http://localhost:${env.TEMPO_PORT}/api/traces/${traces[0].traceID}`))
+      return ['collect_logs_v1', 'collect_metrics_v1', 'collect_database_v1', 'diagnose_incident_v5', '"ams-mcp"',
+        'tools/call search_logs', 'gen_ai.usage.input_tokens', 'Simulated model'].every((text) => spans.includes(text))
+    })
     const sources = amsSql('SELECT string_agg(sources::text, chr(10)) FROM analyses')
     assert.match(sources, /Runbook: PaymentProviderFailing/)
     assert.match(sources, /Runbook: RedisDown/)

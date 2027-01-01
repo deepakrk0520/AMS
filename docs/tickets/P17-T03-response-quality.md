@@ -10,7 +10,7 @@ An operator reads the answer during an outage. So it has to be complete, short, 
 | invents no numbers | Every number above 20 appears in the incident or in the result of a tool | code | 24 of 25 |
 | stays with the facts | [P17-T05](P17-T05-faithfulness-relevance.md) | model | **10 of 25** |
 
-The baseline is the run of 2026-12-31 with `qwen3.5:9b`: 13 incidents, each solved twice. One of the 26 investigations does not count, because the examiner gave no usable answer.
+The baseline of Phase 17 is the run of 2026-12-31 with `qwen3.5:9b`: 13 incidents, each solved twice. One of the 26 investigations does not count, because the examiner gave no usable answer.
 
 ## What this says
 

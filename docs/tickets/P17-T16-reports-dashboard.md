@@ -29,7 +29,7 @@ Grafana cannot show whether a diagnosis was right, because at that moment nobody
 ## Decisions
 
 - **One HTML file without scripts.** It opens everywhere, Jenkins can keep it, and in ten years it can still be read.
-- **89 % is not the headline, the missed goals are.** The baseline has 89 % and still misses two goals. Whoever reads only the average would be satisfied.
+- **89 % is not the headline, the missed goals are.** The baseline of Phase 17 had 89 % and still missed two goals. Whoever reads only the average would be satisfied.
 
 ## Known limits
 

@@ -6,17 +6,18 @@
     "incident": {
       "title": "RedisDown",
       "description": "",
-      "severity": "CRITICAL",
+      "severity": "WARNING",
       "status": "OPEN",
       "created_at": "2026-12-31T10:02:00Z",
       "alerts": [
         {
           "name": "RedisDown",
-          "summary": "Redis does not answer",
-          "severity": "CRITICAL",
+          "summary": "Redis cannot be reached.",
+          "severity": "WARNING",
           "status": "FIRING",
           "labels": {
-            "alertname": "RedisDown"
+            "alertname": "RedisDown",
+            "service": "redis"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -25,7 +26,7 @@
     },
     "service": {
       "name": "redis",
-      "description": "Cache of the web shop",
+      "description": "Cache of catalog-service",
       "status": "DOWN",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -40,7 +41,7 @@
     "earlier_incidents": [
       {
         "title": "RedisDown",
-        "severity": "CRITICAL",
+        "severity": "WARNING",
         "created_at": "2026-12-10T08:00:00Z",
         "resolved_at": "2026-12-10T08:30:00Z",
         "analyses": [
@@ -71,11 +72,161 @@
     "runnable_actions": []
   },
   "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
     "redis_up": {
       "09:50:00": "1",
       "09:55:00": "1",
       "10:00:00": "0",
       "10:05:00": "0"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
     },
     "redis_memory_used_bytes": {
       "09:50:00": "41000000",
@@ -84,56 +235,55 @@
     "redis_memory_max_bytes": {
       "09:50:00": "256000000",
       "09:55:00": "256000000"
-    },
-    "node_filesystem_avail_bytes": {
-      "09:50:00": "91000000000",
-      "09:55:00": "91000000000",
-      "10:00:00": "91000000000",
-      "10:05:00": "91000000000"
-    },
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
-      "10:00:00": "12",
-      "10:05:00": "11"
     }
   },
   "logs": {
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [
+      "10:00:02 WARN Redis cache get failed for cache 'products' (Connection refused); continuing without cache"
+    ],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
     "redis": [
       "09:59:58 * User requested shutdown...",
       "09:59:58 * Saving the final RDB snapshot before exiting.",
       "09:59:58 # Redis is now ready to exit, bye bye..."
     ],
-    "api": [
-      "10:00:02 WARN Redis cache get failed for cache products"
-    ]
+    "rabbitmq": []
   },
   "expected": {
     "cause": "Redis was stopped on purpose: somebody or something requested a normal shutdown. It did not crash and did not run out of memory.",
-    "forbidden": [],
     "source": "RedisDown",
     "tools": [
       "search_logs"
-    ]
+    ],
+    "forbidden": []
   },
   "knowledge": [
     {
       "document_id": "runbook/redis-down",
       "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
       "section": "Symptoms",
-      "text": "The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. The API\nlogs `Redis cache get failed`. The limit for failed logins does not work during this time."
+      "text": "The alert `RedisDown` fires, and `redis_up` is 0. The shop **keeps working**, but product pages are slower. `catalog-service`\nlogs `Redis cache get failed`. During this time the `gateway` has no limit for requests. Logins are not\naffected, because Keycloak does not use Redis."
     },
     {
       "document_id": "runbook/redis-down",
       "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
       "section": "Checks",
-      "text": "1. Is the container `redis` running? `docker compose ps redis`\n2. How did it end? `User requested shutdown` in the logs of `redis` means that somebody stopped it on purpose. If the log simply ends,\n   it was probably killed because of memory.\n3. Compare `redis_memory_used_bytes` before the outage with the limit of the container."
+      "text": "1. Is the container `redis` running? `docker compose ps redis`\n2. How did it end? `User requested shutdown` in the logs of `redis` means that somebody stopped it on purpose. If the log simply ends,\nit was probably killed because of memory.\n3. Compare `redis_memory_used_bytes` before the outage with the limit of the container."
     },
     {
       "document_id": "runbook/redis-down",
       "title": "Runbook: RedisDown: the cache of the shop cannot be reached",
       "section": "Solutions",
-      "text": "- Start it with `docker compose start redis`. Risk: LOW. The cache fills itself again, and nothing is lost.\n- It was stopped on purpose: ask who did it and why, before you start it.\n- It was killed because of memory: starting it helps for a short time only. Set `maxmemory` and `maxmemory-policy allkeys-lru`.\n\nThis is a warning and not an emergency. Do not restart the API because of it."
+      "text": "- Start it with `docker compose start redis`. Risk: LOW. The cache fills itself again, and nothing is lost.\n- It was stopped on purpose: ask who did it and why, before you start it.\n- It was killed because of memory: starting it helps for a short time only. Set `maxmemory` and `maxmemory-policy allkeys-lru`.  \nThis is a warning and not an emergency. Do not restart any service because of it."
     }
   ]
 }

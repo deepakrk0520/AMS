@@ -17,10 +17,11 @@
 - Separated reads from writes in the catalogue (CQRS), so products can be seen while all other services are down.
 - Tested the services together with 500 requests per second: no error in 42,000 requests, 95 % of the product lists within 8 ms and of the checkouts within 93 ms. The test found a circuit breaker that switched off a healthy service.
 - Built an incident platform with FastAPI and Celery that turns Prometheus alerts into incidents, connects to ServiceNow and Slack, and records every decision.
-- Built a workflow of three LangGraph agents with read-only MCP tools, retrieval over runbooks with pgvector, checkpoints and a daily cost limit.
+- Built a LangGraph workflow with parallel specialist agents and a lead, read-only MCP tools, retrieval over runbooks with pgvector, checkpoints and a daily cost limit.
 - Secured the AI in layers: cleaned input, checked output, risk rules outside the model, human approval, and a separate executor that knows only two operations.
 - Automated the tests of the complete system, more than 30 containers, including a frozen service that is restarted after an approval.
-- Built an evaluation for the agents with 13 test incidents, examiners in code and a language model as judge. Its results led to a repair that raised the four weakest cases from 1 to 7 of 8 right causes.
+- Built an evaluation for the agents with 18 test incidents, examiners in code and a language model as judge. It showed that parallel agents were slower and not more accurate on a local model, and it found two regressions before they were released.
+- Made every AI investigation visible with OpenTelemetry: prompts, tool calls, tokens and cost in one trace, and added a second model that takes over during an outage.
 
 Choose three or four that fit the job. Say "personal project", and never "in production".
 
@@ -29,7 +30,9 @@ Choose three or four that fit the job. Say "personal project", and never "in pro
 | Wrong | True |
 |---|---|
 | "Runs on AWS" | The Terraform code exists and passes its tests against a simulated AWS. It was never applied |
-| "Finds the cause in 90 % of the cases" | 15 of 23 in the last complete run, with a free local model and invented incidents. 89 % is the share of all grades, not of the causes |
+| "Finds the cause in 90 % of the cases" | 27 of 33 in the last complete run, with a free local model and invented incidents. 88 % is the share of all grades, not of the causes |
+| "Parallel agents made it faster" | On one computer they are slower: 134 seconds instead of 98. It was not measured with a cloud model |
+| "Reranking improved the search" | 91 % in first place, with and without it. It is switched off |
 | "Reduced the time to repair by ..." | There is no comparison with people |
 | "Integrated with ServiceNow at a customer" | Tested against a simulated ServiceNow |
 | "Microservices with Kubernetes" | Docker Compose, with Eureka for discovery. The reasons are in [ADR-016](../adr/ADR-016-microservices.md) |
@@ -47,7 +50,7 @@ Saying these things yourself, before anybody asks, makes a good impression.
 | Nothing lost after failures | [P18-T12](P18-T12-system-tests.md) |
 | Attack texts recognised: 16 of 22 | [P12-T10](P12-T10-security-evaluation.md) |
 | Search finds the right runbook first: 90 % (words and meaning together) | [P17-T04](P17-T04-rag-retrieval.md) |
-| Right causes: 15 of 23, later 7 of 8 in the four weak cases | [P17-T08](P17-T08-root-cause-accuracy.md) |
+| Right causes: 27 of 33. Before the parallel agents: 30 of 34 | [P20-T06](P20-T06-results.md) |
 | Times of the demo | [P16-T02](P16-T02-incident-simulation.md) |
 
 ## Questions that will come
@@ -129,16 +132,25 @@ The agent that reads logs reads texts of strangers. It cannot propose anything. 
 Not completely, nobody can. The filter recognises 16 of 22 examples. So the design assumes that the model has been tricked: it has no tool that changes anything, and AMS checks each proposal with its own rules. [P12-T01](P12-T01-guardrails-architecture.md)
 
 **Why does a person have to approve even a small risk?**
-Because the AI is wrong too often: 8 of 23 causes in the last complete evaluation. And its confidence was high in the wrong answers, too. [ADR-013](../adr/ADR-013-remediation.md)
+Because the AI is wrong too often: 6 of 33 causes in the last complete evaluation. And its confidence was high in the wrong answers, too. [ADR-013](../adr/ADR-013-remediation.md)
 
 **Would a rule not be enough: "A service is down, restart it"?**
 For this failure, yes. The agents are worth it when the cause is not in the alert, for example a payment outage that looks like an error of the shop. They also write down the reasons.
+
+**Did the parallel agents make it better?**
+On my laptop, no: about the same accuracy, and 134 seconds instead of 98. Three agents share one processor, and each reads the incident again. They help when one problem hides another, and no harmful proposal was left. I would expect more from a model in the cloud, but I have not measured it. [P20-T06](P20-T06-results.md)
+
+**Why did you switch reranking off after building it?**
+Because I measured it. The right runbook was first in 91 % of the questions, with and without it. It costs memory and brings nothing here. [P20-T04](P20-T04-reranking.md)
+
+**What happens if the AI provider is down?**
+A second model goes on, with its own circuit breaker and prices, and people see a warning. If that is away too, the investigation waits and continues later. [P20-T05](P20-T05-model-fallback.md)
 
 **Why a simulated model?**
 Tests have to give the same result each time and cost nothing. It proves the system, not the intelligence. For the intelligence there are [evaluations](P17-T01-evaluation-architecture.md) with a real one.
 
 **How do you know that the AI is good?**
-I measure it. 13 incidents with known causes, each solved twice. Code checks what code can check, and a model judges only the meaning. The judge has to pass an exam itself: 44 of 45. And I read the causes, because the judge accepted two answers that only repeated the symptom. [P17-T08](P17-T08-root-cause-accuracy.md)
+I measure it. 18 incidents with known causes, each solved twice. Code checks what code can check, and a model judges only the meaning. The judge has to pass an exam itself: 44 of 45. And I read the causes, because the judge accepted an answer that blamed the wrong service. [P20-T06](P20-T06-results.md)
 
 **Tell me about a mistake of the AI.**
 It had the right tool and the right container, but searched the log for "error". The line that mattered said "PANIC". My own prompt had recommended that word. All grades for tools were perfect, so only reading the calls showed it. [P17-T07](P17-T07-tool-evaluation.md)

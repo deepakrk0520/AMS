@@ -4,7 +4,7 @@ A web shop made of microservices, and an AI system that finds out why it breaks 
 
 1. The product catalogue of the shop freezes.
 2. Prometheus notices it. AMS opens an incident.
-3. Three AI agents collect evidence, name the cause and propose a repair.
+3. AI agents look at logs, metrics and the database at the same time, name the cause and propose a repair.
 4. A person approves it.
 5. AMS restarts the service, checks the result and closes the incident.
 
@@ -35,11 +35,12 @@ ShopSphere does not know AMS and works without it. Between them are Prometheus, 
 | A checkout across five services that never charges twice | [ADR-005](docs/adr/ADR-005-checkout-saga.md), [ADR-006](docs/adr/ADR-006-transactional-outbox.md) |
 | 32 patterns: where, why, and what they cost | [Design patterns](docs/architecture/design-patterns.md) |
 | Login with Keycloak, tokens that each service checks, and a RabbitMQ login per service | [ADR-019](docs/adr/ADR-019-keycloak.md), [P19-T04](docs/tickets/P19-T04-rabbitmq-logins.md) |
-| Agents in a fixed order, instead of agents that choose freely | [ADR-008](docs/adr/ADR-008-langgraph-workflow.md) |
+| Agents in a fixed order, instead of agents that choose freely | [ADR-008](docs/adr/ADR-008-langgraph-workflow.md), [ADR-020](docs/adr/ADR-020-parallel-specialists.md) |
+| Every prompt, tool call, token and cent of an investigation in one trace | [P20-T03](docs/tickets/P20-T03-ai-tracing.md) |
 | Why an attacker gains little by tricking the model | [Guardrails](docs/tickets/P12-T01-guardrails-architecture.md) |
 | How the AI may repair something without having any rights | [ADR-013](docs/adr/ADR-013-remediation.md) |
 | Tests that break the system on purpose | [Resilience](docs/tickets/P15-T04-resilience-testing.md), [the services together](docs/tickets/P18-T12-system-tests.md) |
-| How good the AI is, and how one wrong word in a prompt was found | [Root causes](docs/tickets/P17-T08-root-cause-accuracy.md), [attacks](docs/tickets/P17-T10-guardrail-evaluation.md) |
+| How good the AI is, and how one wrong word in a prompt was found | [Results](docs/tickets/P20-T06-results.md), [root causes](docs/tickets/P17-T08-root-cause-accuracy.md), [attacks](docs/tickets/P17-T10-guardrail-evaluation.md) |
 | What is missing for real customers | [Readiness review](docs/tickets/P15-T10-production-readiness.md) |
 
 ## Documentation
@@ -97,5 +98,6 @@ Some folders of the first plan are empty: `n8n`, `infrastructure/kubernetes` and
 | 17 | AI evaluation | done, with a free model on a laptop |
 | 18 | Microservices for the shop | done |
 | 19 | Keycloak, refresh tokens, a RabbitMQ login per service | done |
+| 20 | AI: parallel agents, traces, second model, reranking | done, reranking is off by default |
 
-**How good is the AI?** In the last complete evaluation, the free model `qwen3.5:9b` found 15 of 23 causes in invented incidents. After a repair, the four weakest cases went from 1 to 7 of 8. The [details](docs/tickets/P17-T08-root-cause-accuracy.md) say what these numbers prove and what not. **Not proven:** real incidents, and OpenAI's models.
+**How good is the AI?** In the last complete evaluation, the free model `qwen3.5:9b` found 27 of 33 causes in invented incidents. The [details](docs/tickets/P20-T06-results.md) say what these numbers prove and what not. **Not proven:** real incidents, and OpenAI's models.

@@ -10,7 +10,7 @@ from openai import AsyncOpenAI
 from ams_ai.adapters.local_model import DIMENSIONS, FormAfterTools, LocalEmbeddings, create_local_model
 from ams_ai.adapters.openai_model import OpenAiErrors
 from ams_ai.adapters.openai_prices import EmbeddingModel, ModelName
-from ams_ai.agents.agent import AgentFactory
+from ams_ai.agents.agent import AgentFactory, ConnectedModel
 from ams_ai.domain import Evidence
 from ams_ai.ledger import MemoryLedger
 
@@ -43,8 +43,9 @@ def test_the_form_is_asked_for_after_the_tools():
     server, ledger = FakeServer(), MemoryLedger()
     model = create_local_model("http://local/v1", ModelName.LOCAL, "low", 1000, http_async_client=network(server))
     errors = OpenAiErrors(ModelName.LOCAL)
-    factory = AgentFactory(model, ModelName.LOCAL, errors.usage_of, ledger, [errors, FormAfterTools()])
-    reply = asyncio.run(factory.create("collect_evidence_v5", Evidence, [look]).run({}))
+    connected = ConnectedModel(ModelName.LOCAL, model, errors.usage_of, [errors, FormAfterTools()])
+    factory = AgentFactory([connected], ledger)
+    reply = asyncio.run(factory.create("collect_logs_v1", Evidence, [look]).run({}))
 
     assert reply.answer == Evidence(**EVIDENCE)
     assert [(bool(body.get("tools")), "response_format" in body) for body in server.requests] == [

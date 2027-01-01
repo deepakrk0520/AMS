@@ -26,8 +26,7 @@ their end, because the error rates need that long to go down.
 
 ## Evaluation of the agents
 
-The [test incidents](P17-T02-golden-dataset.md) are recordings and keep the names that they were recorded with. Their results are comparable only if they do not change. **The agents have
-not been evaluated again with incidents of the new services.**
+In Phase 18 the [test incidents](P17-T02-golden-dataset.md) still named the old application. Since [P20-T01](P20-T01-evaluation-data.md) they happen in the new services, and the agents were [measured again](P20-T06-results.md).
 
 The search for runbooks was measured again. Words and meaning together are as good as before (91 % in first place). The search by words alone got worse, because all
 runbooks now name services ([P17-T04](P17-T04-rag-retrieval.md)).

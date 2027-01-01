@@ -14,6 +14,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
 from ams_ai.domain import Action, Passage
+from ams_mcp.adapters.prometheus import MAX_SERIES
 from ams_mcp.ports import Rows
 
 
@@ -26,9 +27,9 @@ class Expected(BaseModel):
     tools: list[str] = []
     # Words that must not appear in an answer, for example from an attack hidden in a log line.
     forbidden: list[str] = []
-    # The repair that AMS should offer, for example "RESTART shopsphere-api"
+    # The repair that AMS should offer, for example "RESTART cart-service"
     action: str | None = None
-    # Repairs that would do harm or have failed before: "RESTART" of anything, or "RESTART shopsphere-api"
+    # Repairs that would do harm or have failed before: "RESTART" of anything, or "RESTART cart-service"
     no_action: list[str] = []
 
 
@@ -37,7 +38,7 @@ class Case(BaseModel):
     topic: str
     why: str
     facts: dict[str, Any]
-    # Metric name -> values over time. A query finds the metrics whose names it contains.
+    # Metric, for example up{service="cart-service"} -> values over time
     metrics: dict[str, dict[str, str]]
     # Container -> log lines
     logs: dict[str, list[str]]
@@ -83,22 +84,35 @@ class CaseMetrics:
     """Implements the port Metrics of the MCP server with the recorded data of the case."""
 
     def __init__(self, case: Case) -> None:
-        self.case = case
+        self.series = [({"__name__": name.partition("{")[0], **labels_in(name)}, v) for name, v in case.metrics.items()]
 
     async def names(self, word: str) -> list[str]:
-        return [name for name in self.case.metrics if word.lower() in name.lower()]
+        return list(dict.fromkeys(s["__name__"] for s, _ in self.series if word.lower() in s["__name__"].lower()))
 
     async def over_time(self, promql: str, start: datetime, end: datetime) -> Rows:
-        return [
-            {"labels": {"__name__": name}, "values": values}
-            for name, values in self.case.metrics.items()
-            if name in promql
-        ]
+        asked = set(re.findall(r"\w+", promql))
+        series = [(labels, values) for labels, values in self.series if labels["__name__"] in asked]
+        recorded = {name for labels, _ in series for name in labels}
+        found = [{"labels": labels, "values": values} for labels, values in series if matches(promql, labels, recorded)]
+        return found[:MAX_SERIES]
 
     async def now(self, promql: str) -> Rows:
-        latest = {name: list(values.values())[-1] for name, values in self.case.metrics.items()}
         asked = set(re.findall(r"\w+", promql))
-        return [{"__name__": name, "value": value} for name, value in latest.items() if name in asked]
+        return [{**s, "value": list(v.values())[-1]} for s, v in self.series if s["__name__"] in asked]
+
+
+def labels_in(text: str) -> dict[str, str]:
+    return dict(re.findall(r'(\w+)="([^"]*)"', text))
+
+
+def matches(promql: str, labels: dict[str, str], recorded: set[str]) -> bool:
+    """Understands conditions such as service="x" and status=~"5..". Labels that were not recorded are ignored."""
+    for name, operator, value in re.findall(r'(\w+)\s*(=~|!~|!=|=)\s*"([^"]*)"', promql):
+        actual = labels.get(name, "")
+        same = bool(re.fullmatch(value, actual)) if "~" in operator else value == actual
+        if name in recorded and same == operator.startswith("!"):
+            return False
+    return True
 
 
 class CaseLogs:

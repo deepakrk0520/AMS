@@ -18,7 +18,7 @@ def test_an_unknown_incident_costs_nothing(client, openai):
 
 @pytest.mark.parametrize("error_status, expected", [(400, 502), (401, 503), (429, 503), (500, 503)])
 def test_errors_of_openai_are_not_passed_on(client, openai, ams, error_status, expected):
-    openai.answers["Evidence"] = [error_status]
+    openai.answers["Diagnosis"] = [error_status]
     response = client.post(URL)
     assert response.status_code == expected
     assert "secret" not in response.text

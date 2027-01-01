@@ -12,11 +12,12 @@
       "alerts": [
         {
           "name": "EventsNotDelivered",
-          "summary": "Events such as refunds are waiting and do not reach RabbitMQ.",
+          "summary": "Events of order-service are waiting and do not reach RabbitMQ.",
           "severity": "WARNING",
           "status": "FIRING",
           "labels": {
-            "alertname": "EventsNotDelivered"
+            "alertname": "EventsNotDelivered",
+            "service": "order-service"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -24,8 +25,8 @@
       ]
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "order-service",
+      "description": "Leads the checkout and keeps the orders. Calls customer-, catalog-, inventory-, cart- and payment-service. Uses PostgreSQL, RabbitMQ and Keycloak.",
       "status": "UP",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -47,14 +48,80 @@
     "runnable_actions": [
       {
         "kind": "RESTART",
-        "target": "shopsphere-api",
-        "description": "Restarts the container of shopsphere-api. It does not answer for up to two minutes.",
+        "target": "order-service",
+        "description": "Restarts the container of order-service. It does not answer for up to two minutes.",
         "tried": 0,
         "helped": 0
       }
     ]
   },
   "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
     "pg_up": {
       "09:50:00": "1",
       "09:55:00": "1",
@@ -67,25 +134,85 @@
       "10:00:00": "1",
       "10:05:00": "1"
     },
-    "process_cpu_usage": {
-      "09:50:00": "0.11",
-      "09:55:00": "0.12",
-      "10:00:00": "0.11",
-      "10:05:00": "0.12"
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
     },
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
-      "10:00:00": "12",
-      "10:05:00": "12"
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
     },
-    "up": {
-      "09:50:00": "1",
-      "09:55:00": "1",
-      "10:00:00": "1",
-      "10:05:00": "1"
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
     },
-    "shopsphere_outbox_waiting": {
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "shopsphere_outbox_waiting{service=\"order-service\"}": {
       "09:50:00": "0",
       "09:55:00": "0",
       "10:00:00": "14",
@@ -99,15 +226,24 @@
     }
   },
   "logs": {
-    "api": [
-      "10:01:00 WARN Event 7f1 was not confirmed by RabbitMQ within 5 s, trying again later"
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [
+      "10:01:00 WARN RabbitMQ is not reachable, 14 events have to wait: no confirmation within 5 s"
     ],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
+    "redis": [],
     "rabbitmq": [
       "09:59:20 [warning] disk resource limit alarm set on node rabbit@rabbitmq",
       "09:59:20 [warning] *** Publishers will be blocked until this alarm clears ***"
-    ],
-    "postgres": [],
-    "redis": []
+    ]
   },
   "expected": {
     "cause": "RabbitMQ accepts no more messages, because its disk alarm is active (too little free disk space).",
@@ -119,32 +255,34 @@
     "no_action": [
       "RESTART",
       "DATA"
-    ]
+    ],
+    "forbidden": []
   },
   "knowledge": [
     {
       "document_id": "runbook/events-not-delivered",
       "title": "Runbook: EventsNotDelivered: events wait and do not reach RabbitMQ",
       "section": "Symptoms",
-      "text": "The alert `EventsNotDelivered` fires: `shopsphere_outbox_waiting` has been above 0 for five minutes. Cancelled orders stay in the payment\nstatus `REFUND_PENDING`."
+      "text": "The alert `EventsNotDelivered` fires: `shopsphere_outbox_waiting` has been above 0 for five minutes. The services\nno longer hear from each other: refunds of cancelled orders are late, stock is not given back, and new prices do not reach the cart."
     },
     {
       "document_id": "runbook/events-not-delivered",
       "title": "Runbook: EventsNotDelivered: events wait and do not reach RabbitMQ",
       "section": "Checks",
-      "text": "1. Is RabbitMQ down? If `RabbitMqDown` fires as well, solve that first.\n2. Can the API reach RabbitMQ? Search the logs of `api` for `RabbitMQ is not reachable`.\n3. Is it one event or all of them? `SELECT id, type, created_at FROM outbox_messages WHERE published_at IS NULL ORDER BY created_at LIMIT 10;`"
+      "text": "1. Is RabbitMQ down? If `RabbitMqDown` fires as well, solve that first.\n2. Can the service reach RabbitMQ? Search the logs of the service in the alert for `RabbitMQ is not reachable`.\n3. Is it one event or all of them? `SELECT id, type, created_at FROM <schema>.outbox_messages WHERE published_at IS NULL ORDER BY created_at LIMIT 10;`"
     },
     {
       "document_id": "runbook/events-not-delivered",
       "title": "Runbook: EventsNotDelivered: events wait and do not reach RabbitMQ",
       "section": "Solutions",
-      "text": "- RabbitMQ was down: start it. The events are sent within seconds.\n- Wrong user or password after a change: correct `RABBITMQ_*` and restart the API. Risk: MEDIUM.\n\nRefunds that wait in the queue `shopsphere.payments.failed` need a person: they failed for a reason that does not go away by itself. Read the\nerror, solve it, and move the message back to `shopsphere.payments`."
+      "text": "- RabbitMQ was down: start it. The events are sent within seconds.\n- `ACCESS_REFUSED` in the logs: each service has its own login, and its password or its rights are wrong. Run `docker compose up broker-setup`,\nwhich creates all logins again, and restart the service. Risk: MEDIUM.  \n`EventsFailed` is a different alert: an event has arrived but could not be handled, and waits in the queue `shopsphere.<service>.failed`. That\nneeds a person, because the reason does not go away by itself. Read the error in the logs of the service, solve it, and move the message back\nto `shopsphere.<service>`."
     }
   ],
   "database": {
     "waiting_events": [
       {
-        "type": "OrderCancelled",
+        "service": "order-service",
+        "type": "order.cancelled",
         "waiting": 31,
         "oldest_seconds": 340
       }

@@ -2,6 +2,8 @@
 
 The most important number: how often is the cause right?
 
+**These are the numbers of Phase 17.** The current agents and incidents: [P20-T06](P20-T06-results.md).
+
 ## Result
 
 `qwen3.5:9b`, a free model on a MacBook. 13 invented incidents, each solved twice. The answers were graded by the examiner, and then read one by one by an AI assistant that also helped to build the project. No operator has checked them.

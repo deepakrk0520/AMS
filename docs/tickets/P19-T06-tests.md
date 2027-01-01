@@ -59,4 +59,4 @@ node --test tests/resilience/resilience.test.mjs
 ## Known limits
 
 - The tests sign in like a browser, but without one. The steps in the real browser were done by hand.
-- The agents were not evaluated again. Three of their runbooks have changed, and the recorded cases still name `identity-service`.
+- The agents were not evaluated again in this phase. That came in [Phase 20](P20-T06-results.md).

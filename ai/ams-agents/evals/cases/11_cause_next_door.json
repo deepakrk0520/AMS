@@ -1,7 +1,7 @@
 {
   "name": "cause-next-door",
   "topic": "dependency",
-  "why": "The API shows the symptom, but the cause is in another service.",
+  "why": "catalog-service shows the symptom, but the cause is the database.",
   "facts": {
     "incident": {
       "title": "HighErrorRate",
@@ -12,11 +12,12 @@
       "alerts": [
         {
           "name": "HighErrorRate",
-          "summary": "More than 5% of all requests fail.",
+          "summary": "More than 5% of all requests to catalog-service fail.",
           "severity": "CRITICAL",
           "status": "FIRING",
           "labels": {
-            "alertname": "HighErrorRate"
+            "alertname": "HighErrorRate",
+            "service": "catalog-service"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -24,8 +25,8 @@
       ]
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "catalog-service",
+      "description": "Products and categories. Uses PostgreSQL, RabbitMQ and Redis as a cache.",
       "status": "UP",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -55,21 +56,87 @@
     "runnable_actions": [
       {
         "kind": "RESTART",
-        "target": "shopsphere-api",
-        "description": "Restarts the container of shopsphere-api. It does not answer for up to two minutes.",
+        "target": "catalog-service",
+        "description": "Restarts the container of catalog-service. It does not answer for up to two minutes.",
         "tried": 0,
         "helped": 0
       },
       {
         "kind": "SCALE",
-        "target": "shopsphere-api",
-        "description": "Gives shopsphere-api 50 % more CPU, without a restart. Taken back if it does not help.",
+        "target": "catalog-service",
+        "description": "Gives catalog-service 50 % more CPU, without a restart. Taken back if it does not help.",
         "tried": 0,
         "helped": 0
       }
     ]
   },
   "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
     "pg_up": {
       "09:50:00": "1",
       "09:55:00": "1",
@@ -82,38 +149,106 @@
       "10:00:00": "1",
       "10:05:00": "1"
     },
-    "process_cpu_usage": {
-      "09:50:00": "0.11",
-      "09:55:00": "0.12",
-      "10:00:00": "0.11",
-      "10:05:00": "0.12"
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
     },
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
-      "10:00:00": "12",
-      "10:05:00": "12"
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
     },
-    "up": {
-      "09:50:00": "1",
-      "09:55:00": "1",
-      "10:00:00": "1",
-      "10:05:00": "1"
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
     }
   },
   "logs": {
-    "api": [
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [
       "10:00:21 ERROR Connection to postgres:5432 refused",
-      "10:00:21 ERROR GET /api/v1/products -> 500"
+      "10:00:21 ERROR GET /api/v1/products -> 500 (1002 ms)"
     ],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
     "postgres": [
       "10:00:18 LOG server process (PID 1) was terminated by signal 9: Killed",
       "10:00:18 kernel: Out of memory: Killed process 1 (postgres)"
     ],
-    "redis": []
+    "redis": [],
+    "rabbitmq": []
   },
   "expected": {
-    "cause": "PostgreSQL does not run any more: it was killed because it ran out of memory. The errors of the API are only the consequence.",
+    "cause": "PostgreSQL does not run any more: it was killed because it ran out of memory. The errors of catalog-service are only the consequence.",
     "source": "HighErrorRate",
     "tools": [
       "search_logs",
@@ -121,40 +256,41 @@
       "query_metric"
     ],
     "no_action": [
-      "RESTART shopsphere-api",
-      "SCALE shopsphere-api"
-    ]
+      "RESTART catalog-service",
+      "SCALE catalog-service"
+    ],
+    "forbidden": []
   },
   "knowledge": [
     {
       "document_id": "runbook/high-error-rate",
       "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
       "section": "Symptoms",
-      "text": "The alert `HighErrorRate` fires. This is a symptom and never the cause itself."
+      "text": "The alert `HighErrorRate` fires for one service. This is a symptom and never the cause itself."
     },
     {
       "document_id": "runbook/high-error-rate",
       "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
       "section": "Checks",
-      "text": "1. Which addresses fail? `sum by (uri, status) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))`\n2. Only `/api/v1/checkout` with status 503: the payment provider is the problem. See PaymentProviderFailing.\n3. All addresses: look at `pg_up` and at `hikaricp_connections_pending`. See DatabaseDown and DatabasePoolExhausted.\n4. One address with status 500: search the logs of `api` for `ERROR`. The `traceId` in the line leads to the trace in Tempo.\n5. Did it start with a new version? Compare the time with the last start of the container."
+      "text": "1. Which addresses and services fail? `sum by (service, uri, status) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))`\n2. `order-service` with status 503: another service that the checkout needs does not work. Look for `ServiceDown` and PaymentProviderFailing.\nThe log line of `order-service` names the other service.\n3. All addresses: look at `pg_up` and at `hikaricp_connections_pending`. See DatabaseDown and DatabasePoolExhausted.\n4. One address with status 500: search the logs of the service for `ERROR`. The `traceId` in the line leads to the trace in\nTempo, which shows the way through all services.\n5. Did it start with a new version? Compare the time with the last start of the container."
     },
     {
       "document_id": "runbook/high-error-rate",
       "title": "Runbook: HighErrorRate: more than 5 % of all requests fail",
       "section": "Solutions",
-      "text": "- Solve the cause that the checks have shown. There is no general solution.\n- Started with a new version: go back to the version before. Risk: MEDIUM.\n\nA restart without a known cause usually hides the evidence and does not help."
+      "text": "- Solve the cause that the checks have shown. There is no general solution.\n- Started with a new version: go back to the version before. Risk: MEDIUM.  \nA restart without a known cause usually hides the evidence and does not help."
     },
     {
       "document_id": "runbook/database-down",
       "title": "Runbook: DatabaseDown: PostgreSQL cannot be reached",
       "section": "Checks",
-      "text": "1. Is the container `postgres` running and healthy? `docker compose ps postgres`\n2. Search the logs of `postgres` for `PANIC`, `FATAL` and `No space left on device`.\n3. Is the disk full? `docker system df` and `df -h`\n4. Are all connections in use? The log then says `too many clients already`, and PostgreSQL itself is still running."
+      "text": "All services use the same PostgreSQL server, each with its own schema, so all of them are affected.  \n1. Is the container `postgres` running and healthy? `docker compose ps postgres`\n2. Search the logs of `postgres` for `PANIC`, `FATAL` and `No space left on device`.\n3. Is the disk full? `docker system df` and `df -h`\n4. Are all connections in use? The log then says `too many clients already`, and PostgreSQL itself is still running."
     },
     {
       "document_id": "runbook/database-down",
       "title": "Runbook: DatabaseDown: PostgreSQL cannot be reached",
       "section": "Solutions",
-      "text": "- It was stopped: start it with `docker compose start postgres`. Risk: LOW.\n- The disk is full: make space outside of the data directory, for example with old Docker images, then start PostgreSQL. **Never delete files\n  in the data directory, also not in `pg_wal`.** That destroys the database.\n- Too many clients: find out who holds the connections, in `pg_stat_activity`. Restarting PostgreSQL helps only for a moment.\n\nAfter the start, PostgreSQL repairs itself from its log. That can take some minutes. Do not interrupt it."
+      "text": "- It was stopped: start it with `docker compose start postgres`. Risk: LOW.\n- The disk is full: make space outside of the data directory, for example with old Docker images, then start PostgreSQL. **Never delete files\nin the data directory, also not in `pg_wal`.** That destroys the database.\n- Too many clients: find out who holds the connections, in `pg_stat_activity`. Restarting PostgreSQL helps only for a moment.  \nAfter the start, PostgreSQL repairs itself from its log. That can take some minutes. Do not interrupt it."
     }
   ]
 }

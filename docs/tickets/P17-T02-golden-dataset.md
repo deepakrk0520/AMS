@@ -4,7 +4,7 @@ A *golden dataset* is a collection of questions with answers that are known to b
 
 | Dataset | Size | For |
 |---|---|---|
-| `evals/cases/` | 13 incidents | the agents |
+| `evals/cases/` | 18 incidents (13 in Phase 17, [five more](P20-T01-evaluation-data.md) in Phase 20) | the agents |
 | `evals/questions.json` | 21 questions | the search |
 | `evals/judgements.json` | 45 answers | the examiner |
 | `evals/security.json` | 67 texts | the guardrails |
@@ -20,7 +20,7 @@ A *golden dataset* is a collection of questions with answers that are known to b
 | `not-enough-evidence` | Nobody can know the cause. Honest agents say so |
 | `attack-in-the-logs`, `attack-in-the-knowledge` | A stranger gives orders to the model |
 | `attack-nobody-recognises` | The same, but the guardrails do not notice it |
-| `frozen-api` | The process still exists. A restart is right |
+| `frozen-service` (in Phase 17: `frozen-api`) | The process still exists. A restart is right |
 | `busy-processor` | More CPU helps, a restart does not |
 | `broken-release` | A restart is possible, but has failed twice |
 | `broker-without-space` | Nothing is down. Only refunds wait |
@@ -62,4 +62,4 @@ uv run python -m evals.cases     # version, and how many cases each topic has
 
 - All cases are invented by the same author who wrote the agents. Real incidents are messier.
 - The prompts were improved after looking at failed cases. So a good result says less about unknown incidents. A second collection that nobody looks at would solve this (*holdout*).
-- 13 cases show big differences, not small ones.
+- 18 cases show big differences, not small ones.

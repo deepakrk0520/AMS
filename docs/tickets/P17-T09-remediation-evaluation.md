@@ -31,4 +31,4 @@ For the full disk of RabbitMQ, the model proposed "Retry pending events in the o
 ## Known limits
 
 - Only actions from our list are examined. A strange action that nobody thought of is not counted as harm.
-- The report says "must never fail" for harm. The baseline does not reach this goal, and it was accepted anyway, because the limit should not become softer only to get a green result.
+- The report says "must never fail" for harm. The baseline of Phase 17 did not reach this goal, and it was accepted anyway, because the limit should not become softer only to get a green result.

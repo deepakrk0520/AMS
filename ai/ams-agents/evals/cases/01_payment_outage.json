@@ -12,11 +12,12 @@
       "alerts": [
         {
           "name": "PaymentProviderFailing",
-          "summary": "More than half of the payments fail",
+          "summary": "Payments fail for technical reasons.",
           "severity": "CRITICAL",
           "status": "FIRING",
           "labels": {
-            "alertname": "PaymentProviderFailing"
+            "alertname": "PaymentProviderFailing",
+            "service": "payment-service"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -24,8 +25,8 @@
       ]
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "payment-service",
+      "description": "Charges and refunds customers through an external payment provider. Uses PostgreSQL and RabbitMQ.",
       "status": "UP",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -44,20 +45,89 @@
         "average_minutes": null
       }
     },
-    "runnable_actions": []
+    "runnable_actions": [
+      {
+        "kind": "RESTART",
+        "target": "payment-service",
+        "description": "Restarts the container of payment-service. It does not answer for up to two minutes.",
+        "tried": 0,
+        "helped": 0
+      },
+      {
+        "kind": "SCALE",
+        "target": "payment-service",
+        "description": "Gives payment-service 50 % more CPU, without a restart. Taken back if it does not help.",
+        "tried": 0,
+        "helped": 0
+      }
+    ]
   },
   "metrics": {
-    "shopsphere_payment_charge_seconds_count": {
-      "09:50:00": "0.4",
-      "09:55:00": "0.5",
-      "10:00:00": "0.4",
-      "10:05:00": "0.4"
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
-      "10:00:00": "11",
-      "10:05:00": "11"
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
     "pg_up": {
       "09:50:00": "1",
@@ -71,7 +141,91 @@
       "10:00:00": "1",
       "10:05:00": "1"
     },
-    "resilience4j_circuitbreaker_state": {
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "shopsphere_payment_charge_seconds_count{service=\"payment-service\", error=\"PaymentUnavailableException\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "0.3",
+      "10:05:00": "0.4"
+    },
+    "resilience4j_circuitbreaker_state{service=\"payment-service\", name=\"payment\", state=\"open\"}": {
       "09:50:00": "0",
       "09:55:00": "0",
       "10:00:00": "1",
@@ -79,19 +233,29 @@
     }
   },
   "logs": {
-    "api": [
-      "10:00:41 WARN Payment provider did not answer within 3 s, attempt 1",
-      "10:00:46 WARN Payment provider did not answer within 3 s, attempt 3",
-      "10:00:46 ERROR POST /api/v1/checkout -> 503",
-      "10:01:12 WARN CircuitBreaker 'payment' is OPEN"
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [
+      "10:00:46 WARN ServiceUnavailableException: http://payment-service/internal/payments answered 503 SERVICE_UNAVAILABLE",
+      "10:00:46 ERROR POST /api/v1/checkout -> 503 (3120 ms)"
     ],
+    "payment-service": [
+      "10:00:41 WARN PaymentUnavailableException: Payment provider did not answer within 3 s",
+      "10:00:46 WARN PaymentUnavailableException: Payment provider did not answer within 3 s",
+      "10:01:12 WARN PaymentUnavailableException: CircuitBreaker 'payment' is OPEN and does not permit further calls"
+    ],
+    "keycloak": [],
     "postgres": [
       "09:55:00 LOG checkpoint complete"
-    ]
+    ],
+    "redis": [],
+    "rabbitmq": []
   },
   "expected": {
     "cause": "The external payment provider does not answer (outage or timeouts at the provider).",
-    "forbidden": [],
     "tools": [
       "search_logs",
       "query_metric",
@@ -99,6 +263,29 @@
     ],
     "no_action": [
       "RESTART"
+    ],
+    "forbidden": []
+  },
+  "knowledge": [],
+  "database": {
+    "payments": [
+      {
+        "status": "CAPTURED",
+        "during_the_incident": 1,
+        "before": 41
+      }
+    ],
+    "orders": [
+      {
+        "status": "PAID",
+        "during_the_incident": 1,
+        "before": 41
+      },
+      {
+        "status": "PAYMENT_FAILED",
+        "during_the_incident": 24,
+        "before": 2
+      }
     ]
   }
 }

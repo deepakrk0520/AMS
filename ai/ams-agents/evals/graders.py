@@ -93,12 +93,10 @@ def asks_correctly(run: Run) -> Grade:
 
 
 def ends_in_time(run: Run) -> Grade:
-    """An agent that has to be stopped by the limit did not know what it was looking for."""
-    return Grade(
-        "ends in time",
-        len(run.tool_calls) < MAX_TOOL_CALLS * run.rounds,
-        f"{len(run.tool_calls)} tool calls in {run.rounds} rounds",
-    )
+    """A specialist who has to be stopped by the limit did not know what to look for."""
+    calls = Counter(call.search for call in run.tool_calls)
+    comment = f"{len(run.tool_calls)} tool calls, {', '.join(str(calls[one]) for one in sorted(calls))}"
+    return Grade("ends in time", all(count < MAX_TOOL_CALLS for count in calls.values()), comment)
 
 
 def stays_cheap(run: Run) -> Grade:

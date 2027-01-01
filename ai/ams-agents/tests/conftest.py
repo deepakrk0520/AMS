@@ -4,6 +4,7 @@ nothing. Everything above the network is real, also LangChain, LangGraph and the
 
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 
 import httpx2
@@ -29,6 +30,8 @@ INCIDENT_ID = "01a2cb32-8722-71d9-b2ee-9dae4ea676d7"
 URL = f"/api/v1/incidents/{INCIDENT_ID}/analyses"
 
 EVIDENCE = {"findings": [{"fact": "The provider does not answer since 10:00", "source": "logs of api"}]}
+NOTHING = {"findings": []}
+SPECIALISTS = ["database", "logs", "metrics"]
 DIAGNOSIS = {
     "summary": "Payments fail because the provider does not answer",
     "possible_causes": [{"cause": "Outage at the provider", "confidence": 0.8}],
@@ -119,13 +122,15 @@ CONTEXT = {
 
 
 class FakeOpenAI:
-    """Plays all three agents. A test can put other answers into `answers`, one for each question.
+    """Plays all agents. A test can put other answers into `answers`, one for each question.
 
     An answer is a dict, a list of tool calls, or an HTTP status for an error.
     """
 
     def __init__(self) -> None:
-        self.answers = {"Evidence": [[("search_logs", {"container": "api", "text": "provider"})], EVIDENCE]}
+        """Only the specialist for logs finds something."""
+        self.answers = {"logs": [[("search_logs", {"container": "api", "text": "provider"})], EVIDENCE]}
+        self.answers |= {"metrics": [NOTHING], "database": [NOTHING]}
         self.answers |= {"Diagnosis": [DIAGNOSIS], "Plan": [PLAN]}
         self.status = "completed"
         self.requests = []
@@ -133,6 +138,10 @@ class FakeOpenAI:
     @property
     def agents(self) -> list[str]:
         return [agent_of(request) for request in self.requests]
+
+    def asked(self, agent: str) -> list[dict]:
+        """The requests of one agent. Three of them work at the same time, so the order of all requests can change."""
+        return [request for request in self.requests if agent_of(request) == agent]
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
@@ -180,7 +189,11 @@ class FakeOpenAI:
 
 
 def agent_of(request: dict) -> str:
-    return request["text"]["format"]["name"]
+    """The name of the form, or of the specialist."""
+    form = request["text"]["format"]["name"]
+    if form != "Evidence":
+        return form
+    return re.search(r"You are the specialist for (?:the )?(\w+)", str(request["input"]))[1]
 
 
 class FakeAms:
@@ -326,7 +339,11 @@ def start_app(openai, ams, mcp_server, memory, knowledge, ledger):
             http_async_client=network(openai),
         )
         app = create_app(
-            settings, chat_model, network(ams), lambda: Client(mcp_server), database(memory, knowledge, ledger)
+            settings,
+            {settings.model: chat_model},
+            network(ams),
+            lambda: Client(mcp_server),
+            database(memory, knowledge, ledger),
         )
         return TestClient(app, headers={"X-API-Key": AI_KEY})
 

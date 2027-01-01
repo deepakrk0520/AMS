@@ -16,7 +16,7 @@ Know how good the agents are, find out why they fail, and notice when a change m
 
 ```mermaid
 flowchart LR
-  cases[13 cases with known causes] --> agents[The real agents and the real MCP server]
+  cases[18 cases with known causes] --> agents[The real agents and the real MCP server]
   model[qwen3.5 on this computer] --- agents
   agents --> recording[Recording: answers, tool calls, tokens, time]
   recording --> code[Examiners written in code]

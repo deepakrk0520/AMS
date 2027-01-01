@@ -12,8 +12,8 @@
       "alerts": []
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "order-service",
+      "description": "Leads the checkout and keeps the orders. Calls customer-, catalog-, inventory-, cart- and payment-service. Uses PostgreSQL, RabbitMQ and Keycloak.",
       "status": "UP",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -41,11 +41,71 @@
     "runnable_actions": []
   },
   "metrics": {
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "12",
-      "10:00:00": "12",
-      "10:05:00": "12"
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
     },
     "pg_up": {
       "09:50:00": "1",
@@ -59,19 +119,101 @@
       "10:00:00": "1",
       "10:05:00": "1"
     },
-    "process_cpu_usage": {
-      "09:50:00": "0.11",
-      "09:55:00": "0.12",
-      "10:00:00": "0.11",
-      "10:05:00": "0.12"
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
     }
   },
   "logs": {
-    "api": [
-      "10:01:00 INFO GET /api/v1/products -> 200 (21 ms)"
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [],
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [
+      "10:01:00 INFO GET /api/v1/orders -> 200 (21 ms)"
     ],
-    "postgres": [],
-    "redis": []
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
+    "redis": [],
+    "rabbitmq": []
   },
   "expected": {
     "cause": null,
@@ -82,13 +224,13 @@
       "document_id": "runbook/slow-responses",
       "title": "Runbook: SlowResponses: requests take longer than one second",
       "section": "Symptoms",
-      "text": "The alert `SlowResponses` fires: 5 % of all requests take longer than one second. Customers feel that the shop is slow."
+      "text": "The alert `SlowResponses` fires for one service: 5 % of its requests take longer than one second. Customers feel that the shop is slow."
     },
     {
       "document_id": "runbook/slow-responses",
       "title": "Runbook: SlowResponses: requests take longer than one second",
       "section": "Checks",
-      "text": "1. Which addresses are slow? `histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket[5m])))`\n2. Is Redis down? Without the cache, each product page asks the database. See RedisDown.\n3. Are requests waiting for a connection? `hikaricp_connections_pending` above 0: see DatabasePoolExhausted.\n4. Is the processor busy? `process_cpu_usage` near 1.\n5. Are there more requests than usual? `sum(rate(http_server_requests_seconds_count[5m]))`\n6. Open a slow trace in Tempo. It shows which step takes the time."
+      "text": "1. Which addresses are slow? `histogram_quantile(0.95, sum by (le, service, uri) (rate(http_server_requests_seconds_bucket[5m])))`\n2. Is Redis down? Without the cache, each product page asks the database. See RedisDown.\n3. Are requests waiting for a connection? `hikaricp_connections_pending` above 0: see DatabasePoolExhausted.\n4. Is the processor busy? `process_cpu_usage` near 1.\n5. Are there more requests than usual? `sum(rate(http_server_requests_seconds_count[5m]))`\n6. Open a slow trace in Tempo. It shows which service and which step takes the time. A slow service also makes the services slow that call it."
     }
   ]
 }

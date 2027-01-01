@@ -5,6 +5,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from ams_ai.domain import AlreadyRunning, MemoryUnavailable
 from ams_ai.ledger import INCIDENT
+from ams_ai.tracing import start_span
 from ams_ai.workflow import Workflow
 
 
@@ -27,7 +28,8 @@ class Investigator:
             config = {"configurable": {"thread_id": incident_id}}
             unfinished = (await self.graph.aget_state(config)).next
             start = None if unfinished else {"incident_id": incident_id}
-            state = await self.graph.ainvoke(start, config)
+            with start_span("invoke_workflow", "investigation", {"gen_ai.workflow.name": "investigation"}):
+                state = await self.graph.ainvoke(start, config)
             await self.forget(incident_id)
             return state["result"]
         except psycopg.OperationalError as error:

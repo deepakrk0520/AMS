@@ -2,6 +2,8 @@ import json
 import logging
 from datetime import UTC, datetime
 
+from opentelemetry import trace
+
 # What every log record has. Everything else was passed with extra={...}.
 STANDARD_FIELDS = vars(logging.makeLogRecord({})).keys() | {"message", "asctime", "color_message", "taskName"}
 
@@ -17,6 +19,8 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
         }
         entry |= {name: value for name, value in vars(record).items() if name not in STANDARD_FIELDS}
+        if (span := trace.get_current_span().get_span_context()).is_valid:
+            entry["traceId"] = trace.format_trace_id(span.trace_id)  # the same name as in the logs of the shop
         if record.exc_info:
             entry["stack_trace"] = self.formatException(record.exc_info)
         return json.dumps(entry, default=str)

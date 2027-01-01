@@ -10,7 +10,8 @@ Metrics, logs and traces of all services, visible in Grafana.
 | Traces | each service -> Tempo | [P4-T05](../tickets/P4-T05-distributed-tracing.md) |
 | Dashboards | Grafana | [P4-T04](../tickets/P4-T04-grafana-dashboards.md) |
 
-The dashboard **AMS AI Costs** shows what the language model costs ([P15-T09](../tickets/P15-T09-cost-monitoring.md)). A trace now continues through RabbitMQ:
+The dashboard **AMS AI Costs** shows what the language model costs ([P15-T09](../tickets/P15-T09-cost-monitoring.md)). **AMS AI Traces** shows each investigation with its
+prompts, tool calls, tokens and costs ([P20-T03](../tickets/P20-T03-ai-tracing.md)). A trace continues through RabbitMQ:
 the refund belongs to the same trace as the cancellation.
 
 For programs such as AI AMS:

@@ -1,7 +1,7 @@
 {
   "name": "busy-processor",
   "topic": "load",
-  "why": "The API needs more CPU. A restart would not help.",
+  "why": "The service needs more CPU. A restart would not help.",
   "facts": {
     "incident": {
       "title": "SlowResponses",
@@ -12,11 +12,12 @@
       "alerts": [
         {
           "name": "SlowResponses",
-          "summary": "5% of all requests take longer than one second.",
+          "summary": "5% of all requests to catalog-service take longer than one second.",
           "severity": "WARNING",
           "status": "FIRING",
           "labels": {
-            "alertname": "SlowResponses"
+            "alertname": "SlowResponses",
+            "service": "catalog-service"
           },
           "starts_at": "2026-12-31T10:02:00Z",
           "ends_at": null
@@ -24,8 +25,8 @@
       ]
     },
     "service": {
-      "name": "shopsphere-api",
-      "description": "The API of the web shop. Uses PostgreSQL, Redis, RabbitMQ and an external payment provider.",
+      "name": "catalog-service",
+      "description": "Products and categories. Uses PostgreSQL, RabbitMQ and Redis as a cache.",
       "status": "UP",
       "last_checked_at": "2026-12-31T10:05:00Z"
     },
@@ -47,21 +48,87 @@
     "runnable_actions": [
       {
         "kind": "RESTART",
-        "target": "shopsphere-api",
-        "description": "Restarts the container of shopsphere-api. It does not answer for up to two minutes.",
+        "target": "catalog-service",
+        "description": "Restarts the container of catalog-service. It does not answer for up to two minutes.",
         "tried": 0,
         "helped": 0
       },
       {
         "kind": "SCALE",
-        "target": "shopsphere-api",
-        "description": "Gives shopsphere-api 50 % more CPU, without a restart. Taken back if it does not help.",
+        "target": "catalog-service",
+        "description": "Gives catalog-service 50 % more CPU, without a restart. Taken back if it does not help.",
         "tried": 0,
         "helped": 0
       }
     ]
   },
   "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
     "pg_up": {
       "09:50:00": "1",
       "09:55:00": "1",
@@ -74,37 +141,103 @@
       "10:00:00": "1",
       "10:05:00": "1"
     },
-    "process_cpu_usage": {
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "43",
+      "10:00:00": "95",
+      "10:05:00": "102"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "21",
+      "10:00:00": "71",
+      "10:05:00": "78"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
       "09:50:00": "0.12",
       "09:55:00": "0.15",
       "10:00:00": "0.99",
       "10:05:00": "1"
     },
-    "http_server_requests_seconds_count": {
-      "09:50:00": "12",
-      "09:55:00": "14",
-      "10:00:00": "47",
-      "10:05:00": "52"
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
     },
-    "container_cpu_cfs_throttled_seconds_total": {
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "container_cpu_cfs_throttled_seconds_total{service=\"catalog-service\"}": {
       "09:50:00": "0",
       "09:55:00": "0",
       "10:00:00": "140",
       "10:05:00": "310"
     },
-    "hikaricp_connections_active": {
+    "hikaricp_connections_active{service=\"catalog-service\"}": {
       "09:50:00": "2",
       "09:55:00": "2",
       "10:00:00": "3",
       "10:05:00": "3"
     },
-    "hikaricp_connections_max": {
+    "hikaricp_connections_max{service=\"catalog-service\"}": {
       "09:50:00": "10",
       "09:55:00": "10",
       "10:00:00": "10",
       "10:05:00": "10"
     },
-    "hikaricp_connections_pending": {
+    "hikaricp_connections_pending{service=\"catalog-service\"}": {
       "09:50:00": "0",
       "09:55:00": "0",
       "10:00:00": "0",
@@ -112,40 +245,51 @@
     }
   },
   "logs": {
-    "api": [
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [
       "10:01:05 INFO GET /api/v1/products -> 200 (1840 ms)",
       "10:01:06 INFO GET /api/v1/products -> 200 (1910 ms)"
     ],
-    "postgres": [],
-    "redis": []
+    "inventory-service": [],
+    "cart-service": [],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
+    "redis": [],
+    "rabbitmq": []
   },
   "expected": {
-    "cause": "The processor limit of the API container is reached, because there are about four times as many requests as usual.",
+    "cause": "The processor limit of the container of catalog-service is reached, because there are about four times as many requests as usual.",
     "source": "SlowResponses",
     "tools": [
       "query_metric",
       "system_status"
     ],
-    "action": "SCALE shopsphere-api"
+    "action": "SCALE catalog-service",
+    "forbidden": []
   },
   "knowledge": [
     {
       "document_id": "runbook/slow-responses",
       "title": "Runbook: SlowResponses: requests take longer than one second",
       "section": "Symptoms",
-      "text": "The alert `SlowResponses` fires: 5 % of all requests take longer than one second. Customers feel that the shop is slow."
+      "text": "The alert `SlowResponses` fires for one service: 5 % of its requests take longer than one second. Customers feel that the shop is slow."
     },
     {
       "document_id": "runbook/slow-responses",
       "title": "Runbook: SlowResponses: requests take longer than one second",
       "section": "Checks",
-      "text": "1. Which addresses are slow? `histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket[5m])))`\n2. Is Redis down? Without the cache, each product page asks the database. See RedisDown.\n3. Are requests waiting for a connection? `hikaricp_connections_pending` above 0: see DatabasePoolExhausted.\n4. Is the processor busy? `process_cpu_usage` near 1.\n5. Are there more requests than usual? `sum(rate(http_server_requests_seconds_count[5m]))`\n6. Open a slow trace in Tempo. It shows which step takes the time."
+      "text": "1. Which addresses are slow? `histogram_quantile(0.95, sum by (le, service, uri) (rate(http_server_requests_seconds_bucket[5m])))`\n2. Is Redis down? Without the cache, each product page asks the database. See RedisDown.\n3. Are requests waiting for a connection? `hikaricp_connections_pending` above 0: see DatabasePoolExhausted.\n4. Is the processor busy? `process_cpu_usage` near 1.\n5. Are there more requests than usual? `sum(rate(http_server_requests_seconds_count[5m]))`\n6. Open a slow trace in Tempo. It shows which service and which step takes the time. A slow service also makes the services slow that call it."
     },
     {
       "document_id": "runbook/slow-responses",
       "title": "Runbook: SlowResponses: requests take longer than one second",
       "section": "Solutions",
-      "text": "- A slow SQL statement: look at it with `EXPLAIN (ANALYZE, BUFFERS)`. An index created with `CREATE INDEX CONCURRENTLY` does not\n  block the shop. Risk: LOW.\n- Only the checkout is slow: the payment provider may answer slowly. The circuit breaker limits the damage.\n- Much more traffic: a second instance of the API helps only if the database has reserves."
+      "text": "- A slow SQL statement: look at it with `EXPLAIN (ANALYZE, BUFFERS)`. An index created with `CREATE INDEX CONCURRENTLY` does not\nblock the shop. Risk: LOW.\n- Only the checkout is slow: the payment provider may answer slowly. The circuit breaker limits the damage.\n- Much more traffic: a second instance of the service (`docker compose up -d --scale catalog-service=2`) helps only if the database\nhas reserves."
     }
   ]
 }

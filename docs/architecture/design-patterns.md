@@ -328,14 +328,15 @@ that talks to the provider.
 
 ```
 payment:  ResilientPaymentGateway( UnreliablePaymentGateway( SimulatedPaymentGateway ) )
-AI:       Metered( DailyBudget( CircuitBreaker( OpenAiErrors( ChatOpenAI ) ) ) )
+AI:       Metered( DailyBudget( CircuitBreaker( OpenAiErrors( TraceModel( ChatOpenAI ) ) ) ) )
+search:   RerankedKnowledge( PostgresKnowledge )
 ```
 
 `UnreliablePaymentGateway` exists only in the profile `fault-simulation`. Because it sits inside, simulated
 outages test the real breaker.
 
 **Trade-off.** The order matters and is visible only where the parts are put together
-(`PaymentGatewayConfig`, `app.py`). In the AI backend, LangChain calls these classes as *middleware* around each question.
+(`PaymentGatewayConfig`, `agent.py` and `app.py`). In the AI backend, LangChain calls these classes as *middleware* around each question.
 
 ## Remote proxy
 
@@ -426,9 +427,11 @@ instructions that somebody has hidden in a log line.
 | Pattern | Solution here |
 |---|---|
 | Orchestrator with a fixed graph | Python code decides who works next, not a model |
-| Specialised agents, least privilege | The agent that reads logs cannot propose actions, and the other way round |
+| Orchestrator and workers, fan-out and fan-in | Specialists for logs, metrics and the database work at the same time. A lead puts their findings together ([ADR-020](../adr/ADR-020-parallel-specialists.md)) |
+| Specialised agents, least privilege | Each specialist has only the tools of its own subject. The agent that reads logs cannot propose actions, and the other way round |
 | Grounding | The diagnosis points to numbered findings instead of repeating facts from memory |
-| Feedback loop with a limit | Not sure? One more round of evidence, then it ends |
+| Feedback loop with a limit | Not sure? The lead asks the right specialist once more, then it ends |
+| Fallback with a complete way for each model | If one model is away, another goes on, with its own prices and circuit breaker ([P20-T05](../tickets/P20-T05-model-fallback.md)) |
 | Checkpoint | The state is saved after each step, so a restart does not cost the work again |
 | Human in the loop | A person decides about each action |
 | Evaluation with known cases | Quality is measured, not felt |
@@ -444,7 +447,8 @@ drawn for.
 **Problem.** A language model does not know this shop, and its general advice can do harm here.
 
 **Solution.** Search for fitting passages in runbooks and earlier incidents, and give them to the agents. The search combines meaning and keywords
-(*hybrid search*). The agents have to name the passages they used.
+(*hybrid search*). The agents have to name the passages they used. A second stage can sort the hits again (*reranking*,
+[P20-T04](../tickets/P20-T04-reranking.md)).
 
 **Alternatives.** *Fine-tuning* teaches a model a style more than facts, and each change of a runbook would need a new training. *Putting all documents into
 each prompt* is simple and works with a few runbooks, but cost and distraction grow with each incident.

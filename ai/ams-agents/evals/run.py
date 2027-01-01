@@ -71,7 +71,6 @@ async def run_case(case: Case, factory: AgentFactory, ledger: MemoryLedger, judg
         case,
         result or {},
         toolbox.calls,
-        rounds=sum(agent.startswith("diagnose") for _, agent, _ in ledger.entries[before:]),
         questions=len(paid),
         input_tokens=sum(usage.input_tokens for usage in paid),
         output_tokens=sum(usage.output_tokens for usage in paid),
@@ -130,8 +129,8 @@ def main() -> None:
     settings = Settings()
     examiner = settings.model_copy(update={"model": options.judge or settings.model})
     ledger = MemoryLedger()
-    factory = create_agent_factory(settings, connect_model(settings), ledger)
-    judge = Judge(create_agent_factory(examiner, connect_model(examiner), ledger))
+    factory = create_agent_factory(settings, {settings.model: connect_model(settings, settings.model)}, ledger)
+    judge = Judge(create_agent_factory(examiner, {examiner.model: connect_model(examiner, examiner.model)}, ledger))
     cases = [case for case in load_cases() if options.case in (None, case.name)]
     result = {
         "model": settings.model,

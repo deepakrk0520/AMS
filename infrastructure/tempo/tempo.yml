@@ -8,6 +8,8 @@ distributor:
       protocols:
         http:
           endpoint: 0.0.0.0:4318
+  # The traces of the AI contain whole conversations (P20-T03). The default of 2048 bytes would cut them off.
+  max_attribute_bytes: 65536
 
 storage:
   trace:

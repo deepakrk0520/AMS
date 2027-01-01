@@ -1,14 +1,17 @@
 # ams-agents
 
-The AI backend of AMS: Python 3.15, FastAPI, LangChain, LangGraph and the OpenAI API. Three agents investigate each new
-incident: one collects evidence with the tools of an MCP server, one looks for the cause, and one plans what to do. The result
+The AI backend of AMS: Python 3.15, FastAPI, LangChain, LangGraph and the OpenAI API. Agents investigate each new
+incident: three specialists collect evidence in logs, metrics and the database at the same time, a lead looks for the cause, and
+a planner decides what to propose. The result
 goes to AMS, where a person approves or rejects the proposed actions. A knowledge base with runbooks and earlier
 incidents helps them (RAG).
 
 ```
-load -> recall -> collect_evidence -> diagnose -> recall_solutions -> plan -> report
-                        ^                |
-                        +--- not sure ---+
+                  +-> logs -----+
+load -> recall ---+-> metrics --+-> diagnose -> recall_solutions -> plan -> report
+                  +-> database -+      |
+                        ^              |
+                        +-- not sure --+
 ```
 
 ## Run
@@ -64,9 +67,10 @@ ams_ai/
   watcher.py        looks for new incidents
   agents/
     agent.py        how an agent is built
-    tools.py        what the evidence agent can do
-    middleware.py   circuit breaker and daily budget
-  knowledge/        sources, cutting and updating of the knowledge base
+    tools.py        which specialist has which tool
+    middleware.py   circuit breaker, daily budget, and the second model
+  knowledge/        sources, cutting, updating and reranking of the knowledge base
+  tracing.py        spans for agents, questions and tools
   metrics.py        log line and metrics for each question to OpenAI
   adapters/         the connections to OpenAI, AMS, the MCP server and PostgreSQL
   guardrails/       checks around the model: redaction, attacks, answers
@@ -75,7 +79,7 @@ ams_ai/
   app.py            creates and connects the parts
   config.py         settings from environment variables
 ams_mcp/            the MCP server: read-only tools for logs, metrics and the shop's database
-ams_common/         the log format, used by both
+ams_common/         logs and the export of traces, used by both
 runbooks/           what to do about each alert
 evals/              cases with known causes, and graders
 tests/

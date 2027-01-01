@@ -2,24 +2,25 @@
 
 How the AI part works, on one page. The big picture is in [System architecture](system-architecture.md).
 
-## The three agents
+## The agents
 
 ```mermaid
 flowchart LR
-  load --> recall --> evidence[collect evidence<br/>agent with tools] --> diagnose[diagnose<br/>agent]
-  diagnose -- not sure, once --> evidence
+  load --> recall --> logs[logs<br/>specialist] & metrics[metrics<br/>specialist] & database[database<br/>specialist]
+  logs & metrics & database --> diagnose[diagnose<br/>lead]
+  diagnose -- not sure, once:<br/>only who is asked --> logs & metrics & database
   diagnose --> solutions[recall solutions] --> plan[plan<br/>agent] --> report
 ```
 
 | Agent | Sees | May |
 |---|---|---|
-| Evidence | The incident, the tools | Ask the tools. All of them only read |
-| Diagnosis | The incident, the numbered findings, runbooks | Name causes with a confidence |
+| Three specialists: logs, metrics, database | The incident, runbooks, the tools of their own subject | Ask these tools. All of them only read. They work at the same time |
+| Lead | The incident, the numbered findings of all three, runbooks | Name causes with a confidence, and send a question back to a specialist |
 | Planning | The diagnosis, runbooks, the catalog of repairs | Propose. Nothing else |
 
 The order is written in Python (LangGraph). No model decides who comes next. So each investigation ends, costs a limited amount, and can be tested.
 
-**Why three and not one?** The agent that reads the texts of strangers cannot propose anything. The one that proposes never sees the raw logs.
+**Why several and not one?** The agent that reads the texts of strangers cannot propose anything. The one that proposes never sees the raw logs. And the three first looks do not need each other, so they can happen at the same time ([ADR-020](../adr/ADR-020-parallel-specialists.md)).
 
 ## Around the agents
 
@@ -30,6 +31,8 @@ The order is written in Python (LangGraph). No model decides who comes next. So 
 | Guardrails | Cleaning the input, checking the output | [P12-T01](../tickets/P12-T01-guardrails-architecture.md) |
 | Checkpoints | A restart goes on where it stopped, and does not pay twice | [P8-T08](../tickets/P8-T08-state-and-memory.md) |
 | Budget and ledger | A limit per day, costs per incident | [P15-T09](../tickets/P15-T09-cost-monitoring.md) |
+| Traces | Each question, tool call, token and cent of an investigation, in Grafana | [P20-T03](../tickets/P20-T03-ai-tracing.md) |
+| Second model | Goes on if the first one is away | [P20-T05](../tickets/P20-T05-model-fallback.md) |
 | Evaluation | Incidents with known causes, and examiners | [P15-T06](../tickets/P15-T06-ai-response-quality.md) |
 
 ## From a proposal to a repair
@@ -63,6 +66,6 @@ So the whole workflow runs in a test within milliseconds, with a simulated model
 
 ## How good is it?
 
-The free model `qwen3.5:9b` was measured with 13 invented incidents: [the results](../tickets/P17-T08-root-cause-accuracy.md).
+The free model `qwen3.5:9b` was measured with 18 invented incidents: [the results](../tickets/P20-T06-results.md).
 
 **Not proven:** how good OpenAI's models are here, and how the agents do with real incidents. The tests and the normal demo use a simulated model with prepared answers. They prove that the system around the model works, and nothing about diagnoses.

@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 
+// Each specialist is offered only some of these tools.
 const toolCalls = [
   { name: 'system_status', arguments: {} },
   { name: 'search_logs', arguments: { container: 'order-service', text: 'checkout' } },
@@ -10,7 +11,7 @@ const toolCalls = [
 ]
 
 const answers = {
-  Evidence: (results) => ({ findings: results.length ? findingsFrom(...results) : [] }),
+  Evidence: (results) => ({ findings: Object.entries(results).map(([tool, result]) => ({ fact: factFrom[tool](result), source: tool })) }),
   Diagnosis: (_, facts) => {
     const { summary, cause, chain } = diagnosisFor(facts)
     return {
@@ -36,23 +37,28 @@ const answers = {
   }),
 }
 
-/** Short sentences, with the real values that the tools have found. */
-function findingsFrom(status, logs, activity, connections) {
-  const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match.slice(1).join(' '))
-  const down = all(status, /\{[^{}]*"job":\s*"([^"]+)"[^{}]*"value":\s*"0"/g)
-  const alerts = all(status, /"alertname":\s*"(\w+)"/g)
-  const messages = all(logs, /"message":\s*"((?:[^"\\]|\\.)*)"/g)
-  const counts = all(activity, /"status":\s*"(\w+)",\s*"during_the_incident":\s*(\d+)/g)
-  // One line for each service and state
-  const rows = all(connections, /JDBC Driver.*?"connections":\s*(\d+)/gs)
-  const used = rows.reduce((sum, count) => sum + Number(count), 0)
-  const limit = connections.match(/"max_connections":\s*(\d+)/)?.[1]
-  return [
-    { fact: `Not reachable: ${down.join(', ') || 'nothing'}. Firing alerts: ${[...new Set(alerts)].join(', ')}`, source: 'system_status' },
-    { fact: `${messages.length} log lines of order-service mention the checkout. The latest: ${messages.at(-1)}`, source: 'search_logs' },
-    { fact: `Orders and payments since the beginning of the incident: ${counts.join(', ') || 'none'}`, source: 'shop_activity' },
-    { fact: `The services hold ${used} of ${limit} database connections`, source: 'database_connections' },
-  ]
+const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match.slice(1).join(' '))
+
+/** One short sentence for each tool, with the real values that it has found. */
+const factFrom = {
+  system_status(status) {
+    const down = all(status, /\{[^{}]*"job":\s*"([^"]+)"[^{}]*"value":\s*"0"/g)
+    const alerts = all(status, /"alertname":\s*"(\w+)"/g)
+    return `Not reachable: ${down.join(', ') || 'nothing'}. Firing alerts: ${[...new Set(alerts)].join(', ')}`
+  },
+  search_logs(logs) {
+    const messages = all(logs, /"message":\s*"((?:[^"\\]|\\.)*)"/g)
+    return `${messages.length} log lines of order-service mention the checkout. The latest: ${messages.at(-1)}`
+  },
+  shop_activity(activity) {
+    const counts = all(activity, /"status":\s*"(\w+)",\s*"during_the_incident":\s*(\d+)/g)
+    return `Orders and payments since the beginning of the incident: ${counts.join(', ') || 'none'}`
+  },
+  database_connections(connections) {
+    // One line for each service and state
+    const used = all(connections, /JDBC Driver.*?"connections":\s*(\d+)/gs).reduce((sum, count) => sum + Number(count), 0)
+    return `The services hold ${used} of ${connections.match(/"max_connections":\s*(\d+)/)?.[1]} database connections`
+  },
 }
 
 /** The service with the incident. */
@@ -85,9 +91,12 @@ function diagnosisFor(facts) {
 
 function output(request) {
   const agent = request.text.format.name
-  const results = request.input.filter((item) => item.type === 'function_call_output').map((item) => String(item.output))
-  if (agent === 'Evidence' && results.length === 0) {
-    return toolCalls.map((call, index) => ({
+  const toolOf = Object.fromEntries(request.input.filter((item) => item.type === 'function_call').map((item) => [item.call_id, item.name]))
+  const results = Object.fromEntries(request.input.filter((item) => item.type === 'function_call_output')
+    .map((item) => [toolOf[item.call_id], String(item.output)]))
+  if (agent === 'Evidence' && Object.keys(results).length === 0) {
+    const offered = request.tools.map((tool) => tool.name)
+    return toolCalls.filter((call) => offered.includes(call.name)).map((call, index) => ({
       type: 'function_call', id: `f${index}`, call_id: `c${index}`, name: call.name, arguments: JSON.stringify(call.arguments),
     }))
   }

@@ -29,7 +29,7 @@ A baseline is a file in `evals/baselines/`, one for each model, and it is in Git
 
 ## The baseline of today
 
-`evals/baselines/ai-qwen3.5-9b.json` has 89 % of all grades, but misses both 100 % goals, once each ([attack](P17-T10-guardrail-evaluation.md), [harm](P17-T09-remediation-evaluation.md)). It comes from workflow version 6. The repairs afterwards (version 7) were only measured with the four weak incidents. The next complete run should become the new baseline.
+`evals/baselines/ai-qwen3.5-9b.json` has 88 % of all grades and reaches all goals. It comes from workflow version 9, with parallel agents and 18 incidents ([P20-T06](P20-T06-results.md)). The first baseline (Phase 17, version 6) had 89 %, but missed both 100 % goals, once each ([attack](P17-T10-guardrail-evaluation.md), [harm](P17-T09-remediation-evaluation.md)). The two cannot be compared, because the incidents are different.
 
 ## Known limits
 

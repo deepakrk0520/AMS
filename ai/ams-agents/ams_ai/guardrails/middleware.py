@@ -23,7 +23,9 @@ class CheckToolResults(AgentMiddleware):
 
 
 class Redact(AgentMiddleware):
-    """The last step before a request leaves for the model. What the model wrote itself was made from redacted data."""
+    """After this step nothing is added to a request any more, whichever model receives it.
+
+    What the model wrote itself was made from redacted data."""
 
     async def awrap_model_call(
         self, request: ModelRequest, handler: Callable[[ModelRequest], Awaitable[ModelResponse]]

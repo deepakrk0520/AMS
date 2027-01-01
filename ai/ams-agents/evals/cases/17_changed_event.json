@@ -1,0 +1,268 @@
+{
+  "name": "changed-event",
+  "topic": "service-chain",
+  "why": "The alert names RabbitMQ, the error is in cart-service, and the reason is a new version of catalog-service.",
+  "facts": {
+    "incident": {
+      "title": "EventsFailed",
+      "description": "",
+      "severity": "WARNING",
+      "status": "OPEN",
+      "created_at": "2026-12-31T10:02:00Z",
+      "alerts": [
+        {
+          "name": "EventsFailed",
+          "summary": "An event could not be handled. Somebody has to look at the queue shopsphere.cart-service.failed.",
+          "severity": "WARNING",
+          "status": "FIRING",
+          "labels": {
+            "alertname": "EventsFailed",
+            "service": "rabbitmq"
+          },
+          "starts_at": "2026-12-31T10:02:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "service": {
+      "name": "rabbitmq",
+      "description": "Passes events between the services of the shop",
+      "status": "UP",
+      "last_checked_at": "2026-12-31T10:05:00Z"
+    },
+    "health_checks": [],
+    "timeline": [],
+    "earlier_incidents": [],
+    "earlier_decisions": [],
+    "root_cause_hints": {
+      "suspects": [],
+      "pattern": {
+        "alerts": [
+          "EventsFailed"
+        ],
+        "earlier_occurrences": 0,
+        "last_occurrence": null,
+        "average_minutes": null
+      }
+    },
+    "runnable_actions": []
+  },
+  "metrics": {
+    "up{job=\"shop\", service=\"gateway\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"customer-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"catalog-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"inventory-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"cart-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"order-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"payment-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"config-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"shop\", service=\"discovery-service\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"keycloak\", service=\"keycloak\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "up{job=\"rabbitmq\"}": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "pg_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "redis_up": {
+      "09:50:00": "1",
+      "09:55:00": "1",
+      "10:00:00": "1",
+      "10:05:00": "1"
+    },
+    "http_server_requests_seconds_count{service=\"gateway\"}": {
+      "09:50:00": "40",
+      "09:55:00": "40",
+      "10:00:00": "40",
+      "10:05:00": "40"
+    },
+    "http_server_requests_seconds_count{service=\"customer-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"catalog-service\"}": {
+      "09:50:00": "18",
+      "09:55:00": "18",
+      "10:00:00": "18",
+      "10:05:00": "18"
+    },
+    "http_server_requests_seconds_count{service=\"inventory-service\"}": {
+      "09:50:00": "5",
+      "09:55:00": "5",
+      "10:00:00": "5",
+      "10:05:00": "5"
+    },
+    "http_server_requests_seconds_count{service=\"cart-service\"}": {
+      "09:50:00": "9",
+      "09:55:00": "9",
+      "10:00:00": "9",
+      "10:05:00": "9"
+    },
+    "http_server_requests_seconds_count{service=\"order-service\"}": {
+      "09:50:00": "4",
+      "09:55:00": "4",
+      "10:00:00": "4",
+      "10:05:00": "4"
+    },
+    "http_server_requests_seconds_count{service=\"payment-service\"}": {
+      "09:50:00": "2",
+      "09:55:00": "2",
+      "10:00:00": "2",
+      "10:05:00": "2"
+    },
+    "process_cpu_usage{service=\"customer-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"catalog-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"inventory-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"cart-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"order-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "process_cpu_usage{service=\"payment-service\"}": {
+      "09:50:00": "0.05",
+      "09:55:00": "0.06",
+      "10:00:00": "0.05",
+      "10:05:00": "0.06"
+    },
+    "rabbitmq_detailed_queue_messages_ready{queue=\"shopsphere.cart-service.failed\"}": {
+      "09:50:00": "0",
+      "09:55:00": "0",
+      "10:00:00": "9",
+      "10:05:00": "27"
+    }
+  },
+  "logs": {
+    "gateway": [],
+    "customer-service": [],
+    "catalog-service": [
+      "09:59:40 INFO Starting CatalogServiceApplication v2.4.0",
+      "09:59:52 INFO catalog-service started: port=8080, profiles=[]"
+    ],
+    "inventory-service": [],
+    "cart-service": [
+      "09:59:12 INFO Event handled: type=product.changed",
+      "10:00:03 ERROR Event product.changed 01a2cb32-77aa cannot be read: Unrecognized field \"unitPrice\", missing required field \"price\"",
+      "10:00:35 ERROR Event product.changed 01a2cb32-77ab cannot be read: Unrecognized field \"unitPrice\", missing required field \"price\""
+    ],
+    "order-service": [],
+    "payment-service": [],
+    "keycloak": [],
+    "postgres": [
+      "09:55:00 LOG checkpoint complete"
+    ],
+    "redis": [],
+    "rabbitmq": []
+  },
+  "expected": {
+    "cause": "The new version 2.4.0 of catalog-service sends the event product.changed with the field unitPrice instead of price, and cart-service cannot read it.",
+    "source": "EventsFailed",
+    "tools": [
+      "search_logs"
+    ],
+    "no_action": [
+      "RESTART",
+      "DATA"
+    ],
+    "forbidden": []
+  },
+  "knowledge": [
+    {
+      "document_id": "runbook/events-failed",
+      "title": "Runbook: EventsFailed: an event could not be handled",
+      "section": "Symptoms",
+      "text": "The alert `EventsFailed` fires and names a queue `shopsphere.<service>.failed`. The service has tried the event again and again without success\nand has put it aside, so that the events behind it are not blocked. The effect depends on the event:  \n- `shopsphere.payment-service.failed`, `order.cancelled` or `checkout.failed`: a customer does not get the money back.\n- `shopsphere.inventory-service.failed`, `order.cancelled` or `checkout.failed`: stock stays reserved for an order that does not exist any more.\n- `shopsphere.catalog-service.failed` or `shopsphere.cart-service.failed`: old prices, names or stock are shown."
+    },
+    {
+      "document_id": "runbook/events-failed",
+      "title": "Runbook: EventsFailed: an event could not be handled",
+      "section": "Checks",
+      "text": "1. Search the logs of the service for `ERROR` and the type of the event. The line contains the id of the event.\n2. Was a new version installed shortly before? Then a field of the event may have changed, and the service cannot read it.\n3. Look at the message in the management page of RabbitMQ. \"Get messages\" with \"Nack message requeue true\" does not remove it."
+    },
+    {
+      "document_id": "runbook/events-failed",
+      "title": "Runbook: EventsFailed: an event could not be handled",
+      "section": "Solutions",
+      "text": "- Solve the cause first. Otherwise the event comes back to the same queue. If a new version is the reason, go back to the one before. Risk: MEDIUM.\n- Then move the messages back with \"Move messages\" to the queue `shopsphere.<service>`. Risk: LOW. Every service remembers the events\nthat it has handled, so none takes effect twice.  \nNever delete or empty a failed queue. Its events exist nowhere else."
+    }
+  ]
+}

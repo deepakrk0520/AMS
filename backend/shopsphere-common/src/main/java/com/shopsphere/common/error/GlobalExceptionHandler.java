@@ -77,9 +77,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Invalid value for '%s'".formatted(ex.getPropertyName()), request));
     }
 
+    /** The customer gets the message. The log gets the cause, which names the other service that did not answer. */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiError> handleBusinessRule(BusinessException ex, HttpServletRequest request) {
-        log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        Throwable reason = ex.getCause() == null ? ex : ex.getCause();
+        log.warn("{}: {}", ex.getClass().getSimpleName(), reason.getMessage());
         return respond(ex.getStatus(), ex.getMessage(), request);
     }
 

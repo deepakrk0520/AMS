@@ -72,7 +72,11 @@ AI_EMBEDDING_MODEL=ai/embeddinggemma
 AI_REASONING_EFFORT=low
 ```
 
-Try it first in the demo: `node scripts/demo.mjs --local-model`. One investigation takes one to six minutes on a Mac with M5. How good the answers are: [P17-T08](tickets/P17-T08-root-cause-accuracy.md). `docker model rm ai/qwen3.5:9b ai/embeddinggemma` removes both models again.
+Try it first in the demo: `node scripts/demo.mjs --local-model`. One investigation takes one to six minutes on a Mac with M5. How good the answers are: [P20-T06](tickets/P20-T06-results.md). `docker model rm ai/qwen3.5:9b ai/embeddinggemma` removes both models again.
+
+**Both together.** With an OpenAI key, the free model can stand in when OpenAI is away or today's budget is spent: `AI_FALLBACK_MODEL=ai/qwen3.5:9b` ([P20-T05](tickets/P20-T05-model-fallback.md)).
+
+**What did the AI do?** Grafana, dashboard **AMS AI Traces**, shows each prompt, tool call and token. `AI_TRACE_CONTENT=false` leaves out the texts ([P20-T03](tickets/P20-T03-ai-tracing.md)).
 
 After a change of `AI_EMBEDDING_MODEL`, the agents make the vectors of the knowledge base again by themselves.
 

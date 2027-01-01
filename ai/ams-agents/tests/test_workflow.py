@@ -1,12 +1,13 @@
 """The way of an investigation through the graph."""
 
+import asyncio
 import json
 
-from conftest import DIAGNOSIS, EVIDENCE, INCIDENT_ID, PLAN, URL
+from conftest import DIAGNOSIS, EVIDENCE, INCIDENT_ID, NOTHING, PLAN, SPECIALISTS, URL, FakeOpenAI, agent_of
 
 UNSURE = DIAGNOSIS | {
     "possible_causes": [{"cause": "Something with payments", "confidence": 0.4}],
-    "open_questions": ["Does the provider answer?"],
+    "open_questions": [{"specialist": "metrics", "question": "Does the provider answer?"}],
 }
 
 
@@ -16,17 +17,22 @@ def question(request) -> dict:
     return json.loads(message["content"])
 
 
+def finding(fact: str) -> dict:
+    return {"findings": [{"fact": fact, "source": "x"}]}
+
+
 def is_remembered(memory) -> bool:
     return memory.get({"configurable": {"thread_id": INCIDENT_ID}}) is not None
 
 
-def test_three_agents_work_one_after_the_other(client, openai, ams, memory):
+def test_three_specialists_then_the_lead_then_the_plan(client, openai, ams, memory):
     assert client.post(URL).status_code == 201
-    assert openai.agents == ["Evidence", "Evidence", "Diagnosis", "Plan"]
+    assert sorted(openai.agents[:-2]) == ["database", "logs", "logs", "metrics"]
+    assert openai.agents[-2:] == ["Diagnosis", "Plan"]
     [result] = ams.results
     assert result == {
         "analysis": {
-            "model": "gpt-6.2-sol, investigation_v7",
+            "model": "gpt-6.2-sol, investigation_v8",
             "summary": DIAGNOSIS["summary"],
             "evidence": ["The provider does not answer since 10:00 (Source: logs of api)"],
             "possible_causes": DIAGNOSIS["possible_causes"],
@@ -40,23 +46,59 @@ def test_three_agents_work_one_after_the_other(client, openai, ams, memory):
     assert not is_remembered(memory)
 
 
-def test_an_unsure_diagnosis_leads_to_one_more_round(client, openai, ams):
-    second = {"findings": [{"fact": "The provider is down", "source": "metric"}]}
+def test_the_lead_sees_the_findings_of_all_specialists(client, openai):
+    openai.answers |= {agent: [finding(f"Found by {agent}")] for agent in SPECIALISTS}
+    client.post(URL)
+    findings = question(openai.asked("Diagnosis")[0])["findings"]
+    assert findings == {str(n): f"Found by {agent} (Source: x)" for n, agent in enumerate(SPECIALISTS, start=1)}
+
+
+def test_the_specialists_work_at_the_same_time(client, openai, monkeypatch):
+    """Each one waits until the two others have asked as well. One after the other, they would wait for ever."""
+    openai.answers["logs"] = [EVIDENCE]
+    all_here = asyncio.Barrier(len(SPECIALISTS))
+    answer = FakeOpenAI.__call__
+
+    async def wait_for_the_others(self, request):
+        if agent_of(json.loads(request.content)) in SPECIALISTS:
+            await asyncio.wait_for(all_here.wait(), timeout=5)
+        return answer(self, request)
+
+    monkeypatch.setattr(FakeOpenAI, "__call__", wait_for_the_others)
+    assert client.post(URL).status_code == 201
+
+
+def test_only_the_specialist_with_an_open_question_works_again(client, openai, ams):
     openai.answers |= {
-        "Evidence": [EVIDENCE, second],
+        "logs": [EVIDENCE],
+        "metrics": [NOTHING, finding("The provider is down")],
         "Diagnosis": [UNSURE, DIAGNOSIS | {"supporting_findings": [2]}],
     }
     client.post(URL)
-    assert openai.agents == ["Evidence", "Diagnosis", "Evidence", "Diagnosis", "Plan"]
-    assert question(openai.requests[2])["open_questions"] == ["Does the provider answer?"]
-    assert len(question(openai.requests[3])["findings"]) == 2
-    assert ams.results[0]["analysis"]["evidence"] == ["The provider is down (Source: metric)"]
+    assert openai.agents[3:] == ["Diagnosis", "metrics", "Diagnosis", "Plan"]
+    assert question(openai.asked("metrics")[1])["open_questions"] == ["Does the provider answer?"]
+    assert len(question(openai.asked("Diagnosis")[1])["findings"]) == 2
+    assert ams.results[0]["analysis"]["evidence"] == ["The provider is down (Source: x)"]
 
 
 def test_the_rounds_end_even_if_the_diagnosis_stays_unsure(client, openai, ams):
-    openai.answers |= {"Evidence": [EVIDENCE], "Diagnosis": [UNSURE]}
+    openai.answers |= {"logs": [EVIDENCE], "Diagnosis": [UNSURE]}
     client.post(URL)
-    assert openai.agents == ["Evidence", "Diagnosis"] * 2 + ["Plan"]
+    assert openai.agents[3:] == ["Diagnosis", "metrics", "Diagnosis", "Plan"]
+    assert ams.results[0]["analysis"]["possible_causes"][0]["confidence"] == 0.4
+
+
+def test_the_others_go_on_without_a_specialist_who_gives_no_usable_answer(client, openai, ams):
+    openai.answers["database"] = ["nonsense"]
+    assert client.post(URL).status_code == 201
+    [result] = ams.results
+    assert result["analysis"]["warnings"] == ["The specialist for database gave no usable answer."]
+    assert result["analysis"]["evidence"]
+
+
+def test_without_any_specialist_the_lead_cannot_be_sure(client, openai, ams):
+    openai.answers |= {agent: ["nonsense"] for agent in SPECIALISTS}
+    assert client.post(URL).status_code == 201
     assert ams.results[0]["analysis"]["possible_causes"][0]["confidence"] == 0.4
 
 
@@ -77,6 +119,23 @@ def test_after_a_restart_the_investigation_goes_on_where_it_stopped(start_app, o
         assert client.post(URL).status_code == 201
     assert openai.agents == ["Plan"]  # evidence and diagnosis are not paid twice
     assert len(ams.results) == 1
+
+
+def test_finished_specialists_are_not_asked_again_after_an_outage(client, openai, monkeypatch):
+    """The model fails while the specialist for logs still works. The two others have finished."""
+    openai.answers["logs"] = [500, EVIDENCE]
+    answer = FakeOpenAI.__call__
+
+    async def logs_come_last(self, request):
+        if agent_of(json.loads(request.content)) == "logs":
+            await asyncio.sleep(0.3)
+        return answer(self, request)
+
+    monkeypatch.setattr(FakeOpenAI, "__call__", logs_come_last)
+    assert client.post(URL).status_code == 503
+    openai.requests.clear()
+    assert client.post(URL).status_code == 201
+    assert openai.agents == ["logs", "Diagnosis", "Plan"]
 
 
 def test_when_ams_is_down_the_finished_work_is_kept(client, openai, ams):
