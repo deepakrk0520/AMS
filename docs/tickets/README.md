@@ -309,12 +309,12 @@ Phase 18 implemented.
 
 | Ticket | Title | Commit | Document |
 |---|---|---|---|
-| P19-T01 | Keycloak as Identity Provider | `HASH` | [P19-T01](P19-T01-keycloak.md) |
-| P19-T02 | customer-service, and One Check for All Tokens | `HASH` | [P19-T02](P19-T02-customer-service.md) |
-| P19-T03 | Login in the Web Shop (OpenID Connect, PKCE, Refresh Tokens) | `HASH` | [P19-T03](P19-T03-web-login.md) |
-| P19-T04 | A RabbitMQ Login for Each Service | `HASH` | [P19-T04](P19-T04-rabbitmq-logins.md) |
-| P19-T05 | Monitoring, CI and AWS with Keycloak | `HASH` | [P19-T05](P19-T05-operations.md) |
-| P19-T06 | Tests and Their Results | `HASH` | [P19-T06](P19-T06-tests.md) |
+| P19-T01 | Keycloak as Identity Provider | `80e3a41` | [P19-T01](P19-T01-keycloak.md) |
+| P19-T02 | customer-service, and One Check for All Tokens | `80e3a41` | [P19-T02](P19-T02-customer-service.md) |
+| P19-T03 | Login in the Web Shop (OpenID Connect, PKCE, Refresh Tokens) | `80e3a41` | [P19-T03](P19-T03-web-login.md) |
+| P19-T04 | A RabbitMQ Login for Each Service | `80e3a41` | [P19-T04](P19-T04-rabbitmq-logins.md) |
+| P19-T05 | Monitoring, CI and AWS with Keycloak | `80e3a41` | [P19-T05](P19-T05-operations.md) |
+| P19-T06 | Tests and Their Results | `80e3a41` | [P19-T06](P19-T06-tests.md) |
 
 Phase 19 implemented.
 
